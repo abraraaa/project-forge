@@ -7,12 +7,16 @@ import { dbClientShare, dbSeenApplication, dbSeenEndedNotice, dbTrainerApplicati
 import { applicationView } from "@/lib/trainer-apply";
 import { freshCeremony, json, noStore } from "@/lib/trainer-session";
 import { serverError } from "@/lib/api-errors";
-import { dbReadProfile, dbExpireToken } from "@/lib/db";
+import { dbReadProfile, dbExpireToken, dbInsertBug } from "@/lib/db";
 import { dbMarkSeen } from "@/lib/notices";
 import { trainerDay } from "@/lib/server-time";
 import { shareVersionsFor } from "@/lib/trainer-terms";
 import { changeStatus, isUndoable, SESSION_KIND, sessionPreview } from "@/lib/trainer-change";
 import { dbChangesForClient, dbUndoChanges, dbAckChanges, dbEditsOff, dbEditsOn, cleanAcks, isIsoInstant } from "@/lib/trainer-changes-store";
+import { dbNotesForClient, dbReactNote, dbHideNote, dbSeenNotes, dbNotesSwitch } from "@/lib/trainer-notes-store";
+import { REACTIONS } from "@/lib/trainer-notes";
+import { dbPrimaryHandle } from "@/lib/identity-store";
+import { publicName } from "@/lib/trainer-view";
 
 // Run beside Neon and Blob (London); see tests/regions.test.js.
 export const preferredRegion = "lhr1";
@@ -71,6 +75,22 @@ export const dynamic = "force-dynamic";
 //        Face ID first (freshCeremony), then dbEditsOn, an UPDATE of edits_at on
 //        their live grant on the current share consent, then the ceremony token
 //        expires (dbExpireToken, an UPDATE of auth_tokens.expires).
+// A trainer's notes to them (lib/trainer-notes-store.js), one way: GET carries
+// notes: null | { on, rows }, their switch and, while on, the live notes
+// (newest first, at most 50), each with its reaction. Their answers, one verb
+// per request, each on their own rows or grant only:
+//   POST { profile, react: { id, reaction } } -> { ok }. dbReactNote, an UPDATE
+//        of reaction, reacted_at on a live note; reaction is 'got_it' or 'thanks'.
+//   POST { profile, hide: id } -> { ok }. dbHideNote, an UPDATE of hidden_at.
+//   POST { profile, report: id } -> { ok }. dbHideNote with report, an UPDATE
+//        of hidden_at and reported_at; the first report of a note also goes to
+//        the owner as a bug report (dbInsertBug, an INSERT into bug_reports,
+//        naming the note, its trainer and its words).
+//   POST { profile, notes: boolean } -> { ok }. dbNotesSwitch, an UPDATE of
+//        notes_off_at on their live trainer grant. No Face ID either way: it
+//        gives the trainer no access to anything of theirs.
+//   POST { profile, seenNotes: true } -> { ok }. dbSeenNotes, an UPDATE of
+//        seen_at on their session notes not yet seen (Home's line goes).
 
 // The caller's identity, or null. The connections gate, verbatim: a
 // full-scope ceremony token or the sync-scope cookie, never another scope.
@@ -96,6 +116,13 @@ export async function GET(request) {
     const [share, app, list] = await Promise.all([
       dbClientShare(identity.accountId), dbTrainerApplication(identity.accountId), dbChangesForClient(identity.accountId, now),
     ]);
+    // Their notes never fail the page: on error the list is left out.
+    let notes = null;
+    try {
+      notes = await dbNotesForClient(identity.accountId, now);
+    } catch (e) {
+      serverError(e, { label: "sync-trainer-notes" });
+    }
     const trainer = entitled(identity, "trainer.dashboard");
     const today = trainerDay(new URL(request.url).searchParams.get("today"), now);
     const changes = list?.rows.length ? await clientChanges(list.rows, identity.storageKey, today) : [];
@@ -111,6 +138,7 @@ export async function GET(request) {
       application: applicationView(app, now),
       edits: list?.edits ?? null,
       changes,
+      notes,
     });
   } catch (e) {
     return noStore(serverError(e, { label: "sync-trainer-read" }));
@@ -126,6 +154,13 @@ export async function POST(request) {
     const { profile, stop, seen, seenApplication, withdrawApplication } = body;
     const identity = typeof profile === "string" && profile ? await gate(request, profile) : null;
     if (!identity) return denied();
+    const noteVerbs = NOTE_VERBS.filter((k) => body[k] !== undefined);
+    if (noteVerbs.length) {
+      // One verb per request, and never beside another branch's key.
+      const others = ["undo", "acks", "reverts", "delivered", "seenChanges", "edits", "stop", "seen", "seenApplication", "withdrawApplication"];
+      if (noteVerbs.length > 1 || others.some((k) => body[k] !== undefined)) return json({ error: "Not found" }, 404);
+      return await notesWrite(noteVerbs[0], body, identity);
+    }
     const verbs = /** @type {("undo" | "acks" | "seenChanges" | "edits")[]} */ (["undo", "acks", "seenChanges", "edits"])
       .filter((k) => body[k] !== undefined || (k === "acks" && (body.reverts !== undefined || body.delivered !== undefined)));
     if (verbs.length) {
@@ -260,4 +295,59 @@ async function changesWrite(verb, body, identity, request) {
     undone.push(...r);
   }
   return json({ ok: true, undone: undone.sort() });
+}
+
+// ─── A trainer's notes ───────────────────────────────────────────────────────
+
+const NOTE_VERBS = /** @type {const} */ (["react", "hide", "report", "notes", "seenNotes"]);
+const REPORT_MAX = 2000;
+
+/**
+ * The client's answers to their trainer's notes, one verb per request. Every
+ * write is to the caller's own rows or grant.
+ * @param {(typeof NOTE_VERBS)[number]} verb
+ * @param {any} body
+ * @param {import("@/lib/identity").Identity} identity
+ */
+async function notesWrite(verb, body, identity) {
+  const me = identity.accountId;
+  const now = Date.now();
+  if (verb === "seenNotes") {
+    if (body.seenNotes !== true) return json({ error: "Not found" }, 404);
+    const done = await dbSeenNotes(me, now);
+    return done ? json({ ok: true }) : json({ error: "Unavailable" }, 503);
+  }
+  if (verb === "notes") {
+    if (typeof body.notes !== "boolean") return json({ error: "Not found" }, 404);
+    const r = await dbNotesSwitch(me, body.notes, now);
+    if (r === null) return json({ error: "Unavailable" }, 503);
+    return r === "none" ? json({ error: "Not found" }, 404) : json({ ok: true });
+  }
+  if (verb === "react") {
+    const r = body.react && typeof body.react === "object" ? body.react : null;
+    if (!r || !isRef(r.id) || !REACTIONS.includes(r.reaction)) return json({ error: "Not found" }, 404);
+    const done = await dbReactNote(me, r.id, r.reaction, now);
+    if (done === null) return json({ error: "Unavailable" }, 503);
+    return done ? json({ ok: true }) : json({ error: "Not found" }, 404);
+  }
+  // Hide, or report (which also hides).
+  const id = body[verb];
+  if (!isRef(id)) return json({ error: "Not found" }, 404);
+  const report = verb === "report";
+  const r = await dbHideNote(me, id, { report }, now);
+  if (r === null) return json({ error: "Unavailable" }, 503);
+  if (!r) return json({ error: "Not found" }, 404);
+  if (report && r.fresh) {
+    // The owner's bug channel: the first report of a note, once. A failure is
+    // logged; the note is hidden and reported on its row either way.
+    try {
+      const trainer = publicName(await dbPrimaryHandle(r.trainerId)) || r.trainerId;
+      const what = r.kind === "tip" ? `form tip on ${r.target}` : "session note";
+      const message = `Reported trainer note ${r.id} (${what}) from ${trainer}: ${r.text ?? ""}`.slice(0, REPORT_MAX);
+      await dbInsertBug({ profile: identity.storageKey, message, context: { route: "trainer-note-report" } });
+    } catch (e) {
+      serverError(e, { label: "sync-trainer-note-report" });
+    }
+  }
+  return json({ ok: true });
 }

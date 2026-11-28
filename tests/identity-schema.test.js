@@ -122,14 +122,29 @@ describe("identity schema (ensureSchema)", () => {
       "ALTER TABLE oauth_grants ADD COLUMN IF NOT EXISTS edits_off_at BIGINT",
       "ALTER TABLE trainer_changes ADD COLUMN IF NOT EXISTS delivered_at TEXT",
     ]) expect(statements).toContain(s);
-    expect(statements.filter((s) => /trainer_changes/.test(s))).toHaveLength(5);
+    expect(statements.filter((s) => /trainer_changes/.test(s))).toHaveLength(10);
     expect(statements.filter((s) => /\bedits_/.test(s))).toHaveLength(2);
+  });
+
+  it("adds a trainer's notes as nullable columns only: the client's answers on trainer_changes, the notes switch on the grant", () => {
+    const added = [
+      "ALTER TABLE trainer_changes ADD COLUMN IF NOT EXISTS reaction TEXT",
+      "ALTER TABLE trainer_changes ADD COLUMN IF NOT EXISTS reacted_at BIGINT",
+      "ALTER TABLE trainer_changes ADD COLUMN IF NOT EXISTS hidden_at BIGINT",
+      "ALTER TABLE trainer_changes ADD COLUMN IF NOT EXISTS reported_at BIGINT",
+      "ALTER TABLE trainer_changes ADD COLUMN IF NOT EXISTS seen_at BIGINT",
+      "ALTER TABLE oauth_grants ADD COLUMN IF NOT EXISTS notes_off_at BIGINT",
+    ];
+    for (const s of added) expect(statements).toContain(s);
+    // Nullable, no default: every existing row and grant reads as before (notes on).
+    for (const s of added) expect(s).not.toMatch(/NOT NULL|DEFAULT/);
+    expect(statements.filter((s) => /\bnotes_off_at\b/.test(s))).toHaveLength(1);
   });
 
   it("adds the meta write stamp: nullable, no default, and the statement count moves by one", () => {
     expect(statements).toContain("ALTER TABLE meta ADD COLUMN IF NOT EXISTS rev BIGINT");
     expect(statements.filter((s) => /^ALTER TABLE meta\b/.test(s))).toHaveLength(1);
-    expect(statements).toHaveLength(49);
+    expect(statements).toHaveLength(55);
   });
 
   it("contains no destructive or rewriting verb", () => {

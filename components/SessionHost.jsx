@@ -105,6 +105,15 @@ export function setByLine(mark, lift, { weights, reps, history, todayIso }) {
   return parts.length ? parts.join(", ") : null;
 }
 
+/**
+ * A trainer's form tip as its one line on the lift's card: their name, then
+ * their words. Plain text.
+ * @param {{ text: string, by: string | null }} tip
+ */
+export function tipText(tip) {
+  return `${tip.by || "Your trainer"}: ${tip.text}`;
+}
+
 /** Whether a draft already holds its one reach. */
 const draftHasReach = (draft) => Object.values(draft?.blocks || {}).some((b) =>
   Object.values(b?.exercises || {}).some((ex) => (ex?.sets || []).some((st) => st?.reach === true)));
@@ -146,6 +155,9 @@ export default function SessionHost({ mode = null } = {}) {
   // Who set each lift's number, as the session opened (device-local marks a
   // trainer's change leaves when it lands). Display only.
   const [trainerMarks] = useState(() => source.trainerMarks());
+  // A trainer's form tip per lift, as the session opened (the notes the last
+  // home pull kept). Display only: one quiet line on the lift's card.
+  const [trainerTips] = useState(() => source.trainerTips?.() ?? {});
   // The day those marks are judged on, as state: it moves at midnight.
   const todayIso = useTodayIso();
   const [history]                    = useState(() => source.history());
@@ -564,10 +576,16 @@ export default function SessionHost({ mode = null } = {}) {
   const setBy = activeEx?.name
     ? setByLine(trainerMarks[activeEx.name], activeEx.name, { weights: workingWeights, reps: workingReps, history, todayIso })
     : null;
-  const cardLine = !setBy ? coachLine : (
+  // The trainer's tip on this lift, as text in their name: never markup.
+  const tip = activeEx?.name && Object.hasOwn(trainerTips, activeEx.name) ? trainerTips[activeEx.name] : null;
+  const tipLine = tip ? tipText(tip) : null;
+  const cardLine = !setBy && !tipLine ? coachLine : (
     <>
       {coachLine && <span style={{ display: "block" }}>{coachLine}</span>}
-      <span style={{ display: "block", marginTop: coachLine ? 4 : 0, fontSize: 12, color: T.ink3 }}>{setBy}</span>
+      {setBy && <span style={{ display: "block", marginTop: coachLine ? 4 : 0, fontSize: 12, color: T.ink3 }}>{setBy}</span>}
+      {tipLine && (
+        <span data-trainer-tip="" style={{ display: "block", marginTop: coachLine || setBy ? 4 : 0, fontSize: 12, color: T.ink2, overflowWrap: "anywhere" }}>{tipLine}</span>
+      )}
     </>
   );
 

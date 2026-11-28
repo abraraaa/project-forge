@@ -3,6 +3,7 @@ import { dbReadProfile } from "@/lib/db";
 import { dbPrimaryHandle } from "@/lib/identity-store";
 import { dbTrainerGrants, dbLogFullLook } from "@/lib/trainer-store";
 import { dbChangesForTrainer } from "@/lib/trainer-changes-store";
+import { dbNotesForTrainer } from "@/lib/trainer-notes-store";
 import { publicName, SELF_REF } from "@/lib/trainer-view";
 import { durationMs, trainerDay } from "@/lib/server-time";
 import { projectForTrainer, editsStatus } from "@/lib/trainer-plan";
@@ -21,7 +22,7 @@ const slid = (gate, res) => (gate.refresh ? setTrainerCookie(res, gate.refresh) 
 // One answer for revoked, closed, a dead passkey, another trainer's client and unknown.
 const notShared = () => json({ error: "Not shared with you now." }, 404);
 
-// POST /api/trainer/client { ref, today } -> { client: { name, since }, view }
+// POST /api/trainer/client { ref, today } -> { client: { name, since }, view, notes }
 // POST keeps the grant id out of URLs and logs. The look is logged on the
 // grant before the client's data is read; if it can't be logged, nothing is read.
 // view.edits says where the trainer's changes stand: on, off, fresh (changes
@@ -32,6 +33,10 @@ const notShared = () => json({ error: "Not shared with you now." }, 404);
 // profile). Otherwise view.ran carries only the sessions they ran with the
 // client and the session count, so a session on the client's phone still
 // shows after changes stop.
+// notes: the trainer's own live notes to the client (form tips and session
+// notes, lib/trainer-notes-store.js dbNotesForTrainer), each with the client's
+// reaction, whether the client has notes on, and the notes budget; null when
+// they could not be read (logged; the view still answers). Read after the look.
 // { ref: "me" } -> { client: { name }, view, self: true }: the trainer's own
 // training, from their own storage key, through the same projection. No
 // grant and no look: it is their own data.
@@ -82,10 +87,19 @@ export async function POST(request) {
         serverError(e, { label: `${LABEL}-plan` }); // logged; the view still answers
       }
     }
+    // Their notes to the client, on a live grant. A failed read leaves notes null.
+    let notes = null;
+    if (grant) {
+      try {
+        notes = await dbNotesForTrainer(ref, me, now);
+      } catch (e) {
+        serverError(e, { label: `${LABEL}-notes` }); // logged; the view still answers
+      }
+    }
     // The trainer's own training has no grant: no edits status, no plan.
     const status = grant ? editsStatus(grant, changes) : null;
     const view = projectForTrainer(data, { todayIso: trainerDay(body.today, now), edits: changes, status });
-    return slid(g, json(self ? { client, view, self: true } : { client, view }));
+    return slid(g, json(self ? { client, view, self: true } : { client, view, notes }));
   } catch (e) {
     return noStore(serverError(e, { label: LABEL }));
   }

@@ -19,7 +19,8 @@ import {
   planStartWeight,
   TL,
 } from "@/lib/storage";
-import { keepTrainerSession, discardTrainerSession, holdTrainerSession, setSessionCommit } from "@/lib/trainer-sync";
+import { keepTrainerSession, discardTrainerSession, holdTrainerSession, setSessionCommit, seenTrainerNotes } from "@/lib/trainer-sync";
+import { homeNote } from "@/lib/trainer-notes";
 import { commitSessionRecord } from "@/lib/session-commit";
 import { makeDayContext, resolveRange, sessionsFrom, owedDays, trainingRhythm, beginSessionIdx } from "@/lib/day-state";
 import { useTodayIso } from "@/lib/use-today-iso";
@@ -402,6 +403,8 @@ export default function ForgeApp(){
   // them. The mirror is the hydrate effect's onSyncUpdate, so a keep reaches
   // React the way a pull does.
   const [trainerSessions, setTrainerSessions] = useState([]);
+  // A trainer's session note not yet seen: Home's one line (trainerLocal.notes).
+  const [trainerNote, setTrainerNote] = useState(null);
   const [trainerSheetId, setTrainerSheetId] = useState(null);
   const [trainerFelt, setTrainerFelt] = useState({});
   const syncMirrorRef = useRef(null);
@@ -412,6 +415,14 @@ export default function ForgeApp(){
   const heldFelt = (id) => {
     const held = activeProfile ? TL.get(activeProfile)?.sessions?.[id]?.felt : null;
     return held && typeof held === "object" ? held : {};
+  };
+  // Home's note line: seen here at once (and on the server), then the
+  // trainer screen, where the note is, with its Notes in view.
+  const handleOpenTrainerNote = () => {
+    if (!activeProfile) return;
+    setTrainerNote(null);
+    seenTrainerNotes(activeProfile);
+    router.push("/profile/trainer#notes");
   };
   const handleOpenTrainerSession = (id) => {
     setTrainerFelt((prev) => (prev[id] ? prev : { ...prev, [id]: heldFelt(id) }));
@@ -431,6 +442,7 @@ export default function ForgeApp(){
     const profile = activeProfile;
     const mirror = () => {
       setTrainerSessions(sessionCardsFrom(TL.get(profile)));
+      setTrainerNote(homeNote(TL.get(profile)?.notes));
       try {
         const now = getLocalProfile(profile);
         syncMirrorRef.current?.({ meta: now.meta, history: now.history });
@@ -572,6 +584,7 @@ export default function ForgeApp(){
     setAbsenceDismissedStart(AN.get(activeProfile));
     setHistory(local.history || []);
     setTrainerSessions(sessionCardsFrom(TL.get(activeProfile)));
+    setTrainerNote(homeNote(TL.get(activeProfile)?.notes));
     setTrainerSheetId(null);
 
     // Retry any failed pushes from previous sessions. NO payload argument,
@@ -622,6 +635,7 @@ export default function ForgeApp(){
       setActiveDeload(ts?.mesocycle?.activeDeload || null);
       setDeloadOffer(shouldOfferDeload(ts, H.get(activeProfile)));
       setTrainerSessions(sessionCardsFrom(TL.get(activeProfile)));
+      setTrainerNote(homeNote(TL.get(activeProfile)?.notes));
     };
     syncMirrorRef.current = onSyncUpdate;
 
@@ -633,6 +647,7 @@ export default function ForgeApp(){
       .then(() => {
         if (cancelled) return;
         setTrainerSessions(sessionCardsFrom(TL.get(activeProfile)));
+        setTrainerNote(homeNote(TL.get(activeProfile)?.notes));
         setHydrating(false);
       })
       .catch((e) => {
@@ -1389,7 +1404,7 @@ export default function ForgeApp(){
 
   return (
     <div style={{background:"transparent",minHeight:"100vh",maxWidth:430,margin:"0 auto",fontFamily:T.text,color:T.ink,WebkitFontSmoothing:"antialiased"}}>
-      {screen==="home"        && <HomeScreen rhythm={rhythm} profileName={activeProfile} userWeek={homeWeekDays} strengthDaySessions={homeWeekSessions} onEditWeek={()=>setWeekEditorOpen(true)} onBegin={beginSession} onProfile={()=>router.push("/profile")} weekDone={homeWeekDone} dayStates={homeWeekStates} onMarkDayDone={handleMarkDayDone} bonusDone={bonusDone} onMarkBonusDone={handleMarkBonusDone} programmeBlock={programmeBlock} weeksOnBlock={weeksOnBlock} onRotate={handleRotate} onResetProgramme={handleResetProgramme} userFocus={userFocus} onEditFocus={()=>setFocusPickerOpen(true)} mainLifts={mainLifts} onPerformance={handleOpenPerformance} onLockerRoom={()=>router.push("/locker-room")} historyCount={history.length} history={history} recoveryNudge={recoveryNudge} onDismissRecovery={()=>setRecoveryDismissed(true)} syncState={syncState} pendingDraft={pendingDraft} onResumeDraft={handleResumeDraft} onDiscardDraft={handleDiscardDraft} showBwCard={bwIsStale && !bwCardDismissed} onOpenBwEdit={()=>setBwEditOpen(true)} onDismissBwCard={()=>setBwCardDismissed(true)} deloadOffer={deloadOffer} onAcceptDeload={handleAcceptDeload} onDismissDeload={handleDismissDeload} untickedDays={untickedDays} onOpenRetroPicker={handleOpenRetroPicker} retroToast={retroToast} onDismissRetroToast={()=>setRetroToast(null)} pnStage={pnStage} pnBusy={pnBusy} pnError={pnError} pnSuccessToast={pnSuccessToast} onPnRegister={handleRegisterPasskeyFromHome} onPnSnooze={handleSnoozeNudge} onPnDismissToast={()=>setPnSuccessToast(false)} tonnageMilestone={pendingMilestone} tonnageTotalKg={totalKg} onDismissTonnageMilestone={handleDismissTonnageMilestone} resting={!!restingBreak} absenceNudge={absenceNudge} onOpenBreather={()=>setBreatherOpen(true)} onDismissAbsenceNudge={handleDismissAbsenceNudge} trainerSessions={trainerSessions} onOpenTrainerSession={handleOpenTrainerSession} workingWeights={homePlan.weights} workingReps={homePlan.reps} liftStates={homePlan.lifts} muscleAnchors={homePlan.anchors} bodyweight={bodyweight} activeDeload={activeDeload}/>}
+      {screen==="home"        && <HomeScreen rhythm={rhythm} profileName={activeProfile} userWeek={homeWeekDays} strengthDaySessions={homeWeekSessions} onEditWeek={()=>setWeekEditorOpen(true)} onBegin={beginSession} onProfile={()=>router.push("/profile")} weekDone={homeWeekDone} dayStates={homeWeekStates} onMarkDayDone={handleMarkDayDone} bonusDone={bonusDone} onMarkBonusDone={handleMarkBonusDone} programmeBlock={programmeBlock} weeksOnBlock={weeksOnBlock} onRotate={handleRotate} onResetProgramme={handleResetProgramme} userFocus={userFocus} onEditFocus={()=>setFocusPickerOpen(true)} mainLifts={mainLifts} onPerformance={handleOpenPerformance} onLockerRoom={()=>router.push("/locker-room")} historyCount={history.length} history={history} recoveryNudge={recoveryNudge} onDismissRecovery={()=>setRecoveryDismissed(true)} syncState={syncState} pendingDraft={pendingDraft} onResumeDraft={handleResumeDraft} onDiscardDraft={handleDiscardDraft} showBwCard={bwIsStale && !bwCardDismissed} onOpenBwEdit={()=>setBwEditOpen(true)} onDismissBwCard={()=>setBwCardDismissed(true)} deloadOffer={deloadOffer} onAcceptDeload={handleAcceptDeload} onDismissDeload={handleDismissDeload} untickedDays={untickedDays} onOpenRetroPicker={handleOpenRetroPicker} retroToast={retroToast} onDismissRetroToast={()=>setRetroToast(null)} pnStage={pnStage} pnBusy={pnBusy} pnError={pnError} pnSuccessToast={pnSuccessToast} onPnRegister={handleRegisterPasskeyFromHome} onPnSnooze={handleSnoozeNudge} onPnDismissToast={()=>setPnSuccessToast(false)} tonnageMilestone={pendingMilestone} tonnageTotalKg={totalKg} onDismissTonnageMilestone={handleDismissTonnageMilestone} resting={!!restingBreak} absenceNudge={absenceNudge} onOpenBreather={()=>setBreatherOpen(true)} onDismissAbsenceNudge={handleDismissAbsenceNudge} trainerSessions={trainerSessions} onOpenTrainerSession={handleOpenTrainerSession} trainerNote={trainerNote} onOpenTrainerNote={handleOpenTrainerNote} workingWeights={homePlan.weights} workingReps={homePlan.reps} liftStates={homePlan.lifts} muscleAnchors={homePlan.anchors} bodyweight={bodyweight} activeDeload={activeDeload}/>}
       {breatherOpen           && <BreatherModal onConfirm={handleStartBreather} onCancel={()=>setBreatherOpen(false)}/>}
       {trainerSheet           && <TrainerSessionSheet key={trainerSheet.id} card={trainerSheet} todayIso={todayIso} felt={trainerFelt[trainerSheet.id] ?? {}} onFelt={(felt)=>handleTrainerFelt(trainerSheet.id, felt)} onKeep={()=>handleKeepTrainerSession(trainerSheet.id)} onDiscard={()=>handleDiscardTrainerSession(trainerSheet.id)} onClose={()=>setTrainerSheetId(null)}/>}
       {screen==="retro"       && retroDate && <ErrorBoundary><RetrospectiveSessionSheet date={retroDate} bodyweight={bodyweight} workingWeights={retroPlan.weights} muscleAnchors={homePlan.anchors} workingReps={retroPlan.reps} deloadSets={retroPlan.sets} effectiveWeek={W.getEffectiveOn(retroDate) || WEEK} history={history} onCancel={handleCancelRetro} onSubmit={handleSubmitRetro}/></ErrorBoundary>}
