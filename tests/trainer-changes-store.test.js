@@ -484,6 +484,14 @@ describe("dbInsertChangeSet", () => {
     expect(locks.at(-1)).toBe(`tc:${B}:${T}`);
   });
 
+  it("a trainer's notes (status 'note') never spend a plan set, however many", async () => {
+    db.changes = Array.from({ length: 12 }, (_, i) => row(`hws_${"q".repeat(25)}${String.fromCharCode(97 + i)}.00`,
+      { status: "note", kind: "tip", new_value: { text: "Brace" }, created_at: NOW - DAY }));
+    expect(await send(S1)).toEqual({ inserted: [`${S1}.00`] });
+    const budget = calls.find((c) => c.q.startsWith("INSERT INTO trainer_changes"));
+    expect(budget.q).toContain("b.status = 'sent' AND b.kind <> 'session'");
+  });
+
   it("malformed input throws before any SQL", async () => {
     const bad = [
       { setId: "hws_short" }, { setId: S1.toUpperCase() }, { ops: [] }, { ops: Array.from({ length: 17 }, () => weightOp()) },
