@@ -53,7 +53,7 @@ const SQL = {
     + " AND EXISTS (SELECT 1 FROM oauth_grants r WHERE r.id = ?::text AND r.account_id = ?::text AND r.trainer_account_id = ?::text)"
     + " AND (o.op->>'kind' = 'session' OR (SELECT count(DISTINCT b.set_id) FROM trainer_changes b"
     + " WHERE b.grant_id IN (SELECT g.id FROM oauth_grants g WHERE g.account_id = ?::text AND g.trainer_account_id = ?::text)"
-    + " AND b.source = 'trainer' AND b.kind <> 'session' AND b.created_at > ?::bigint) < ?::int)"
+    + " AND b.source = 'trainer' AND b.status = 'sent' AND b.kind <> 'session' AND b.created_at > ?::bigint) < ?::int)"
     + " AND (o.op->>'kind' <> 'session' OR ((SELECT count(DISTINCT s.set_id) FROM trainer_changes s"
     + " WHERE s.grant_id IN (SELECT g.id FROM oauth_grants g WHERE g.account_id = ?::text AND g.trainer_account_id = ?::text)"
     + " AND s.source = 'trainer' AND s.kind = 'session' AND s.created_at > ?::bigint) < ?::int"
@@ -69,7 +69,7 @@ const SQL = {
     + " AND t.kind = o.op->>'kind' AND t.target = o.op->>'target'"
     + " AND t.new_value IS NOT DISTINCT FROM NULLIF(o.op->'after', 'null'::jsonb)"
     + " AND t.effective_from IS NOT DISTINCT FROM o.op->>'from')) AS same",
-  budget: BUDGET + " AND source = 'trainer' AND kind <> 'session' AND created_at > ?::bigint",
+  budget: BUDGET + " AND source = 'trainer' AND status = 'sent' AND kind <> 'session' AND created_at > ?::bigint",
   sessionBudget: BUDGET + " AND source = 'trainer' AND kind = 'session' AND created_at > ?::bigint",
   withdraw: "UPDATE trainer_changes SET undone_at = ?, undone_by = 'trainer'"
     + " WHERE (id = ? OR set_id = ?) AND grant_id = ? AND author_account_id = ? AND undone_at IS NULL"
@@ -159,7 +159,9 @@ function liveJoin(c) {
 /** The budget over every grant between one client and one trainer: plan sets, or sessions. */
 const budgetOf = (client, trainer, since, sessions = false) => {
   const grants = new Set(db.grants.filter((g) => g.account_id === client && g.trainer_account_id === trainer).map((g) => g.id));
-  const rows = db.changes.filter((c) => grants.has(c.grant_id) && c.source === "trainer" && (c.kind === "session") === sessions && c.created_at > since);
+  // Plan sets are status 'sent' only: a note (status 'note') never spends one.
+  const rows = db.changes.filter((c) => grants.has(c.grant_id) && c.source === "trainer" && (c.kind === "session") === sessions
+    && (sessions || c.status === "sent") && c.created_at > since);
   return [{ used: new Set(rows.map((c) => c.set_id)).size, oldest: rows.length ? big(Math.min(...rows.map((c) => c.created_at))) : null }];
 };
 const budget = (grant, since, sessions = false) => {
