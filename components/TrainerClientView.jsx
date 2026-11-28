@@ -14,7 +14,9 @@
 // functions the client's own Lab uses. Nothing about the viewer's own device
 // is read: an unsent coached draft for this client comes from the parent
 // (unsent). Sessions carry synthetic ids, so nothing here parses an id as a
-// time.
+// time. The trainer can also leave the client short notes, one way: a form
+// tip on a lift (Plan tab) and a note under a logged session (Sessions tab),
+// through onNote (POST /api/trainer/note); each shows the client's reaction.
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { Fragment, useEffect, useEffectEvent, useId, useMemo, useRef, useState } from "react";
@@ -39,6 +41,7 @@ import {
 import { EFFECTIVE_REP_BAND } from "@/lib/rep-band";
 import { nextRung, snapToImplement, isBodyweightMovement } from "@/lib/lift-translations";
 import { timedTargetFor, nextStrengthIdx, SESSIONS } from "@/lib/programme";
+import { TIP_KIND, NOTE_KIND, NOTE_MAX_CHARS, REACTION_WORDS, NOTE_REFUSALS, cleanNoteText } from "@/lib/trainer-notes";
 
 const PAGE = 10;
 const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -161,7 +164,12 @@ const tabTop = { marginTop: 24 };
  *   unsent?: { letter: "A" | "B" | "C", date: string | null, sets: number } | null,
  *   signal?: { lastTrainedDaysAgo: number | null, weekDone: number, weekPlanned: number, rhythmPct: number | null, paused: boolean } | null,
  *   onClose?: () => void,
+ *   notes?: { on?: boolean, rows?: any[], budget?: { used: number, of: number, freeAt: number | null } } | null,
+ *   onNote?: (body: any) => Promise<{ status: number, body: any }>,
  * }} props
+ * notes: the trainer's live notes to this client, as the client route reads
+ * them (lib/trainer-notes-store.js dbNotesForTrainer); onNote posts to
+ * /api/trainer/note for this client, as onChange does for changes.
  * signal: this client's roster signal (lib/trainer-view.js rosterSignal),
  * for the glance strip; none for your own training. onClose closes the pane.
  * unsent: a session with this client run on this device and not sent yet
@@ -176,7 +184,7 @@ const tabTop = { marginTop: 24 };
  * answers false when the reload didn't land. onRunSession opens a session
  * with this client on the trainer's device, at the letter picked.
  */
-export default function TrainerClientView({ client, view, lastLooked = null, now = 0, onRemove, self = false, onChange, onFaceId, onChanged, clientRef = null, onExport, onRunSession, unsent: unsentProp = null, signal = null, onClose }) {
+export default function TrainerClientView({ client, view, lastLooked = null, now = 0, onRemove, self = false, onChange, onFaceId, onChanged, clientRef = null, onExport, onRunSession, unsent: unsentProp = null, signal = null, onClose, notes = null, onNote }) {
   const name = client?.name || null;
   const title = self ? "You" : name || "Your client";
   const todayIso = view?.window?.to;
@@ -199,6 +207,16 @@ export default function TrainerClientView({ client, view, lastLooked = null, now
   const under = audit && !audit.away
     ? AUDIT_MUSCLE_ORDER.filter((m) => audit.perMuscle?.[m]?.status === "under_mev")
     : [];
+
+  // Their notes to this client (null: not read, or your own training): the
+  // live tip per lift and note per session, whether the client has notes on,
+  // and the week's count. The note sheet edits one at a time.
+  const noteRows = useMemo(() => (!self && Array.isArray(notes?.rows) ? notes.rows : []), [self, notes]);
+  const tips = useMemo(() => byTarget(noteRows, TIP_KIND), [noteRows]);
+  const sessionNotes = useMemo(() => byTarget(noteRows, NOTE_KIND), [noteRows]);
+  const notesOn = !self && !!onNote && notes?.on === true;
+  const notesOff = !self && !!onNote && notes?.on === false;
+  const [noteSheet, setNoteSheet] = useState(/** @type {{ kind: string, target: string, title: string } | null} */ (null));
 
   const [openLift, setOpenLift] = useState(null);
   const shownLift = openLift && lifts.includes(openLift) ? openLift : lifts[0];
@@ -336,7 +354,9 @@ export default function TrainerClientView({ client, view, lastLooked = null, now
 
       {plan && (
         <TabPanel idBase={idBase} tabKey="plan" selected={tab === "plan"}>
-          <PlanSection plan={plan} name={name} onChange={onChange} onFaceId={onFaceId} onChanged={onChanged}/>
+          <PlanSection plan={plan} name={name} onChange={onChange} onFaceId={onFaceId} onChanged={onChanged}
+            tips={tips} onTip={notesOn ? (lift) => setNoteSheet({ kind: TIP_KIND, target: lift, title: `Form tip · ${lift}` }) : undefined}
+            notesOff={notesOff}/>
         </TabPanel>
       )}
 
@@ -407,7 +427,13 @@ export default function TrainerClientView({ client, view, lastLooked = null, now
           {newestFirst.length === 0 && (
             <div style={{ fontSize: 13, color: T.ink2 }}>No sessions in the last 24 weeks.</div>
           )}
-          {newestFirst.slice(0, shown).map((s) => <SessionRow key={s.id} session={s}/>)}
+          {notesOff && (
+            <p data-notes-off="" style={{ fontSize: 13, color: T.ink2, lineHeight: 1.5, margin: "0 0 4px" }}>{name || "They"} {name ? "has" : "have"} notes off.</p>
+          )}
+          {newestFirst.slice(0, shown).map((s) => (
+            <SessionRow key={s.id} session={s} note={sessionNotes.get(s.id) ?? null}
+              onNote={notesOn ? () => setNoteSheet({ kind: NOTE_KIND, target: s.id, title: `Note · ${isoDayLabel(s.date)}${s.scheduledLetter ? ` · ${s.scheduledLetter}` : ""}` }) : undefined}/>
+          ))}
           {newestFirst.length > shown && (
             <button type="button" onClick={() => setShown((n) => n + PAGE)} className="forge-press forge-tint" aria-label="Show earlier sessions"
               style={{ ...BTN.quiet, width: "100%", marginTop: 12 }}>
@@ -437,6 +463,13 @@ export default function TrainerClientView({ client, view, lastLooked = null, now
           </button>
           <div role="status" aria-live="polite" style={statusLine}>{exportFailed ? EXPORT_FAILED : ""}</div>
         </div>
+      )}
+
+      {noteSheet && onNote && (
+        <NoteSheet key={`${noteSheet.kind}:${noteSheet.target}`} kind={noteSheet.kind} target={noteSheet.target} title={noteSheet.title}
+          current={(noteSheet.kind === TIP_KIND ? tips : sessionNotes).get(noteSheet.target) ?? null}
+          name={name} budget={notes?.budget ?? null} onNote={onNote} onFaceId={onFaceId} onChanged={onChanged}
+          onClose={() => setNoteSheet(null)}/>
       )}
 
       {sharing && !self && (
@@ -924,7 +957,38 @@ function LiftLedger({ lift, rows, from }) {
   );
 }
 
-function SessionRow({ session }) {
+/**
+ * The live note per target, newest first wins (the server keeps one live).
+ * @param {any[]} rows
+ * @param {string} kind
+ * @returns {Map<string, any>}
+ */
+function byTarget(rows, kind) {
+  const out = new Map();
+  for (const n of rows) {
+    if (n?.kind !== kind || typeof n.target !== "string" || typeof n.text !== "string") continue;
+    const prev = out.get(n.target);
+    if (!prev || (Number(n.at) || 0) > (Number(prev.at) || 0)) out.set(n.target, n);
+  }
+  return out;
+}
+
+/** "Got it" after a note the client answered, else nothing. */
+export function reactionWords(n) {
+  return n && Object.hasOwn(REACTION_WORDS, n.reaction) ? REACTION_WORDS[n.reaction] : null;
+}
+
+/** A note as the trainer's pane shows it, in one line: your words, then their answer. */
+function NoteLine({ label, note }) {
+  const answer = reactionWords(note);
+  return (
+    <span data-note-line="" style={{ display: "block", fontSize: 13, color: T.ink2, lineHeight: 1.5, marginTop: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+      {label}: {note.text}{answer ? ` · ${answer}` : ""}
+    </span>
+  );
+}
+
+function SessionRow({ session, note = null, onNote }) {
   const head = [isoDayLabel(session.date), session.scheduledLetter, BAND[session.readiness] || "Readiness not logged"]
     .filter(Boolean).join(" · ");
   const rows = [];
@@ -945,6 +1009,13 @@ function SessionRow({ session }) {
           <span style={{ color: T.ink }}>{r.name}</span> · <Nums text={r.text}/>
         </div>
       ))}
+      {note && <NoteLine label="Your note" note={note}/>}
+      {onNote && (
+        <button type="button" onClick={onNote} aria-haspopup="dialog" data-note-open=""
+          style={{ ...BTN.text, color: T.ink2, fontSize: 13, minHeight: 44, padding: 0, marginBottom: -10 }}>
+          {note ? "Edit note" : "Leave a note"}
+        </button>
+      )}
     </div>
   );
 }
@@ -1314,9 +1385,12 @@ const NOT_LATEST = "Couldn't get their latest just now. Try again.";
  *   onChange?: (body: any) => Promise<{ status: number, body: any }>,
  *   onFaceId?: () => Promise<boolean>,
  *   onChanged?: () => Promise<unknown> | unknown,
+ *   tips?: Map<string, any>, onTip?: (lift: string) => void, notesOff?: boolean,
  * }} props
+ * tips: the trainer's live form tip per lift; onTip opens the tip sheet for a
+ * lift (absent while the client has notes off, which notesOff says).
  */
-function PlanSection({ plan, name, onChange, onFaceId, onChanged }) {
+function PlanSection({ plan, name, onChange, onFaceId, onChanged, tips = new Map(), onTip, notesOff = false }) {
   const lifts = useMemo(() => (Array.isArray(plan?.lifts) ? plan.lifts : []), [plan]);
   const mains = useMemo(() => (Array.isArray(plan?.mains) ? plan.mains : []), [plan]);
   const budget = plan?.budget || { used: 0, of: 10, freeAt: null };
@@ -1436,7 +1510,7 @@ function PlanSection({ plan, name, onChange, onFaceId, onChanged }) {
           // Each session opens to its main lifts, and any lift with a change
           // waiting or drafted; the rest sit behind one tap, in their order.
           const key = letter || "-";
-          const kept = (l) => isMain(l.name) || !!l.pending || draftsTouch(drafts, l.name, mainFor(l.name))
+          const kept = (l) => isMain(l.name) || !!l.pending || tips.has(l.name) || draftsTouch(drafts, l.name, mainFor(l.name))
             || (!!landed && (Object.hasOwn(landed.w, l.name) || Object.hasOwn(landed.r, l.name)));
           const more = rows.filter((l) => !kept(l)).length;
           const open = opened.has(key);
@@ -1445,7 +1519,7 @@ function PlanSection({ plan, name, onChange, onFaceId, onChanged }) {
               <div style={subKicker}>{letter ? `Session ${letter}` : "Other lifts"}</div>
               {rows.map((l) => (
                 <div key={l.name} hidden={!open && !kept(l)} data-plan-rest={kept(l) ? undefined : ""}>
-                  <PlanRow lift={l} main={mainFor(l.name)} drafts={drafts} landed={landed} onOpen={() => setSheet(l.name)}/>
+                  <PlanRow lift={l} main={mainFor(l.name)} drafts={drafts} landed={landed} tip={tips.get(l.name) ?? null} onOpen={() => setSheet(l.name)}/>
                 </div>
               ))}
               {more > 0 && (
@@ -1462,7 +1536,9 @@ function PlanSection({ plan, name, onChange, onFaceId, onChanged }) {
 
       {sheetLift && (
         <LiftSheet key={sheetLift.name} lift={sheetLift} main={mainFor(sheetLift.name)} drafts={drafts}
-          onSave={(v) => { if (saveLift(sheetLift, v)) setSheet(null); }} onClose={() => setSheet(null)}/>
+          onSave={(v) => { if (saveLift(sheetLift, v)) setSheet(null); }} onClose={() => setSheet(null)}
+          tip={tips.get(sheetLift.name) ?? null} notesOff={notesOff} name={name}
+          onTip={onTip ? () => { const lift = sheetLift.name; setSheet(null); onTip(lift); } : undefined}/>
       )}
       {reviewing && count > 0 && (
         <ReviewSheet name={name} ops={ops} basis={draftBasis({ lifts, mains }, ops)} lifts={lifts} mains={mains} budget={budget}
@@ -1484,7 +1560,7 @@ function draftsTouch(drafts, liftName, main) {
  * waiting ("yours 105 (waiting)"); a send swaps one for the other with a
  * short fade on that span alone (.forge-swap, none under reduced motion).
  */
-function PlanRow({ lift, main, drafts, landed = null, onOpen }) {
+function PlanRow({ lift, main, drafts, landed = null, tip = null, onOpen }) {
   const timed = isTimed(lift.name);
   const { base, yours } = liftLineParts(lift);
   const sent = landed && (Object.hasOwn(landed.w, lift.name) || Object.hasOwn(landed.r, lift.name))
@@ -1509,6 +1585,7 @@ function PlanRow({ lift, main, drafts, landed = null, onOpen }) {
           {draft ? <span key="draft" data-row-tail="draft" style={{ color: T.ink }}> · <Nums text={draft}/></span>
             : (sent || yours) && <span key="yours" data-row-tail="yours" className={sent ? "forge-swap" : undefined}> · <Nums text={sent || yours}/></span>}
         </span>
+        {tip && <NoteLine label="Form tip" note={tip}/>}
       </span>
       <Glyph name="arrowRight" size={13} color={T.ink3}/>
     </button>
@@ -1541,7 +1618,7 @@ function Stepper({ label, unit, children, onDown, onUp, canDown, canUp, disabled
  * the bounds the validator gives, a reps (or seconds) stepper, and, on a
  * main lift, its options.
  */
-function LiftSheet({ lift, main, drafts, onSave, onClose }) {
+function LiftSheet({ lift, main, drafts, onSave, onClose, tip = null, onTip, notesOff = false, name = null }) {
   const { containerRef, onKeyDown } = useInlineModalA11y(true, onClose);
   const timed = isTimed(lift.name);
   const lt = lift.loadType;
@@ -1676,7 +1753,137 @@ function LiftSheet({ lift, main, drafts, onSave, onClose }) {
         )}
 
         <button type="button" onClick={save} style={{ ...BTN.quiet, width: "100%" }}>Add to changes</button>
+        {/* The form tip: their one quiet line on this lift's card, sent on its own. */}
+        {(onTip || notesOff) && (
+          <div data-tip="" style={{ marginTop: 14, paddingTop: 10, borderTop: `1px solid ${T.ruleFaint}` }}>
+            {tip && <NoteLine label="Form tip" note={tip}/>}
+            {onTip ? (
+              <button type="button" onClick={onTip} aria-haspopup="dialog" style={{ ...BTN.text, color: T.ink2, minHeight: 44, padding: 0 }}>
+                {tip ? "Edit form tip" : "Add a form tip"} <Glyph name="arrowRight" size={11} color={T.ink3}/>
+              </button>
+            ) : (
+              <p style={{ fontSize: 13, color: T.ink2, lineHeight: 1.5, margin: "4px 0 0" }}>{name || "They"} {name ? "has" : "have"} notes off.</p>
+            )}
+          </div>
+        )}
         <button type="button" onClick={onClose} style={{ ...BTN.text, width: "100%", justifyContent: "center", padding: 12, marginTop: 4 }}>Cancel</button>
+      </div>
+    </div>
+  );
+}
+
+const NOTE_OFFLINE = "You're offline. Try again when you're back.";
+
+/**
+ * One note, written or edited: a form tip on a lift, or a note under a
+ * session. Send writes it (a new one takes the place of the last on that
+ * target); Remove takes it back. Plain text, 280 characters, no links: the
+ * same rule the route applies (cleanNoteText). A 403 needsFaceId holds the
+ * step until "Confirm it's you".
+ * @param {{
+ *   kind: string, target: string, title: string, current: any, name: string | null,
+ *   budget: { used?: number, of?: number } | null,
+ *   onNote: (body: any) => Promise<{ status: number, body: any }>,
+ *   onFaceId?: () => Promise<boolean>, onChanged?: () => Promise<unknown> | unknown, onClose: () => void,
+ * }} props
+ */
+function NoteSheet({ kind, target, title, current, name, budget, onNote, onFaceId, onChanged, onClose }) {
+  const [text, setText] = useState(current?.text ?? "");
+  const [noteId, setNoteId] = useState(mintSetId);
+  // writing · sending · removing · face
+  const [phase, setPhase] = useState("writing");
+  const [retry, setRetry] = useState(/** @type {"send" | "remove"} */ ("send"));
+  const [line, setLine] = useState("");
+  const inFlight = useRef(false);
+  const busy = phase === "sending" || phase === "removing";
+  const close = () => { if (!busy) onClose(); };
+  const { containerRef, onKeyDown } = useInlineModalA11y(true, close);
+  const who = name || "them";
+  const count = [...text].length;
+  const used = Number.isFinite(budget?.used) ? Number(budget?.used) : null;
+  const of = Number.isFinite(budget?.of) ? Number(budget?.of) : null;
+
+  /** @param {"send" | "remove"} step @param {string} [id] */
+  const run = async (step, id = noteId) => {
+    if (inFlight.current) return;
+    let body;
+    if (step === "send") {
+      const clean = cleanNoteText(text);
+      if ("code" in clean) { setLine(NOTE_REFUSALS[clean.code]); setPhase("writing"); return; }
+      body = { note: { id, kind, target, text: clean.text } };
+    } else {
+      if (!current?.id) return;
+      body = { withdraw: current.id };
+    }
+    inFlight.current = true;
+    setLine("");
+    setPhase(step === "send" ? "sending" : "removing");
+    const r = await onNote(body).catch(() => ({ status: 0, body: {} }));
+    inFlight.current = false;
+    const b = r.body || {};
+    if (r.status === 200) {
+      await onChanged?.();
+      onClose();
+      return;
+    }
+    setPhase("writing");
+    if (r.status === 403 && b.needsFaceId) { setRetry(step); setPhase("face"); return; }
+    if (r.status === 409 && (b.taken || b.code === "replay_mismatch")) { setNoteId(mintSetId()); setLine("That didn't send. Try again."); return; }
+    setLine(r.status === 0 ? NOTE_OFFLINE
+      : r.status === 422 && Object.hasOwn(NOTE_REFUSALS, b.refusal) ? NOTE_REFUSALS[b.refusal]
+      : r.status === 403 && b.notesOff ? `${name || "They"} ${name ? "has" : "have"} notes off now.`
+      : r.status === 409 && b.stale ? "That's changed since you looked. Close and refresh."
+      : r.status === 429 && b.budget ? `That's this week's notes for ${who}.`
+      : r.status === 429 ? "Too many tries. Wait a minute, then try again."
+      : r.status === 404 ? "Not shared with you now."
+      : step === "send" ? "That didn't send. Try again." : "Couldn't remove that just now. Try again.");
+  };
+  const confirmIt = async () => {
+    setLine("");
+    const ok = await onFaceId?.();
+    if (!ok) { setLine("Face ID didn't go through. Try again."); return; }
+    setPhase("writing");
+    run(retry);
+  };
+
+  const fieldId = useId();
+  const helpId = useId();
+  const where = kind === TIP_KIND ? "on this lift each session" : "under this session";
+  return (
+    <div onKeyDown={onKeyDown} onClick={close} className="forge-scrim" style={{ overscrollBehavior: "contain", zIndex: 400, display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
+      <div ref={containerRef} role="dialog" aria-modal="true" aria-labelledby={`${fieldId}-title`} tabIndex={-1}
+        onClick={(e) => e.stopPropagation()} className="forge-sheet-ground forge-vellum" style={sheetStyle}>
+        <div id={`${fieldId}-title`} style={{ fontSize: 18, fontWeight: 500, color: T.ink, lineHeight: 1.3, marginBottom: 10, overflowWrap: "anywhere" }}>{title}</div>
+        <label htmlFor={fieldId} style={{ display: "block", fontSize: 13, color: T.ink2, marginBottom: 6 }}>
+          {kind === TIP_KIND ? "Your tip" : "Your note"}
+        </label>
+        <textarea id={fieldId} value={text} onChange={(e) => setText(e.target.value)} rows={3} aria-describedby={helpId}
+          maxLength={NOTE_MAX_CHARS * 2} disabled={busy}
+          style={{ display: "block", width: "100%", boxSizing: "border-box", minHeight: 88, padding: 10, fontFamily: T.text, fontSize: 16, lineHeight: 1.5, color: T.ink, background: "transparent", border: `1px solid ${T.rule}`, borderRadius: T.r, resize: "vertical" }}/>
+        <p id={helpId} style={{ fontSize: 12, color: T.ink2, lineHeight: 1.5, margin: "6px 0 0" }}>
+          <Nums text={`${count} of ${NOTE_MAX_CHARS}`}/>. Plain text, no links. {name || "They"} {name ? "sees" : "see"} it {where}, and can answer Got it or Thanks.
+        </p>
+        {used != null && of != null && (
+          <p style={{ fontSize: 12, color: T.ink2, margin: "2px 0 0" }}><Nums text={`${used} of ${of} notes this week`}/></p>
+        )}
+        <div role="status" aria-live="polite" style={{ fontSize: 13, color: T.ink2, lineHeight: 1.5, minHeight: 0, margin: "10px 0" }}>
+          {phase === "face" ? `Confirm it's you to ${retry === "send" ? "send" : "remove"} it.` : line}
+        </div>
+        {phase === "face" ? (
+          <button type="button" onClick={confirmIt} style={BTN.commit}>Confirm it's you</button>
+        ) : (
+          <button type="button" onClick={() => run("send")} aria-disabled={busy} data-note-send=""
+            style={{ ...BTN.commit, opacity: busy ? 0.6 : 1 }}>
+            {phase === "sending" ? "One moment" : name ? `Send to ${name}` : "Send"}
+          </button>
+        )}
+        {current?.id && phase !== "face" && (
+          <button type="button" onClick={() => run("remove")} aria-disabled={busy} data-note-remove=""
+            style={{ ...BTN.quiet, width: "100%", marginTop: 10, opacity: busy ? 0.6 : 1 }}>
+            {phase === "removing" ? "One moment" : kind === TIP_KIND ? "Remove tip" : "Remove note"}
+          </button>
+        )}
+        <button type="button" onClick={close} style={{ ...BTN.text, width: "100%", justifyContent: "center", padding: 12, marginTop: 4 }}>Cancel</button>
       </div>
     </div>
   );

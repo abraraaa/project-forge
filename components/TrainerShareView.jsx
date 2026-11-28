@@ -8,9 +8,11 @@
 // profile this app is already in. The name comes from P.getActive() and is
 // never typed.
 // Changes a trainer made to the plan are listed here with where each stands,
-// and Undo. This page never writes the plan: an undo is recorded on the
-// server, and the app puts the old value back through its own edits the next
-// time it opens the plan (lib/trainer-change.js planDeviceSteps).
+// and Undo. Their notes are listed here too, the only place the client
+// answers one (Got it, Thanks), hides or reports it, or turns notes off.
+// This page never writes the plan: an undo is recorded on the server, and
+// the app puts the old value back through its own edits the next time it
+// opens the plan (lib/trainer-change.js planDeviceSteps).
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { useEffect, useRef, useState } from "react";
@@ -29,6 +31,7 @@ import { todayLocalIso, localDateStr, addDaysIso } from "@/lib/dates";
 import { timedTargetFor } from "@/lib/programme";
 import { SHARE_COPY, shareCovers } from "@/lib/trainer-terms";
 import { keepsAtWords } from "@/components/TrainerSessionSheet";
+import { REACTIONS, REACTION_WORDS } from "@/lib/trainer-notes";
 
 const LOG_SHOWN = 20;
 /** Change sets shown before "Show earlier", newest first. */
@@ -72,6 +75,16 @@ async function fetchShare(profile) {
   } catch {
     return { ok: false, error: OFFLINE };
   }
+}
+
+// ─── A trainer's notes, in words ─────────────────────────────────────────────
+
+/** Where a note sits: "Form tip · Back Squat", or "Your session, Strength A · Tue 14 Oct". */
+export function noteWhere(n) {
+  if (n?.kind === "tip") return `Form tip · ${n.target}`;
+  const day = dayOf(n?.date);
+  const what = typeof n?.letter === "string" ? `Your session, Strength ${n.letter}` : "Your session";
+  return day ? `${what} · ${day}` : what;
 }
 
 // ─── A trainer's changes, in words ───────────────────────────────────────────
@@ -250,6 +263,15 @@ export default function TrainerShareView() {
   const [seesOpen, setSeesOpen] = useState(false);
   const undoLineRef = useRef(/** @type {HTMLDivElement | null} */ (null));
   const markedSeen = useRef(false);
+  // Their trainer's notes: the answer in flight (a note id, or "switch"), and the line that says how it went.
+  const [noteBusy, setNoteBusy] = useState(/** @type {string | null} */ (null));
+  const [noteLine, setNoteLine] = useState(/** @type {string | null} */ (null));
+  const notesSeen = useRef(false);
+  const notesFocused = useRef(false);
+  const notesHeadRef = useRef(/** @type {HTMLHeadingElement | null} */ (null));
+  const unseenNotes = !!(state?.ok && Array.isArray(state.body?.notes?.rows)
+    && state.body.notes.rows.some((n) => n?.kind === "note" && n.seen !== true));
+  const hasNotes = !!(state?.ok && Array.isArray(state.body?.notes?.rows) && state.body.notes.rows.length > 0);
   const hasChanges = !!(state?.ok && Array.isArray(state.body?.changes) && state.body.changes.length > 0);
 
   // The list showed: the dot for new changes goes. Write: POST { seenChanges }
@@ -260,6 +282,22 @@ export default function TrainerShareView() {
     markedSeen.current = true;
     fetchWithTimeout("/api/sync/trainer", { ...JSON_POST, body: JSON.stringify({ profile: current, seenChanges: true }) }).catch(() => {});
   }, [current, hasChanges]);
+
+  // The Notes showed a session note not yet seen: Home's line for it goes.
+  // Write: POST { seenNotes } -> dbSeenNotes, an UPDATE of seen_at on their
+  // own session notes. If it doesn't get through, the line shows again, nothing more.
+  useEffect(() => {
+    if (!current || !unseenNotes || notesSeen.current) return;
+    notesSeen.current = true;
+    fetchWithTimeout("/api/sync/trainer", { ...JSON_POST, body: JSON.stringify({ profile: current, seenNotes: true }) }).catch(() => {});
+  }, [current, unseenNotes]);
+
+  // Home's note line comes here (#notes): the Notes heading takes focus once they show.
+  useEffect(() => {
+    if (!hasNotes || notesFocused.current || typeof window === "undefined" || window.location.hash !== "#notes") return;
+    notesFocused.current = true;
+    notesHeadRef.current?.focus();
+  }, [hasNotes]);
 
   useEffect(() => {
     if (!current) return undefined;
@@ -412,6 +450,79 @@ export default function TrainerShareView() {
     undoLineRef.current?.focus();
   };
 
+  const notes = body?.notes && typeof body.notes === "object" ? body.notes : null;
+
+  // Their answers to a note, and the notes switch, one tap each. Writes:
+  // POST { react } -> dbReactNote, { hide } / { report } -> dbHideNote (a
+  // report also reaches the owner), { notes } -> dbNotesSwitch; each an
+  // UPDATE of their own row or grant. Then the page shows what is true now.
+  const onNote = async (key, payload, said) => {
+    if (noteBusy) return;
+    setNoteBusy(key);
+    setNoteLine(null);
+    let res = null;
+    try {
+      res = await fetchWithTimeout("/api/sync/trainer", { ...JSON_POST, body: JSON.stringify({ profile: current, ...payload }) });
+    } catch { /* said below */ }
+    setNoteLine(res?.ok ? said : !res ? OFFLINE : res.status === 401 ? SIGN_IN : WENT_WRONG);
+    const next = await fetchShare(current);
+    if (next.ok) setState(next);
+    setNoteBusy(null);
+  };
+
+  const notesList = (who) => {
+    if (!notes || notes.on === null) return null;
+    const rows = Array.isArray(notes.rows) ? notes.rows : [];
+    const small = { fontSize: 12, color: T.ink2, lineHeight: 1.5 };
+    const answer = { minHeight: 44, minWidth: 44, background: "none", border: "none", padding: "0 8px", cursor: "pointer", fontFamily: T.text, fontSize: 13, color: T.ink2,
+      display: "inline-flex", alignItems: "center", gap: 4 };
+    return (
+      <Fade d={65}>
+        <h2 id="notes" ref={notesHeadRef} tabIndex={-1} style={{ marginTop: 28, marginBottom: 6, fontSize: 13, fontWeight: 400, color: T.ink2, outline: "none" }}>Notes</h2>
+        <button type="button" role="switch" aria-checked={notes.on} onClick={() => onNote("switch", { notes: !notes.on },
+          notes.on ? `Notes from ${who} are off. They can't send any now.` : `Notes from ${who} are on.`)}
+          aria-disabled={!!noteBusy} className="forge-press forge-tint" data-notes-switch=""
+          style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", minHeight: 52, padding: "12px 2px", background: "none", border: "none", borderTop: `1px solid ${T.rule}`, borderBottom: `1px solid ${T.rule}`, cursor: "pointer", textAlign: "left", fontFamily: T.text, fontSize: 14, color: T.ink, opacity: noteBusy === "switch" ? 0.6 : 1 }}>
+          <span style={{ flex: 1, minWidth: 0 }}>Notes from {who}</span>
+          <span style={{ flexShrink: 0, fontSize: 13, color: T.ink2 }}>{notes.on ? "On" : "Off"}</span>
+        </button>
+        <p style={{ ...small, margin: "8px 0 0" }}>
+          {notes.on ? `Short notes from ${who}: a tip on a lift, or a note on a session. You can answer with Got it or Thanks.` : `${who} can't leave you notes while this is off.`}
+        </p>
+        <div role="status" aria-live="polite" style={{ ...small, color: T.ink, minHeight: 16, margin: "6px 0" }}>{noteLine || ""}</div>
+        {notes.on && rows.length > 0 && (
+          <ul aria-label={`Notes from ${who}`} style={{ listStyle: "none", margin: 0, padding: 0 }}>
+            {rows.map((n) => (
+              <li key={n.id} data-note={n.id} style={{ padding: "10px 2px 4px", borderBottom: `1px solid ${T.rule}` }}>
+                {/* Their words, as text: never markup. */}
+                <div style={{ fontSize: 14, color: T.ink, lineHeight: 1.5, overflowWrap: "anywhere" }}>{n.text}</div>
+                <div style={{ ...small, marginTop: 2 }}>{noteWhere(n)}</div>
+                <div role="group" aria-label="Answer" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", margin: "2px 0 0 -8px" }}>
+                  {REACTIONS.map((r) => {
+                    const on = n.reaction === r;
+                    return (
+                      <button key={r} type="button" aria-pressed={on} aria-disabled={!!noteBusy} className="forge-press"
+                        onClick={() => { if (!on) onNote(n.id, { react: { id: n.id, reaction: r } }, `${REACTION_WORDS[r]}, sent to ${who}.`); }}
+                        style={{ ...answer, color: on ? T.ink : T.ink2, fontWeight: on ? 500 : 400, opacity: noteBusy === n.id ? 0.6 : 1 }}>
+                        {on && <Glyph name="check" size={11} color={T.ink}/>}{REACTION_WORDS[r]}
+                      </button>
+                    );
+                  })}
+                  <span style={{ flex: 1 }}/>
+                  <button type="button" aria-disabled={!!noteBusy} className="forge-press" aria-label={`Hide this note from ${who}`}
+                    onClick={() => onNote(n.id, { hide: n.id }, "Hidden.")} style={answer}>Hide</button>
+                  <button type="button" aria-disabled={!!noteBusy} className="forge-press" aria-label={`Report this note from ${who}`}
+                    onClick={() => onNote(n.id, { report: n.id }, "Reported and hidden. Thanks for telling us.")} style={answer}>Report</button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+        {notes.on && rows.length === 0 && <p style={{ ...small, margin: 0 }}>No notes from {who} yet.</p>}
+      </Fade>
+    );
+  };
+
   const changesList = (who) => {
     if (!changes.length) return null;
     const allTheirs = !!who && changes.every((c) => c.by === who);
@@ -492,8 +603,9 @@ export default function TrainerShareView() {
           )}
         </Fade>
 
-        {/* Live: the changes they came to see lead, under the name. */}
+        {/* Live: the changes they came to see lead, under the name; then their notes. */}
         {sharing.live && changesList(who)}
+        {sharing.live && notesList(who)}
 
         <Fade d={sharing.live ? 70 : 0}>
           {sharing.live && (

@@ -451,7 +451,7 @@ export default function TrainerView() {
     window.requestAnimationFrame?.(() => mainRef.current?.scrollIntoView?.({ block: "start", behavior: "smooth" }));
     const r = await call("/api/trainer/client", { ref: c.ref, today: todayLocalIso() });
     if (seq !== paneSeq.current) return;
-    if (r.status === 200 && r.body.view) setPane({ ref: c.ref, state: "ready", client: r.body.client, view: r.body.view, self: r.body.self === true });
+    if (r.status === 200 && r.body.view) setPane({ ref: c.ref, state: "ready", client: r.body.client, view: r.body.view, notes: r.body.notes ?? null, self: r.body.self === true });
     else if (r.status === 404) setPane({ ref: c.ref, state: "missing" });
     else if (r.status === 401) { reset(); setPhase("signedOut"); }
     else if (r.status === 403 && r.body.needsTerms) toTerms();
@@ -527,6 +527,14 @@ export default function TrainerView() {
     return r;
   };
 
+  // The pane's note route (POST /api/trainer/note): its grant and today's date ride every call.
+  const notePlan = async (ref, body) => {
+    const r = await call("/api/trainer/note", { ...body, ref, today: todayLocalIso() });
+    if (r.status === 401) { reset(); setPhase("signedOut"); }
+    else if (r.status === 403 && r.body.needsTerms) toTerms();
+    return r;
+  };
+
   // A fresh Face ID for a change: the quiet sign-in again, for the name
   // signed in, which mints a new session. False when cancelled or failed.
   const confirmFaceId = async () => {
@@ -558,7 +566,7 @@ export default function TrainerView() {
     const mine = ++refreshSeq.current;
     const r = await call("/api/trainer/client", { ref, today: todayLocalIso() });
     if (seq !== paneSeq.current || mine !== refreshSeq.current) return null;
-    if (r.status === 200 && r.body.view) { setPane({ ref, state: "ready", client: r.body.client, view: r.body.view, self: r.body.self === true }); return true; }
+    if (r.status === 200 && r.body.view) { setPane({ ref, state: "ready", client: r.body.client, view: r.body.view, notes: r.body.notes ?? null, self: r.body.self === true }); return true; }
     if (r.status === 404) setPane({ ref, state: "missing" });
     else if (r.status === 401) { reset(); setPhase("signedOut"); }
     else if (r.status === 403 && r.body.needsTerms) toTerms();
@@ -807,6 +815,8 @@ export default function TrainerView() {
           <TrainerClientView key={shown.ref} client={shown.client} view={shown.view} self={shown.self}
             lastLooked={open.lastLooked} now={loadedAt} onRemove={shown.self ? undefined : () => removeClient(shown.ref)}
             onChange={shown.self ? undefined : (body) => changePlan(shown.ref, body)}
+            notes={shown.self ? null : shown.notes ?? null}
+            onNote={shown.self ? undefined : (body) => notePlan(shown.ref, body)}
             onFaceId={shown.self ? undefined : confirmFaceId}
             onChanged={shown.self ? undefined : () => refreshPane(shown.ref)}
             clientRef={shown.self ? null : shown.ref} onExport={exportCsv}
