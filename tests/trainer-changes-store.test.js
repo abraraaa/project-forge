@@ -85,11 +85,11 @@ const SQL = {
     + " WHERE t.id = d.id AND t.client_account_id = ? AND t.kind = 'session' AND t.undone_at IS NULL AND t.delivered_at IS NULL RETURNING t.id",
   ack: "UPDATE trainer_changes t SET outcome = a.outcome, applied_at = CASE WHEN a.outcome IN ('applied', 'kept', 'auto_kept') THEN a.at ELSE NULL END"
     + " FROM (SELECT e->>'id' AS id, e->>'outcome' AS outcome, e->>'at' AS at FROM jsonb_array_elements(?::jsonb) AS e) a"
-    + " WHERE t.id = a.id AND t.client_account_id = ? AND t.outcome IS NULL"
+    + " WHERE t.id = a.id AND t.client_account_id = ? AND t.outcome IS NULL AND t.status <> 'note'"
     + " AND (a.outcome <> 'auto_kept' OR t.delivered_at IS NOT NULL) RETURNING t.id",
   revert: "UPDATE trainer_changes t SET reverted_at = r.at"
     + " FROM (SELECT e->>'id' AS id, e->>'at' AS at FROM jsonb_array_elements(?::jsonb) AS e) r"
-    + " WHERE t.id = r.id AND t.client_account_id = ? AND t.undone_at IS NOT NULL AND t.reverted_at IS NULL RETURNING t.id",
+    + " WHERE t.id = r.id AND t.client_account_id = ? AND t.undone_at IS NOT NULL AND t.reverted_at IS NULL AND t.status <> 'note' RETURNING t.id",
   undelivered: "SELECT id FROM trainer_changes WHERE id IN (SELECT jsonb_array_elements_text(?::jsonb)) AND client_account_id = ?"
     + " AND kind = 'session' AND outcome IS NULL AND undone_at IS NULL AND delivered_at IS NULL",
   editsOff: "UPDATE oauth_grants SET edits_off_at = GREATEST(?::bigint, edits_at)"
