@@ -12,6 +12,7 @@
 // so a second h1 would mean two. The first paragraph says what Heatwayve is.
 // What follows are the links onward to the server-rendered tiers.
 import Link from "next/link";
+import { HOME_PITCH } from "@/lib/site";
 import { ForgeAppShell } from "@/components/client-shells";
 
 const LINK = { color: "var(--ink)", textDecoration: "underline", textUnderlineOffset: 3 };
@@ -21,11 +22,8 @@ export default function Page() {
     <>
       <noscript>
         <div style={{ padding: "40px 24px", maxWidth: 430, margin: "0 auto" }}>
-          <p>
-            Heatwayve is evidence-based training built around effective stimulus,
-            for anyone who wants less junk volume and more growth. Less junk
-            volume, more growth, all made beautiful.
-          </p>
+          {/* HOME_UPDATED in lib/site.js — bump it when this paragraph changes. */}
+          <p>{HOME_PITCH}</p>
           <p>
             The app itself needs JavaScript &mdash; a three-day A/B/C rotation
             that progresses from how hard your sets actually felt, holding every

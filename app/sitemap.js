@@ -11,9 +11,10 @@ import { HOME_UPDATED, VOLUME_LANDMARKS_MODIFIED } from "../lib/site.js";
 export const BASE = "https://heatwayve.app";
 
 // lastmod only where a revision date is real. Library and anatomy share
-// LIBRARY_REVISED. Home and the landmarks page use the dates in lib/site.js.
-// Privacy has no such date, so it carries none: an absent lastmod is a
-// smaller lie than a fresh one.
+// LIBRARY_REVISED. Home and the landmarks page use HOME_UPDATED and
+// VOLUME_LANDMARKS_MODIFIED in lib/site.js — bump those when that copy
+// changes. Privacy has no such date, so it carries none: an absent lastmod
+// is a smaller lie than a fresh one.
 
 export default function sitemap() {
   return [
