@@ -4,11 +4,15 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, cleanup } from "@testing-library/react";
 import { T } from "../lib/tokens.js";
+import { LIBRARY, muscleSlug } from "../lib/library.js";
+import { VOLUME_TARGETS } from "../lib/volume-targets.js";
 
 vi.mock("next/link", () => ({ default: ({ href, children, ...p }) => <a href={href} {...p}>{children}</a> }));
 
 import NotFound from "../app/not-found.jsx";
 import VolumeLandmarksPage from "../app/volume-landmarks/page.jsx";
+import ExercisePage from "../app/library/[slug]/page.jsx";
+import MusclePage from "../app/anatomy/[slug]/page.jsx";
 
 afterEach(cleanup);
 
@@ -35,5 +39,39 @@ describe("volume landmarks", () => {
       expect(label.style.fontFamily).not.toBe(T.measured);
       expect(label.style.fontWeight).toBe("500");
     }
+  });
+
+  it("links each muscle to its anatomy page, dates the review, and answers from the table", () => {
+    render(<VolumeLandmarksPage />);
+    const glutes = screen.getAllByRole("link").find((a) => a.textContent === "Glutes");
+    expect(glutes.getAttribute("href")).toBe("/anatomy/glutes");
+    expect(screen.getByText(/Last reviewed 29 November 2026/)).toBeTruthy();
+    const t = VOLUME_TARGETS.Glutes;
+    expect(screen.getByRole("heading", { level: 3, name: "How many sets per week for glutes?" })).toBeTruthy();
+    expect(document.body.textContent).toContain(`Glutes: ${t.mev} MEV, ${t.mav} MAV, ${t.mrv} MRV.`);
+    const footer = screen.getByRole("contentinfo");
+    expect(footer.querySelector("a[href='/library']")).toBeTruthy();
+    expect(footer.querySelector("a[href='/anatomy']")).toBeTruthy();
+    expect(footer.querySelector("a[href='/volume-landmarks']")).toBeTruthy();
+    expect(footer.querySelector("a[href='/privacy']")).toBeTruthy();
+  });
+});
+
+describe("exercise and muscle pages", () => {
+  it("links the muscles an exercise trains, and the landmarks", async () => {
+    const entry = LIBRARY.find((e) => e.slug === "barbell-back-squat");
+    expect(entry).toBeTruthy();
+    render(await ExercisePage({ params: Promise.resolve({ slug: entry.slug }) }));
+    const primary = screen.getAllByRole("link").find((a) => a.textContent === entry.primary);
+    expect(primary.getAttribute("href")).toBe(`/anatomy/${muscleSlug(entry.primary)}`);
+    const landmarks = screen.getAllByRole("link").filter((a) => a.getAttribute("href") === "/volume-landmarks");
+    expect(landmarks.length).toBeGreaterThan(0);
+  });
+
+  it("asks the muscle questions in the headings that were already there", async () => {
+    render(await MusclePage({ params: Promise.resolve({ slug: "glutes" }) }));
+    expect(screen.getByRole("heading", { level: 2, name: /What trains glutes directly\?/ })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: /What else trains glutes\?/ })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: /How many sets per week for glutes\?/ })).toBeTruthy();
   });
 });

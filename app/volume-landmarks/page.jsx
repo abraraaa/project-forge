@@ -14,53 +14,37 @@
 
 import Link from "next/link";
 import { VOLUME_TARGETS, VOLUME_SOURCES } from "@/lib/volume-audit";
+import { getMuscleBySlug, muscleSlug } from "@/lib/library";
+import {
+  canonicalUrl, pageMeta, VOLUME_TERMS, VOLUME_READING_ORDER, volumeFaqs,
+  volumeArticleJsonLd, faqPageJsonLd, reviewedLabel,
+  VOLUME_LANDMARKS_PUBLISHED, VOLUME_LANDMARKS_MODIFIED,
+} from "@/lib/site";
 import { T, DISPLAY } from "@/lib/tokens";
 import Glyph from "@/components/Glyph";
+import ContentFooter from "@/components/ContentFooter";
 
-const URL = "https://heatwayve.app/volume-landmarks";
+const URL = canonicalUrl("/volume-landmarks");
+const TITLE = "MEV, MAV and MRV — how much volume each muscle wants";
+const DESCRIPTION =
+  "The three weekly volume landmarks, in weighted sets per muscle: the least we plan for steady growth, the window where most growth happens, and the ceiling past which sets cost more than they earn.";
 
-export const metadata = {
-  title: "MEV, MAV and MRV — how much volume each muscle wants",
-  description:
-    "The three weekly volume landmarks, in weighted sets per muscle: the least we plan for steady growth, the window where most growth happens, and the ceiling past which sets cost more than they earn.",
-  alternates: { canonical: URL },
-  openGraph: {
-    title: "MEV, MAV and MRV — volume landmarks explained",
-    description:
-      "Weekly volume landmarks in weighted sets per muscle, with the exact per-muscle numbers Heatwayve audits against.",
-    url: URL,
-    type: "article",
-  },
-};
+export const metadata = pageMeta({
+  title: TITLE,
+  description: DESCRIPTION,
+  path: "/volume-landmarks",
+  type: "article",
+  published: VOLUME_LANDMARKS_PUBLISHED,
+  modified: VOLUME_LANDMARKS_MODIFIED,
+});
 
-// Ordered for reading rather than for the engine: the big movers first.
-const READING_ORDER = [
-  "Quads", "Hamstrings", "Glutes", "Calves",
-  "Chest", "Lats", "Upper Back", "Traps", "Erectors",
-  "Front Delts", "Side Delts", "Rear Delts",
-  "Biceps", "Triceps", "Core",
-];
-
-const TERMS = [
-  {
-    abbr: "MEV",
-    name: "Minimum Effective Volume",
-    body: "The least weekly work we plan for steady growth. Less still counts, it just builds more slowly: one set beats none, and two beat one. This is the number worth caring about most, because almost everyone who is stuck is stuck under it on something.",
-  },
-  {
-    abbr: "MAV",
-    name: "Maximum Adaptive Volume",
-    body: "The upper edge of the productive window. Between MEV and MAV is where most growth actually accrues, and where a sane programme spends its time. It is a band, not a bullseye.",
-  },
-  {
-    abbr: "MRV",
-    name: "Maximum Recoverable Volume",
-    body: "The ceiling. Past it, extra sets add little and cost recovery. Going over occasionally is a training decision. Living over it mostly buys fatigue.",
-  },
-];
+const TERMS = VOLUME_TERMS;
+const READING_ORDER = VOLUME_READING_ORDER;
+const LINK = { color: T.ink, textDecoration: "underline", textUnderlineOffset: 3 };
 
 export default function VolumeLandmarksPage() {
   const rows = READING_ORDER.filter((m) => VOLUME_TARGETS[m]).map((m) => ({ muscle: m, ...VOLUME_TARGETS[m] }));
+  const faqs = volumeFaqs();
 
   const breadcrumbLd = {
     "@context": "https://schema.org",
@@ -79,7 +63,7 @@ export default function VolumeLandmarksPage() {
     "@type": "DefinedTermSet",
     name: "Weekly training volume landmarks",
     url: URL,
-    description: metadata.description,
+    description: DESCRIPTION,
     hasDefinedTerm: TERMS.map((t) => ({
       "@type": "DefinedTerm",
       name: t.name,
@@ -94,17 +78,24 @@ export default function VolumeLandmarksPage() {
     })),
   };
 
+  const articleLd = volumeArticleJsonLd({ headline: TITLE, description: DESCRIPTION, url: URL });
+  const faqLd = faqPageJsonLd(URL, faqs);
+
   return (
     <div style={{ padding: "52px 24px 64px", maxWidth: 640, margin: "0 auto" }}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(termsLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(articleLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd) }} />
 
       <Link href="/" style={{ fontSize: 13, color: T.ink2, fontFamily: T.text, textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 5, padding: "14px 0", margin: "-14px 0" }}>
         <Glyph name="arrowLeft" size={12} color={T.ink3} /> Heatwayve
       </Link>
 
       <div style={{ marginTop: 32 }}>
-        <div style={{ fontSize: 13, color: T.ink2, marginBottom: 8 }}>Volume landmarks</div>
+        <div style={{ fontSize: 13, color: T.ink2, marginBottom: 8 }}>
+          Volume landmarks · Last reviewed {reviewedLabel(VOLUME_LANDMARKS_MODIFIED)}
+        </div>
         <h1 style={{ ...DISPLAY, fontSize: 38, color: T.ink, margin: 0 }}>How much is enough</h1>
         <p style={{ fontSize: 16, color: T.ink2, marginTop: 14, lineHeight: 1.6 }}>
           Almost every programme tells you how many sets to do today. Very few
@@ -195,14 +186,20 @@ export default function VolumeLandmarksPage() {
               </tr>
             </thead>
             <tbody>
-              {rows.map((r) => (
+              {rows.map((r) => {
+                const slug = muscleSlug(r.muscle);
+                const href = getMuscleBySlug(slug) ? `/anatomy/${slug}` : null;
+                return (
                 <tr key={r.muscle}>
-                  <td style={{ padding: "9px 0", color: T.ink, borderBottom: `1px solid ${T.ruleFaint}` }}>{r.muscle}</td>
+                  <td style={{ padding: "9px 0", color: T.ink, borderBottom: `1px solid ${T.ruleFaint}` }}>
+                    {href ? <Link href={href} style={LINK}>{r.muscle}</Link> : r.muscle}
+                  </td>
                   {[r.mev, r.mav, r.mrv].map((v, i) => (
                     <td key={i} style={{ padding: "9px 0 9px 16px", textAlign: "right", fontFamily: T.measured, color: T.ink2, borderBottom: `1px solid ${T.ruleFaint}` }}>{v}</td>
                   ))}
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -257,6 +254,18 @@ export default function VolumeLandmarksPage() {
         ))}
       </section>
 
+      <section style={{ marginTop: 36 }}>
+        <h2 style={{ fontSize: 13, fontWeight: 400, color: T.ink2, margin: "0 0 14px", paddingBottom: 6, borderBottom: `1px solid ${T.rule}` }}>
+          Questions
+        </h2>
+        {faqs.map((f) => (
+          <div key={f.q} style={{ marginBottom: 22 }}>
+            <h3 style={{ fontFamily: T.text, fontWeight: 500, fontSize: 17, color: T.ink, margin: "0 0 5px" }}>{f.q}</h3>
+            <p style={{ fontSize: 15, color: T.ink2, lineHeight: 1.65, margin: 0 }}>{f.a}</p>
+          </div>
+        ))}
+      </section>
+
       <p style={{ marginTop: 44, fontSize: 14, color: T.ink2, lineHeight: 1.6 }}>
         Heatwayve does this arithmetic for you every week, per muscle, from the
         sets you actually logged.{" "}
@@ -264,6 +273,7 @@ export default function VolumeLandmarksPage() {
           Open the app
         </Link>.
       </p>
+      <ContentFooter />
     </div>
   );
 }

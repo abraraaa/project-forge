@@ -6,16 +6,18 @@
 // under plain node to submit exactly the URLs we publish, and the alias only
 // resolves inside Next's bundler. One list, two consumers, no drift.
 import { LIBRARY, LIBRARY_REVISED, allTrainedMuscles, muscleSlug } from "../lib/library.js";
+import { HOME_UPDATED, VOLUME_LANDMARKS_MODIFIED } from "../lib/site.js";
 
 export const BASE = "https://heatwayve.app";
 
-// lastmod on the library URLs only, and only from LIBRARY_REVISED — the one
-// date we can state truthfully. The app routes are behind client state and
-// have no honest content-revision date, so they carry none: an absent lastmod
-// is a smaller lie than a fresh one.
+// lastmod only where a revision date is real. Library and anatomy share
+// LIBRARY_REVISED. Home and the landmarks page use the dates in lib/site.js.
+// Privacy has no such date, so it carries none: an absent lastmod is a
+// smaller lie than a fresh one.
+
 export default function sitemap() {
   return [
-    { url: `${BASE}/`, changeFrequency: "monthly", priority: 1 },
+    { url: `${BASE}/`, changeFrequency: "monthly", priority: 1, lastModified: HOME_UPDATED },
     // /performance and /profile are NOT here, and /session never was. All
     // three are ssr:false shells: a crawler gets an empty document, so listing
     // them asked search engines to index nothing and spent crawl budget doing
@@ -26,7 +28,7 @@ export default function sitemap() {
     // The concept piece. Higher priority than a single exercise page: it is
     // the thing the library pages cite, and the query it answers ("how many
     // sets per week") is asked far more often than any one movement.
-    { url: `${BASE}/volume-landmarks`, changeFrequency: "yearly", priority: 0.8 },
+    { url: `${BASE}/volume-landmarks`, changeFrequency: "yearly", priority: 0.8, lastModified: VOLUME_LANDMARKS_MODIFIED },
     { url: `${BASE}/privacy`, changeFrequency: "yearly", priority: 0.2 },
     // Per-muscle contribution rankings. Same lastmod as the library: they are
     // generated from the same anatomy data, so they revise together.

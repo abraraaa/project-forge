@@ -3,19 +3,20 @@
 // change, this page changes in the same PR (tests/privacy.test.js pins the
 // ones that live in code).
 import Link from "next/link";
+import { pageMeta } from "@/lib/site";
 import { T, DISPLAY } from "@/lib/tokens";
 import Glyph from "@/components/Glyph";
+import ContentFooter from "@/components/ContentFooter";
 
-const URL = "https://heatwayve.app/privacy";
 export const UPDATED = "5 October 2026";
 export const CONTACT = "ab@heatwayve.app";
 export const ICO_REG = "ZC257208";
 
-export const metadata = {
+export const metadata = pageMeta({
   title: "Privacy",
   description: "What Heatwayve collects, why, where it lives, and how to make it go away.",
-  alternates: { canonical: URL },
-};
+  path: "/privacy",
+});
 
 const SECTIONS = [
   {
@@ -168,6 +169,7 @@ export default function PrivacyPage() {
           {(s.p || []).map((t) => <p key={t} style={P}>{t}</p>)}
         </section>
       ))}
+      <ContentFooter />
     </div>
   );
 }
