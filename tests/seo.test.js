@@ -15,7 +15,7 @@ import { GET as llms } from "../app/llms.txt/route.js";
 import { LIBRARY, allTrainedMuscles, muscleSlug, getMuscleBySlug } from "../lib/library.js";
 import { VOLUME_TARGETS } from "../lib/volume-targets.js";
 import {
-  DESCRIPTION, TAGLINE, HOME_TITLE, ORG_ID, homeSocial, siteGraphJsonLd,
+  DESCRIPTION, TAGLINE, HOME_TITLE, HOME_PITCH, ORG_ID, homeSocial, siteGraphJsonLd,
   volumeFaqs, VOLUME_READING_ORDER, HOME_UPDATED, VOLUME_LANDMARKS_MODIFIED,
   VOLUME_LANDMARKS_PUBLISHED,
 } from "../lib/site.js";
@@ -86,6 +86,12 @@ describe("homepage identity", () => {
     expect(homeSocial.openGraph.description).toBe(DESCRIPTION);
   });
 
+  it("says the description once in the noscript pitch", () => {
+    expect(HOME_PITCH).toBe(`Heatwayve is ${DESCRIPTION.charAt(0).toLowerCase()}${DESCRIPTION.slice(1)}`);
+    expect(HOME_PITCH.match(/Less junk volume/g)).toHaveLength(1);
+    expect(read("app/page.jsx")).toContain("{HOME_PITCH}");
+  });
+
   it("uses the approved description in the manifest and the README", () => {
     expect(JSON.parse(read("public/manifest.json")).description).toBe(DESCRIPTION);
     const readme = read("README.md");
@@ -146,6 +152,11 @@ describe("sitemap lastmod", () => {
     expect(rows.find((r) => r.url === "https://heatwayve.app/").lastModified).toBe(HOME_UPDATED);
     expect(rows.find((r) => r.url === "https://heatwayve.app/volume-landmarks").lastModified).toBe(VOLUME_LANDMARKS_MODIFIED);
     expect(VOLUME_LANDMARKS_PUBLISHED < VOLUME_LANDMARKS_MODIFIED).toBe(true);
+    // The bump notes sit on the lines a later edit will touch.
+    expect(read("lib/site.js")).toContain("BUMP when app/page.jsx changes");
+    expect(read("lib/site.js")).toContain("BUMP when app/volume-landmarks/page.jsx changes");
+    expect(read("app/volume-landmarks/page.jsx")).toContain("bump it with this copy");
+    expect(read("app/page.jsx")).toContain("bump it when this paragraph changes");
   });
 });
 
