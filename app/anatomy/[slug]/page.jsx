@@ -17,8 +17,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { allTrainedMuscles, contributorsFor, getMuscleBySlug, muscleSlug } from "@/lib/library";
 import { VOLUME_TARGETS } from "@/lib/volume-audit";
+import { pageMeta } from "@/lib/site";
 import { T, DISPLAY } from "@/lib/tokens";
 import Glyph from "@/components/Glyph";
+import ContentFooter from "@/components/ContentFooter";
 
 export function generateStaticParams() {
   return allTrainedMuscles().map((m) => ({ slug: muscleSlug(m) }));
@@ -30,13 +32,13 @@ export async function generateMetadata({ params }) {
   if (!muscle) return {};
   const n = contributorsFor(muscle).length;
   const low = muscle.toLowerCase();
-  return {
+  return pageMeta({
     // Kept under 70 with the "| Heatwayve" template applied — Bing warns past
     // that, and the head term ("what trains X") has to survive the trim.
     title: `What trains ${low} — ${n} movements, ranked`,
     description: `Every exercise that trains ${low}, ranked by how much of a set it actually credits — not a list of "${low} exercises", but the weighted share each movement contributes.`,
-    alternates: { canonical: `https://heatwayve.app/anatomy/${slug}` },
-  };
+    path: `/anatomy/${slug}`,
+  });
 }
 
 // A contribution is a share of one set. Said plainly, once, so the numbers
@@ -123,7 +125,7 @@ export default async function MusclePage({ params }) {
 
       <section style={{ marginTop: 38 }}>
         <h2 style={{ fontSize: 13, fontWeight: 400, color: T.ink2, margin: "0 0 4px", paddingBottom: 6, borderBottom: `1px solid ${T.rule}` }}>
-          Trains it directly &middot; <span style={{ fontFamily: T.measured }}>{primaries.length}</span>
+          What trains {low} directly? &middot; <span style={{ fontFamily: T.measured }}>{primaries.length}</span>
         </h2>
         <p style={{ fontSize: 13, color: T.ink2, lineHeight: 1.6, margin: "10px 0 4px" }}>
           A full set each. This is where the volume comes from when you are
@@ -137,7 +139,7 @@ export default async function MusclePage({ params }) {
       {assistors.length > 0 && (
         <section style={{ marginTop: 38 }}>
           <h2 style={{ fontSize: 13, fontWeight: 400, color: T.ink2, margin: "0 0 4px", paddingBottom: 6, borderBottom: `1px solid ${T.rule}` }}>
-            Trains it on the way past &middot; <span style={{ fontFamily: T.measured }}>{assistors.length}</span>
+            What else trains {low}? &middot; <span style={{ fontFamily: T.measured }}>{assistors.length}</span>
           </h2>
           <p style={{ fontSize: 13, color: T.ink2, lineHeight: 1.6, margin: "10px 0 4px" }}>
             Partial credit, and the reason most people&rsquo;s totals are higher
@@ -152,7 +154,7 @@ export default async function MusclePage({ params }) {
       {target && (
         <section style={{ marginTop: 38 }}>
           <h2 style={{ fontSize: 13, fontWeight: 400, color: T.ink2, margin: "0 0 12px", paddingBottom: 6, borderBottom: `1px solid ${T.rule}` }}>
-            How much {low} wants
+            How many sets per week for {low}?
           </h2>
           <div style={{ display: "flex", gap: 28, marginBottom: 14 }}>
             {[["MEV", target.mev], ["MAV", target.mav], ["MRV", target.mrv]].map(([k, v]) => (
@@ -188,6 +190,7 @@ export default async function MusclePage({ params }) {
           Open the app
         </Link>.
       </p>
+      <ContentFooter />
     </div>
   );
 }
