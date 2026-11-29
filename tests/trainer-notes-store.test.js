@@ -86,7 +86,7 @@ const SQL = {
   trainerGrant: "SELECT notes_off_at FROM oauth_grants WHERE id = ? AND kind = 'trainer' AND trainer_account_id = ? AND revoked_at IS NULL",
   trainerList: "SELECT c.id, c.kind, c.target, c.effective_from, c.new_value, c.created_at, c.reaction FROM trainer_changes c"
     + " WHERE c.grant_id = ? AND c.author_account_id = ? AND c.source = 'trainer' AND c.status = 'note'"
-    + " AND c.cleared_at IS NULL AND c.undone_at IS NULL AND c.hidden_at IS NULL"
+    + " AND c.cleared_at IS NULL AND c.undone_at IS NULL"
     + " AND (c.kind = 'tip' OR c.created_at > ?::bigint) ORDER BY c.created_at DESC, c.id LIMIT ?",
 };
 
@@ -199,7 +199,7 @@ const HANDLERS = {
     .map((g) => ({ notes_off_at: big(g.notes_off_at) })),
   [flat(SQL.trainerList)]: ([ref, me, since, limit]) => db.changes
     .filter((c) => c.grant_id === ref && c.author_account_id === me && c.source === "trainer" && c.status === "note" && c.cleared_at == null
-      && c.undone_at == null && c.hidden_at == null && (c.kind === "tip" || c.created_at > since))
+      && c.undone_at == null && (c.kind === "tip" || c.created_at > since))
     .sort(sortDesc).slice(0, limit)
     .map((c) => ({ id: c.id, kind: c.kind, target: c.target, effective_from: c.effective_from, new_value: c.new_value, created_at: big(c.created_at), reaction: c.reaction })),
 };
@@ -501,13 +501,14 @@ describe("the reads", () => {
     expect(await dbNotesForClient(A, NOW)).toEqual({ on: null, rows: [] });
   });
 
-  it("the trainer's list: their own live notes on this grant with the client's reaction, the switch and the budget; a hidden note is gone", async () => {
+  it("the trainer's list: their own live notes on this grant with the client's reaction, the switch and the budget; a note the client hid still shows", async () => {
     db.changes = [row("a", { reaction: "thanks" }), row("h", { hidden_at: NOW - 1, target: "Bench" }), row("b", { author_account_id: N }),
       row("n", { kind: "note", target: SESSION, effective_from: "2026-11-20", created_at: NOW - 2 * DAY })];
     const out = await dbNotesForTrainer("hwg_1", T, NOW);
     expect(out.on).toBe(true);
     expect(out.rows).toEqual([
       { id: `${nid("a")}.00`, kind: "tip", target: "Back Squat", text: "Brace", date: null, at: NOW - DAY, reaction: "thanks" },
+      { id: `${nid("h")}.00`, kind: "tip", target: "Bench", text: "Brace", date: null, at: NOW - DAY, reaction: null },
       { id: `${nid("n")}.00`, kind: "note", target: SESSION, text: "Brace", date: "2026-11-20", at: NOW - 2 * DAY, reaction: null },
     ]);
     expect(out.budget).toEqual({ used: 4, of: 30, freeAt: NOW - 2 * DAY + NOTES_WINDOW_MS });
