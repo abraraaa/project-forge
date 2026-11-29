@@ -12,11 +12,11 @@ import { generateMetadata as exerciseMeta } from "../app/library/[slug]/page.jsx
 import { generateMetadata as muscleMeta } from "../app/anatomy/[slug]/page.jsx";
 import { GET as llmsFull } from "../app/llms-full.txt/route.js";
 import { GET as llms } from "../app/llms.txt/route.js";
-import { LIBRARY, allTrainedMuscles, muscleSlug, getMuscleBySlug } from "../lib/library.js";
+import { LIBRARY, LIBRARY_REVISED, allTrainedMuscles, muscleSlug, getMuscleBySlug } from "../lib/library.js";
 import { VOLUME_TARGETS } from "../lib/volume-targets.js";
 import {
   DESCRIPTION, TAGLINE, HOME_TITLE, HOME_PITCH, ORG_ID, homeSocial, siteGraphJsonLd,
-  volumeFaqs, VOLUME_READING_ORDER, HOME_UPDATED, VOLUME_LANDMARKS_MODIFIED,
+  volumeFaqs, VOLUME_READING_ORDER, HOME_UPDATED, LIBRARY_PAGES_REVISED, VOLUME_LANDMARKS_MODIFIED,
   VOLUME_LANDMARKS_PUBLISHED,
 } from "../lib/site.js";
 
@@ -157,6 +157,18 @@ describe("sitemap lastmod", () => {
     expect(read("lib/site.js")).toContain("BUMP when app/volume-landmarks/page.jsx changes");
     expect(read("app/volume-landmarks/page.jsx")).toContain("bump it with this copy");
     expect(read("app/page.jsx")).toContain("bump it when this paragraph changes");
+  });
+
+  it("dates library and anatomy by the later of the catalogue and the page copy", () => {
+    const expected = LIBRARY_REVISED > LIBRARY_PAGES_REVISED ? LIBRARY_REVISED : LIBRARY_PAGES_REVISED;
+    expect(expected).toBe("2026-11-29");
+    const rows = sitemap();
+    for (const url of ["https://heatwayve.app/library", "https://heatwayve.app/anatomy"]) {
+      expect(rows.find((r) => r.url === url).lastModified).toBe(expected);
+    }
+    expect(rows.find((r) => /\/library\/.+/.test(r.url)).lastModified).toBe(expected);
+    expect(rows.find((r) => /\/anatomy\/.+/.test(r.url)).lastModified).toBe(expected);
+    expect(read("lib/site.js")).toContain("BUMP when the library or anatomy page copy changes");
   });
 });
 
