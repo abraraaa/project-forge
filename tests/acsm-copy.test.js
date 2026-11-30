@@ -11,6 +11,7 @@ describe("MEV copy: less still counts", () => {
   const files = [
     "components/GlossarySheet.jsx",
     "app/volume-landmarks/page.jsx",
+    "lib/site.js",
     "app/anatomy/[slug]/page.jsx",
     "lib/coach-context.js",
     "README.md",
@@ -18,7 +19,7 @@ describe("MEV copy: less still counts", () => {
   it.each(files)("%s never says below MEV grows nothing", (f) => {
     expect(src(f)).not.toMatch(/least that grows|stimulus to grow|maintaining at best|won't drive growth/);
   });
-  it.each(["components/GlossarySheet.jsx", "app/volume-landmarks/page.jsx", "lib/coach-context.js"])(
+  it.each(["components/GlossarySheet.jsx", "lib/site.js", "lib/coach-context.js"])(
     "%s says less still counts", (f) => {
       expect(src(f)).toMatch(/[Ll]ess still counts, it just builds more slowly/);
     });
@@ -119,8 +120,8 @@ describe("the README's stall rules match the engine", () => {
 
 describe("claims the position stand doesn't support are softened", () => {
   it("MRV: returns diminish, not stop; no slow injury; no junk volume", () => {
-    expect(src("app/volume-landmarks/page.jsx")).not.toMatch(/adaptation does not follow|slow injury/);
-    expect(src("app/volume-landmarks/page.jsx")).toMatch(/extra sets add little and cost recovery/);
+    for (const f of ["app/volume-landmarks/page.jsx", "lib/site.js"]) expect(src(f), f).not.toMatch(/adaptation does not follow|slow injury/);
+    expect(src("lib/site.js")).toMatch(/extra sets add little and cost recovery/);
     for (const f of ["README.md", "lib/volume-audit.js"]) expect(src(f), f).not.toMatch(/junk volume/);
   });
   it("weekly sets have the most say, not the deciding one; no unsourced fifty per cent", () => {
