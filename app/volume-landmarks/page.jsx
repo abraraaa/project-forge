@@ -121,6 +121,21 @@ export default function VolumeLandmarksPage() {
 
       <section style={{ marginTop: 36 }}>
         <h2 style={{ fontSize: 13, fontWeight: 400, color: T.ink2, margin: "0 0 12px", paddingBottom: 6, borderBottom: `1px solid ${T.rule}` }}>
+          Junk volume
+        </h2>
+        <p style={{ fontSize: 15, color: T.ink2, lineHeight: 1.65 }}>
+          No hard set is junk. Every one adds to the week, and work below MEV
+          still builds, just more slowly: the 2026 ACSM position stand,
+          listed below, finds one set beats none and two beat one. What matters
+          is the right amount: enough weekly sets on each muscle to grow, and
+          not so many that it lives past MRV, where extra sets mostly buy
+          fatigue. Heatwayve&rsquo;s audit keeps that tally for every muscle,
+          so the sets go where they count.
+        </p>
+      </section>
+
+      <section style={{ marginTop: 36 }}>
+        <h2 style={{ fontSize: 13, fontWeight: 400, color: T.ink2, margin: "0 0 12px", paddingBottom: 6, borderBottom: `1px solid ${T.rule}` }}>
           The unit: weighted sets per week
         </h2>
         <p style={{ fontSize: 15, color: T.ink2, lineHeight: 1.65 }}>

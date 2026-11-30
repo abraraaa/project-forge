@@ -66,6 +66,9 @@ describe("volume landmarks", () => {
     const t = VOLUME_TARGETS.Glutes;
     expect(screen.getByRole("heading", { level: 3, name: "How many sets per week for glutes?" })).toBeTruthy();
     expect(document.body.textContent).toContain(`Glutes: ${t.mev} MEV, ${t.mav} MAV, ${t.mrv} MRV.`);
+    expect(screen.getByRole("heading", { level: 2, name: "Junk volume" })).toBeTruthy();
+    expect(document.body.textContent).toContain("No hard set is junk.");
+    expect(screen.getByRole("heading", { level: 3, name: "Is there such a thing as junk volume?" })).toBeTruthy();
     const footer = screen.getByRole("contentinfo");
     expect(footer.querySelector("a[href='/library']")).toBeTruthy();
     expect(footer.querySelector("a[href='/anatomy']")).toBeTruthy();

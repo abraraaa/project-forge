@@ -15,7 +15,7 @@ import { LIBRARY, LIBRARY_REVISED, allTrainedMuscles, muscleSlug, getMuscleBySlu
 import { VOLUME_TARGETS } from "../lib/volume-targets.js";
 import {
   DESCRIPTION, TAGLINE, HOME_TITLE, HOME_PITCH, ORG_ID, homeSocial, siteGraphJsonLd,
-  volumeFaqs, VOLUME_READING_ORDER, VOLUME_LANDMARKS_PUBLISHED, revisedDate, laterDate,
+  volumeFaqs, faqPageJsonLd, VOLUME_READING_ORDER, VOLUME_LANDMARKS_PUBLISHED, revisedDate, laterDate,
 } from "../lib/site.js";
 
 const root = resolve(import.meta.dirname, "..");
@@ -229,6 +229,16 @@ describe("volume questions use the table", () => {
       expect(faq.a).toBe(`${muscle}: ${t.mev} MEV, ${t.mav} MAV, ${t.mrv} MRV. Weighted sets per week.`);
       expect(faq.a.match(/\d+/g)).toEqual([String(t.mev), String(t.mav), String(t.mrv)]);
     }
+  });
+
+  it("ends with MEV and junk volume, and the FAQ schema carries them", () => {
+    const faqs = volumeFaqs();
+    expect(faqs.map((f) => f.q).slice(-2)).toEqual(["What is MEV?", "Is there such a thing as junk volume?"]);
+    expect(faqs).toHaveLength(6);
+    const ld = faqPageJsonLd("https://heatwayve.app/volume-landmarks", faqs);
+    const junk = ld.mainEntity.find((q) => q.name === "Is there such a thing as junk volume?");
+    expect(junk.acceptedAnswer.text).toMatch(/less than MEV still builds, just more slowly/);
+    expect(junk.acceptedAnswer.text).toMatch(/past MRV/);
   });
 
   it("every landmark muscle has an anatomy page to link", () => {
