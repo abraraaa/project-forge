@@ -68,10 +68,10 @@ describe("exercise and muscle pages", () => {
     expect(landmarks.length).toBeGreaterThan(0);
   });
 
-  it("asks the muscle questions in the headings that were already there", async () => {
+  it("keeps the house headings and asks the set-count question", async () => {
     render(await MusclePage({ params: Promise.resolve({ slug: "glutes" }) }));
-    expect(screen.getByRole("heading", { level: 2, name: /What trains glutes directly\?/ })).toBeTruthy();
-    expect(screen.getByRole("heading", { level: 2, name: /What else trains glutes\?/ })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: /Trains it directly/ })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: /Trains it on the way past/ })).toBeTruthy();
     expect(screen.getByRole("heading", { level: 2, name: /How many sets per week for glutes\?/ })).toBeTruthy();
   });
 });

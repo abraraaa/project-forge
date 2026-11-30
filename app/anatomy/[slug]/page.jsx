@@ -125,7 +125,7 @@ export default async function MusclePage({ params }) {
 
       <section style={{ marginTop: 38 }}>
         <h2 style={{ fontSize: 13, fontWeight: 400, color: T.ink2, margin: "0 0 4px", paddingBottom: 6, borderBottom: `1px solid ${T.rule}` }}>
-          What trains {low} directly? &middot; <span style={{ fontFamily: T.measured }}>{primaries.length}</span>
+          Trains it directly &middot; <span style={{ fontFamily: T.measured }}>{primaries.length}</span>
         </h2>
         <p style={{ fontSize: 13, color: T.ink2, lineHeight: 1.6, margin: "10px 0 4px" }}>
           A full set each. This is where the volume comes from when you are
@@ -139,7 +139,7 @@ export default async function MusclePage({ params }) {
       {assistors.length > 0 && (
         <section style={{ marginTop: 38 }}>
           <h2 style={{ fontSize: 13, fontWeight: 400, color: T.ink2, margin: "0 0 4px", paddingBottom: 6, borderBottom: `1px solid ${T.rule}` }}>
-            What else trains {low}? &middot; <span style={{ fontFamily: T.measured }}>{assistors.length}</span>
+            Trains it on the way past &middot; <span style={{ fontFamily: T.measured }}>{assistors.length}</span>
           </h2>
           <p style={{ fontSize: 13, color: T.ink2, lineHeight: 1.6, margin: "10px 0 4px" }}>
             Partial credit, and the reason most people&rsquo;s totals are higher
