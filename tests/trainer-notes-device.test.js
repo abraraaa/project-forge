@@ -5,7 +5,7 @@
 // line goes once tapped (seenTrainerNotes). Nothing here is ever deleted: the
 // notes are replaced wholesale by each pull that carries them.
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { P, TL, H, getLocalProfile, backgroundSync, enableAutoSync, disableAutoSync } from "@/lib/storage";
+import { P, TL, H, getLocalProfile, backgroundSync, enableAutoSync, disableAutoSync, NotesPull, NOTES_PULL_MS } from "@/lib/storage";
 import { applyTrainerNotes, seenTrainerNotes } from "@/lib/trainer-sync";
 import { localSource, coachedSource } from "@/lib/session-source";
 import { DeltaSync } from "@/lib/sync-delta";
@@ -26,6 +26,7 @@ function stubFetch(responder) {
 
 beforeEach(() => {
   localStorage.clear();
+  NotesPull.reset();
   fetchCalls = [];
   vi.spyOn(console, "error").mockImplementation(() => {});
   P.add(PROFILE);
@@ -91,6 +92,26 @@ describe("the home pull", () => {
     expect(home).toHaveBeenCalledWith(expect.objectContaining({ source: "trainer" }));
     // Nothing reported, nothing pushed: notes are read only on the device.
     expect(fetchCalls.filter((c) => c.method !== "GET")).toEqual([]);
+  });
+
+  it("asks for notes only on Home's pull, the first after the app opens and then at most every few minutes", async () => {
+    DeltaSync.setCursor(PROFILE, "2026-10-01T11:00:00.000Z");
+    stubFetch(() => ({ body: { delta: true, meta: {}, history: [], cursor: "2026-10-05T12:00:00.000Z" } }));
+    const asked = () => fetchCalls.filter((c) => c.url.startsWith("/api/sync?")).map((c) => c.url.includes("&notes=1"));
+    vi.spyOn(Date, "now").mockReturnValue(1_000_000);
+    await backgroundSync(PROFILE, {});
+    await backgroundSync(PROFILE, { applyTrainer: true });
+    await backgroundSync(PROFILE, { applyTrainer: true });
+    Date.now.mockReturnValue(1_000_000 + NOTES_PULL_MS);
+    await backgroundSync(PROFILE, { applyTrainer: true });
+    expect(asked()).toEqual([false, true, false, true]);
+  });
+
+  it("a notes pull that fails stays due", async () => {
+    DeltaSync.setCursor(PROFILE, "2026-10-01T11:00:00.000Z");
+    stubFetch(() => ({ status: 503, body: {} }));
+    await backgroundSync(PROFILE, { applyTrainer: true });
+    expect(NotesPull.due(PROFILE)).toBe(true);
   });
 
   it("a pull that isn't Home's keeps nothing", async () => {

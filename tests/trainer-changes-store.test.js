@@ -72,17 +72,17 @@ const SQL = {
   budget: BUDGET + " AND source = 'trainer' AND status = 'sent' AND kind <> 'session' AND created_at > ?::bigint",
   sessionBudget: BUDGET + " AND source = 'trainer' AND kind = 'session' AND created_at > ?::bigint",
   withdraw: "UPDATE trainer_changes SET undone_at = ?, undone_by = 'trainer'"
-    + " WHERE (id = ? OR set_id = ?) AND grant_id = ? AND author_account_id = ? AND undone_at IS NULL"
+    + " WHERE (id = ? OR set_id = ?) AND grant_id = ? AND author_account_id = ? AND status = 'sent' AND undone_at IS NULL"
     + " AND (outcome IS NULL"
     + " OR (outcome = 'applied' AND kind <> 'week' AND id IN (SELECT jsonb_array_elements_text(?::jsonb))))"
     + " AND (kind <> 'session' OR delivered_at IS NULL) RETURNING id",
   undo: "UPDATE trainer_changes SET undone_at = ?, undone_by = 'client',"
     + " reverted_at = CASE WHEN outcome = 'applied' THEN COALESCE(reverted_at, ?::text) ELSE reverted_at END"
-    + " WHERE (id = ? OR set_id = ?) AND client_account_id = ? AND undone_at IS NULL AND kind <> 'session' RETURNING id",
+    + " WHERE (id = ? OR set_id = ?) AND client_account_id = ? AND status = 'sent' AND undone_at IS NULL AND kind <> 'session' RETURNING id",
   delivered: "UPDATE trainer_changes t SET delivered_at = GREATEST(LEAST(d.at COLLATE \"C\", ?::text),"
     + " to_char(timestamp 'epoch' + t.created_at * interval '1 millisecond', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"'))"
     + " FROM (SELECT e->>'id' AS id, e->>'at' AS at FROM jsonb_array_elements(?::jsonb) AS e) d"
-    + " WHERE t.id = d.id AND t.client_account_id = ? AND t.kind = 'session' AND t.undone_at IS NULL AND t.delivered_at IS NULL RETURNING t.id",
+    + " WHERE t.id = d.id AND t.client_account_id = ? AND t.status = 'sent' AND t.kind = 'session' AND t.undone_at IS NULL AND t.delivered_at IS NULL RETURNING t.id",
   ack: "UPDATE trainer_changes t SET outcome = a.outcome, applied_at = CASE WHEN a.outcome IN ('applied', 'kept', 'auto_kept') THEN a.at ELSE NULL END"
     + " FROM (SELECT e->>'id' AS id, e->>'outcome' AS outcome, e->>'at' AS at FROM jsonb_array_elements(?::jsonb) AS e) a"
     + " WHERE t.id = a.id AND t.client_account_id = ? AND t.outcome IS NULL AND t.status <> 'note'"
@@ -226,18 +226,18 @@ const HANDLERS = {
   [flat(SQL.budget)]: ([grant, since]) => budget(grant, since),
   [flat(SQL.sessionBudget)]: ([grant, since]) => budget(grant, since, true),
   [flat(SQL.withdraw)]: ([now, x, x2, ref, me, inForce]) => db.changes
-    .filter((c) => (c.id === x || c.set_id === x2) && c.grant_id === ref && c.author_account_id === me && c.undone_at == null
+    .filter((c) => (c.id === x || c.set_id === x2) && c.grant_id === ref && c.author_account_id === me && c.status === "sent" && c.undone_at == null
       && (c.outcome == null || (c.outcome === "applied" && c.kind !== "week" && JSON.parse(inForce).includes(c.id)))
       && (c.kind !== "session" || c.delivered_at == null))
     .map((c) => { Object.assign(c, { undone_at: now, undone_by: "trainer" }); return { id: c.id }; }),
   [flat(SQL.undo)]: ([now, reverted, x, x2, me]) => db.changes
-    .filter((c) => (c.id === x || c.set_id === x2) && c.client_account_id === me && c.undone_at == null && c.kind !== "session")
+    .filter((c) => (c.id === x || c.set_id === x2) && c.client_account_id === me && c.status === "sent" && c.undone_at == null && c.kind !== "session")
     .map((c) => {
       Object.assign(c, { undone_at: now, undone_by: "client", reverted_at: c.outcome === "applied" ? c.reverted_at ?? reverted : c.reverted_at });
       return { id: c.id };
     }),
   [flat(SQL.delivered)]: ([nowIso, json, me]) => JSON.parse(json).flatMap((d) => {
-    const c = db.changes.find((x) => x.id === d.id && x.client_account_id === me && x.kind === "session" && x.undone_at == null && x.delivered_at == null);
+    const c = db.changes.find((x) => x.id === d.id && x.client_account_id === me && x.status === "sent" && x.kind === "session" && x.undone_at == null && x.delivered_at == null);
     if (!c) return [];
     const upper = d.at < nowIso ? d.at : nowIso;
     c.delivered_at = upper > iso(c.created_at) ? upper : iso(c.created_at);
@@ -525,6 +525,13 @@ describe("dbWithdrawChanges (the trainer)", () => {
     // Nothing passed as in force: a landed change stays, whatever the id names.
     expect(await dbWithdrawChanges("hwg_1", T, `${S1}.05`, [], NOW + 2)).toEqual([]);
     expect(db.changes[5].undone_at).toBeNull();
+  });
+
+  it("never a note: a trainer's note withdraws only through the notes path, and the client's undo never touches one", async () => {
+    db.changes = [row(`${S1}.00`, { status: "note", kind: "tip", target: "Back Squat" })];
+    expect(await dbWithdrawChanges("hwg_1", T, S1, [], NOW)).toEqual([]);
+    expect(await dbUndoChanges(A, S1, null, NOW)).toEqual([]);
+    expect(db.changes[0].undone_at).toBeNull();
   });
 
   it("never another trainer's or another grant's; a malformed in-force list throws before any SQL", async () => {

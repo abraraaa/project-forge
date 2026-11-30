@@ -34,7 +34,8 @@ const LIVE_WHERE = " AND c.source = 'trainer' AND c.status = 'note' AND c.cleare
 const TRAINER_COLS = "t.roles AS trainer_roles, t.plan AS trainer_plan, t.trainer_terms, t.deleted_at AS trainer_deleted_at, h.handle, h.display";
 const SQL = {
   lock: "SELECT pg_advisory_xact_lock(hashtext('tc:' || ?::text || ':' || ?::text))",
-  insert: "INSERT INTO trainer_changes (id, set_id, grant_id, profile, client_account_id, author_account_id,"
+  // One statement: the INSERT, then the replacement only when it wrote a row.
+  insert: "WITH ins AS ( INSERT INTO trainer_changes (id, set_id, grant_id, profile, client_account_id, author_account_id,"
     + " source, status, kind, target, new_value, effective_from, created_at)"
     + " SELECT ?::text, ?::text, ?::text, ?::text, ?::text, ?::text, 'trainer', 'note', ?::text, ?::text, ?::jsonb, ?::text, ?::bigint"
     + " WHERE NOT EXISTS (SELECT 1 FROM trainer_changes x WHERE x.set_id = ?::text)"
@@ -43,11 +44,12 @@ const SQL = {
     + " AND (SELECT count(*) FROM trainer_changes b"
     + " WHERE b.grant_id IN (SELECT g.id FROM oauth_grants g WHERE g.account_id = ?::text AND g.trainer_account_id = ?::text)"
     + " AND b.source = 'trainer' AND b.status = 'note' AND b.created_at > ?::bigint) < ?::int"
-    + " ON CONFLICT (id) DO NOTHING RETURNING id",
-  replace: "UPDATE trainer_changes SET undone_at = ?::bigint, undone_by = 'trainer'"
-    + " WHERE grant_id = ?::text AND author_account_id = ?::text AND status = 'note'"
-    + " AND kind = ?::text AND target = ?::text AND undone_at IS NULL AND id <> ?::text"
-    + " AND EXISTS (SELECT 1 FROM trainer_changes n WHERE n.id = ?::text AND n.created_at = ?::bigint) RETURNING id",
+    + " ON CONFLICT (id) DO NOTHING RETURNING id"
+    + " ), replaced AS ( UPDATE trainer_changes SET undone_at = ?::bigint, undone_by = 'trainer'"
+    + " WHERE EXISTS (SELECT 1 FROM ins)"
+    + " AND grant_id = ?::text AND author_account_id = ?::text AND status = 'note'"
+    + " AND kind = ?::text AND target = ?::text AND undone_at IS NULL AND id <> ?::text RETURNING id )"
+    + " SELECT (SELECT count(*) FROM ins)::int AS inserted, COALESCE((SELECT array_agg(id) FROM replaced), '{}') AS replaced",
   seen: "SELECT EXISTS (SELECT 1 FROM trainer_changes WHERE set_id = ? AND grant_id = ? AND author_account_id = ? AND status = 'note') AS mine,"
     + " EXISTS (SELECT 1 FROM trainer_changes WHERE set_id = ? AND grant_id = ? AND author_account_id = ? AND status = 'note'"
     + " AND kind = ? AND target = ? AND new_value->>'text' = ?) AS same,"
@@ -123,23 +125,22 @@ const openGrant = (g, client, trainer) => !!g && g.account_id === client && g.tr
 
 const HANDLERS = {
   [flat(SQL.lock)]: ([client, trainer]) => { locks.push(`tc:${client}:${trainer}`); return [{ pg_advisory_xact_lock: "" }]; },
-  [flat(SQL.insert)]: ([id, set, grant, profile, client, author, kind, target, value, date, now, set2, grant2, client2, author2, client3, author3, since, cap]) => {
+  [flat(SQL.insert)]: ([id, set, grant, profile, client, author, kind, target, value, date, now, set2, grant2, client2, author2, client3, author3, since, cap,
+    now2, grant4, author4, kind2, target2, id2]) => {
     expect([set2, grant2, client2, author2, client3, author3]).toEqual([set, grant, client, author, client, author]);
-    if (db.changes.some((c) => c.set_id === set)) return [];
-    if (!openGrant(db.grants.find((g) => g.id === grant), client, author)) return [];
-    if (noteCount(client, author, since).length >= cap) return [];
+    expect([now2, grant4, author4, kind2, target2, id2]).toEqual([now, grant, author, kind, target, id]);
+    const none = [{ inserted: 0, replaced: [] }];
+    if (db.changes.some((c) => c.set_id === set)) return none;
+    if (!openGrant(db.grants.find((g) => g.id === grant), client, author)) return none;
+    if (noteCount(client, author, since).length >= cap) return none;
+    const replaced = db.changes.filter((c) => c.grant_id === grant && c.author_account_id === author && c.status === "note" && c.kind === kind
+      && c.target === target && c.undone_at == null && c.id !== id)
+      .map((c) => { Object.assign(c, { undone_at: now, undone_by: "trainer" }); return c.id; });
     db.changes.push({ id, set_id: set, grant_id: grant, profile, client_account_id: client, author_account_id: author,
       source: "trainer", status: "note", kind, target, old_value: null, new_value: JSON.parse(value), basis: null, warnings: null,
       effective_from: date, created_at: now, applied_at: null, outcome: null, undone_at: null, undone_by: null, reverted_at: null,
       cleared_at: null, delivered_at: null, reaction: null, reacted_at: null, hidden_at: null, reported_at: null, seen_at: null });
-    return [{ id }];
-  },
-  [flat(SQL.replace)]: ([now, grant, author, kind, target, id, id2, now2]) => {
-    expect([id2, now2]).toEqual([id, now]);
-    if (!db.changes.some((n) => n.id === id && n.created_at === now)) return [];
-    return db.changes.filter((c) => c.grant_id === grant && c.author_account_id === author && c.status === "note" && c.kind === kind
-      && c.target === target && c.undone_at == null && c.id !== id)
-      .map((c) => { Object.assign(c, { undone_at: now, undone_by: "trainer" }); return { id: c.id }; });
+    return [{ inserted: 1, replaced }];
   },
   [flat(SQL.seen)]: ([set, grant, author, set2, grant2, author2, kind, target, text, set3, grant3, client3, author3]) => {
     expect([set2, grant2, author2, set3]).toEqual([set, grant, author, set]);
@@ -231,7 +232,7 @@ const GRANT = {
   id: "hwg_1", account_id: A, profile: "sk-a", credential_id: "cred-a", kind: "trainer", trainer_account_id: T,
   created_at: NOW - 30 * DAY, revoked_at: null, notes_off_at: null,
 };
-const writes = () => calls.filter((c) => /^(INSERT|UPDATE|DELETE)\b/.test(c.q));
+const writes = () => calls.filter((c) => /^(WITH ins AS \( )?(INSERT|UPDATE|DELETE)\b/.test(c.q));
 const tip = (c = "a", over = {}) => ({ noteId: nid(c), grantId: "hwg_1", profile: "sk-a", clientId: A, authorId: T,
   kind: "tip", target: "Back Squat", text: "Brace before you sit", ...over });
 const note = (c = "s", over = {}) => tip(c, { kind: "note", target: SESSION, text: "Great depth today", date: "2026-11-20", letter: "B", ...over });
@@ -294,7 +295,7 @@ describe("dbInsertNote", () => {
     expect(db.changes).toHaveLength(1);
     expect(db.changes[0]).toMatchObject({ id: `${nid("a")}.00`, set_id: nid("a"), source: "trainer", status: "note", kind: "tip",
       target: "Back Squat", new_value: { text: "Brace before you sit" }, effective_from: null, created_at: NOW, old_value: null, basis: null });
-    expect(writes().map((w) => w.q.slice(0, 27))).toEqual(["INSERT INTO trainer_changes", "UPDATE trainer_changes SET "]);
+    expect(writes().map((w) => w.q.slice(0, 40))).toEqual(["WITH ins AS ( INSERT INTO trainer_change"]);
   });
 
   it("a session note carries its session's date and letter", async () => {
@@ -329,6 +330,11 @@ describe("dbInsertNote", () => {
     await dbInsertNote(tip("b", { text: "Knees out" }), NOW + 3000);
     expect(await dbInsertNote(tip(), NOW + 4000)).toEqual({ replay: true, id: `${nid("a")}.00` });
     expect(db.changes.find((c) => c.set_id === nid("b")).undone_at).toBeNull();
+    // Nor when the replay, its original and a newer note share one millisecond.
+    await dbInsertNote(tip("c", { text: "Sit back" }), NOW + 5000);
+    await dbInsertNote(tip("d", { text: "Drive up" }), NOW + 5000);
+    expect(await dbInsertNote(tip("c", { text: "Sit back" }), NOW + 5000)).toEqual({ replay: true, id: `${nid("c")}.00` });
+    expect(db.changes.find((x) => x.set_id === nid("d")).undone_at).toBeNull();
   });
 
   it("notes off, a revoked grant, or a grant that isn't theirs: nothing is written", async () => {
@@ -529,10 +535,12 @@ describe("source", () => {
   const src = readFileSync(resolve(__dirname, "../lib/trainer-notes-store.js"), "utf8");
 
   it("writes only the named statements and never deletes", () => {
-    expect([...src.matchAll(/q`\s*(INSERT INTO \w+|UPDATE \w+|DELETE\b)/g)].map((m) => m[1])).toEqual([
-      "INSERT INTO trainer_changes", "UPDATE trainer_changes", "UPDATE trainer_changes", "UPDATE trainer_changes",
+    expect([...src.matchAll(/q`\s*(?:WITH ins AS \(\s*)?(INSERT INTO \w+|UPDATE \w+|DELETE\b)/g)].map((m) => m[1])).toEqual([
+      "INSERT INTO trainer_changes", "UPDATE trainer_changes", "UPDATE trainer_changes",
       "UPDATE trainer_changes", "UPDATE trainer_changes", "UPDATE trainer_changes", "UPDATE oauth_grants", "UPDATE oauth_grants",
     ]);
+    // The replacement rides inside the INSERT's statement, gated on it.
+    expect(src).toMatch(/\), replaced AS \(\s*UPDATE trainer_changes SET undone_at = \$\{now\}::bigint, undone_by = 'trainer'\s*WHERE EXISTS \(SELECT 1 FROM ins\)/);
     expect(src).not.toMatch(/\bDELETE\b|\bDROP\b|\bTRUNCATE\b|\bdel\(|removeItem/);
   });
 
