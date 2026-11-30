@@ -1,5 +1,17 @@
+import { revisionDates } from "./scripts/revision-dates.mjs";
+
+// Content revision dates from git, read once when the config loads (build or
+// dev). lib/site.js reads them back; an empty value means unknown, and the
+// page then states no date. See scripts/revision-dates.mjs.
+const REVISED = revisionDates();
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  env: {
+    HEATWAYVE_REVISED_LANDMARKS: REVISED.landmarks ?? "",
+    HEATWAYVE_REVISED_HOME: REVISED.home ?? "",
+    HEATWAYVE_REVISED_LIBRARY_PAGES: REVISED.libraryPages ?? "",
+  },
   // React Compiler (stable in Next 16, top-level config). Auto-memoises
   // components + hooks at build time — the highest-leverage win for our
   // shape: a hook-heavy monolith (ForgeApp.jsx, 171 hooks, 651 inline style

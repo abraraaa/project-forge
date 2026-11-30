@@ -41,11 +41,28 @@ describe("volume landmarks", () => {
     }
   });
 
-  it("links each muscle to its anatomy page, dates the review, and answers from the table", () => {
+  it("dates the review from the build's git date, and states none without one", async () => {
+    vi.resetModules();
+    vi.stubEnv("HEATWAYVE_REVISED_LANDMARKS", "2026-11-29");
+    const { default: Dated } = await import("../app/volume-landmarks/page.jsx");
+    render(<Dated />);
+    expect(screen.getByText("Volume landmarks · Last reviewed 29 November 2026")).toBeTruthy();
+    cleanup();
+
+    vi.resetModules();
+    vi.stubEnv("HEATWAYVE_REVISED_LANDMARKS", "");
+    const { default: Undated } = await import("../app/volume-landmarks/page.jsx");
+    render(<Undated />);
+    expect(screen.getAllByText("Volume landmarks").find((el) => el.tagName === "DIV")).toBeTruthy();
+    expect(document.body.textContent).not.toContain("Last reviewed");
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  it("links each muscle to its anatomy page and answers from the table", () => {
     render(<VolumeLandmarksPage />);
     const glutes = screen.getAllByRole("link").find((a) => a.textContent === "Glutes");
     expect(glutes.getAttribute("href")).toBe("/anatomy/glutes");
-    expect(screen.getByText(/Last reviewed 29 November 2026/)).toBeTruthy();
     const t = VOLUME_TARGETS.Glutes;
     expect(screen.getByRole("heading", { level: 3, name: "How many sets per week for glutes?" })).toBeTruthy();
     expect(document.body.textContent).toContain(`Glutes: ${t.mev} MEV, ${t.mav} MAV, ${t.mrv} MRV.`);

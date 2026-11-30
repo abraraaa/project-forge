@@ -1,9 +1,8 @@
 // Metadata, schema, llms and sitemap dates. The pages render their own
 // Open Graph because the root layout's tags would otherwise stay on every URL.
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import sitemap from "../app/sitemap.js";
 import { metadata as libraryMeta } from "../app/library/page.jsx";
 import { metadata as anatomyMeta } from "../app/anatomy/page.jsx";
 import { metadata as privacyMeta } from "../app/privacy/page.jsx";
@@ -16,8 +15,7 @@ import { LIBRARY, LIBRARY_REVISED, allTrainedMuscles, muscleSlug, getMuscleBySlu
 import { VOLUME_TARGETS } from "../lib/volume-targets.js";
 import {
   DESCRIPTION, TAGLINE, HOME_TITLE, HOME_PITCH, ORG_ID, homeSocial, siteGraphJsonLd,
-  volumeFaqs, VOLUME_READING_ORDER, HOME_UPDATED, LIBRARY_PAGES_REVISED, VOLUME_LANDMARKS_MODIFIED,
-  VOLUME_LANDMARKS_PUBLISHED,
+  volumeFaqs, VOLUME_READING_ORDER, VOLUME_LANDMARKS_PUBLISHED, revisedDate, laterDate,
 } from "../lib/site.js";
 
 const root = resolve(import.meta.dirname, "..");
@@ -147,28 +145,78 @@ describe("llms", () => {
 });
 
 describe("sitemap lastmod", () => {
-  it("stamps / and /volume-landmarks, and only those dates", () => {
-    const rows = sitemap();
-    expect(rows.find((r) => r.url === "https://heatwayve.app/").lastModified).toBe(HOME_UPDATED);
-    expect(rows.find((r) => r.url === "https://heatwayve.app/volume-landmarks").lastModified).toBe(VOLUME_LANDMARKS_MODIFIED);
-    expect(VOLUME_LANDMARKS_PUBLISHED < VOLUME_LANDMARKS_MODIFIED).toBe(true);
-    // The bump notes sit on the lines a later edit will touch.
-    expect(read("lib/site.js")).toContain("BUMP when app/page.jsx changes");
-    expect(read("lib/site.js")).toContain("BUMP when app/volume-landmarks/page.jsx changes");
-    expect(read("app/volume-landmarks/page.jsx")).toContain("bump it with this copy");
-    expect(read("app/page.jsx")).toContain("bump it when this paragraph changes");
+  const rowFor = (rows, url) => rows.find((r) => r.url === url);
+
+  async function freshSitemap(env) {
+    vi.resetModules();
+    for (const [k, v] of Object.entries(env)) vi.stubEnv(k, v);
+    const mod = await import("../app/sitemap.js");
+    return mod.default();
+  }
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
   });
 
-  it("dates library and anatomy by the later of the catalogue and the page copy", () => {
-    const expected = LIBRARY_REVISED > LIBRARY_PAGES_REVISED ? LIBRARY_REVISED : LIBRARY_PAGES_REVISED;
-    expect(expected).toBe("2026-11-29");
-    const rows = sitemap();
+  it("stamps /, /volume-landmarks and the library from the build's git dates", async () => {
+    const rows = await freshSitemap({
+      HEATWAYVE_REVISED_HOME: "2026-10-02",
+      HEATWAYVE_REVISED_LANDMARKS: "2026-10-03",
+      HEATWAYVE_REVISED_LIBRARY_PAGES: "2030-01-04",
+    });
+    expect(rowFor(rows, "https://heatwayve.app/").lastModified).toBe("2026-10-02");
+    expect(rowFor(rows, "https://heatwayve.app/volume-landmarks").lastModified).toBe("2026-10-03");
+    // The later of the page copy and the catalogue.
     for (const url of ["https://heatwayve.app/library", "https://heatwayve.app/anatomy"]) {
-      expect(rows.find((r) => r.url === url).lastModified).toBe(expected);
+      expect(rowFor(rows, url).lastModified).toBe("2030-01-04");
     }
-    expect(rows.find((r) => /\/library\/.+/.test(r.url)).lastModified).toBe(expected);
-    expect(rows.find((r) => /\/anatomy\/.+/.test(r.url)).lastModified).toBe(expected);
-    expect(read("lib/site.js")).toContain("BUMP when the library or anatomy page copy changes");
+    expect(rows.find((r) => /\/library\/.+/.test(r.url)).lastModified).toBe("2030-01-04");
+    expect(rows.find((r) => /\/anatomy\/.+/.test(r.url)).lastModified).toBe("2030-01-04");
+    expect(rowFor(rows, "https://heatwayve.app/privacy")).not.toHaveProperty("lastModified");
+  });
+
+  it("keeps the catalogue date when it is the later one", async () => {
+    const rows = await freshSitemap({ HEATWAYVE_REVISED_LIBRARY_PAGES: "2000-01-01" });
+    expect(rowFor(rows, "https://heatwayve.app/library").lastModified).toBe(LIBRARY_REVISED);
+  });
+
+  it("omits lastmod when the build had no git date, and the library falls back to the catalogue", async () => {
+    const rows = await freshSitemap({
+      HEATWAYVE_REVISED_HOME: "",
+      HEATWAYVE_REVISED_LANDMARKS: "",
+      HEATWAYVE_REVISED_LIBRARY_PAGES: "",
+    });
+    expect(rowFor(rows, "https://heatwayve.app/")).not.toHaveProperty("lastModified");
+    expect(rowFor(rows, "https://heatwayve.app/volume-landmarks")).not.toHaveProperty("lastModified");
+    expect(rowFor(rows, "https://heatwayve.app/library").lastModified).toBe(LIBRARY_REVISED);
+    expect(rows.find((r) => /\/library\/.+/.test(r.url)).lastModified).toBe(LIBRARY_REVISED);
+  });
+
+  it("drops dateModified and og modifiedTime with it", async () => {
+    vi.resetModules();
+    vi.stubEnv("HEATWAYVE_REVISED_LANDMARKS", "");
+    const site = await import("../lib/site.js");
+    const page = await import("../app/volume-landmarks/page.jsx");
+    const ld = site.volumeArticleJsonLd({ headline: "h", description: "d", url: "u" });
+    expect(ld).not.toHaveProperty("dateModified");
+    expect(ld.datePublished).toBe(VOLUME_LANDMARKS_PUBLISHED);
+    expect(page.metadata.openGraph).not.toHaveProperty("modifiedTime");
+
+    vi.resetModules();
+    vi.stubEnv("HEATWAYVE_REVISED_LANDMARKS", "2026-10-03");
+    const site2 = await import("../lib/site.js");
+    const page2 = await import("../app/volume-landmarks/page.jsx");
+    expect(site2.volumeArticleJsonLd({ headline: "h", description: "d", url: "u" }).dateModified).toBe("2026-10-03");
+    expect(page2.metadata.openGraph.modifiedTime).toBe("2026-10-03");
+  });
+
+  it("accepts only a plain date from the build", () => {
+    expect(revisedDate("2026-11-30")).toBe("2026-11-30");
+    for (const v of [undefined, "", "null", "2026-11-30T10:00:00Z", "yesterday"]) expect(revisedDate(v)).toBeNull();
+    expect(laterDate("2026-01-02", "2026-01-03")).toBe("2026-01-03");
+    expect(laterDate("2026-01-02", null)).toBe("2026-01-02");
+    expect(laterDate(null, null)).toBeNull();
   });
 });
 

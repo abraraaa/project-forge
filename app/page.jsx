@@ -22,7 +22,6 @@ export default function Page() {
     <>
       <noscript>
         <div style={{ padding: "40px 24px", maxWidth: 430, margin: "0 auto" }}>
-          {/* HOME_UPDATED in lib/site.js — bump it when this paragraph changes. */}
           <p>{HOME_PITCH}</p>
           <p>
             The app itself needs JavaScript &mdash; a three-day A/B/C rotation

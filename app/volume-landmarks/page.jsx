@@ -93,9 +93,8 @@ export default function VolumeLandmarksPage() {
       </Link>
 
       <div style={{ marginTop: 32 }}>
-        {/* VOLUME_LANDMARKS_MODIFIED in lib/site.js — bump it with this copy. */}
         <div style={{ fontSize: 13, color: T.ink2, marginBottom: 8 }}>
-          Volume landmarks · Last reviewed {reviewedLabel(VOLUME_LANDMARKS_MODIFIED)}
+          Volume landmarks{VOLUME_LANDMARKS_MODIFIED ? ` · Last reviewed ${reviewedLabel(VOLUME_LANDMARKS_MODIFIED)}` : ""}
         </div>
         <h1 style={{ ...DISPLAY, fontSize: 38, color: T.ink, margin: 0 }}>How much is enough</h1>
         <p style={{ fontSize: 16, color: T.ink2, marginTop: 14, lineHeight: 1.6 }}>

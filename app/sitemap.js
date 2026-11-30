@@ -6,22 +6,24 @@
 // under plain node to submit exactly the URLs we publish, and the alias only
 // resolves inside Next's bundler. One list, two consumers, no drift.
 import { LIBRARY, LIBRARY_REVISED, allTrainedMuscles, muscleSlug } from "../lib/library.js";
-import { HOME_UPDATED, LIBRARY_PAGES_REVISED, VOLUME_LANDMARKS_MODIFIED } from "../lib/site.js";
+import { HOME_UPDATED, LIBRARY_PAGES_REVISED, VOLUME_LANDMARKS_MODIFIED, laterDate } from "../lib/site.js";
 
 export const BASE = "https://heatwayve.app";
 
-// lastmod only where a revision date is real. Library and anatomy take the
-// later of LIBRARY_REVISED (catalogue data) and LIBRARY_PAGES_REVISED (page
-// copy). Home and the landmarks page use HOME_UPDATED and
-// VOLUME_LANDMARKS_MODIFIED. Bump the constant for the thing you edit.
-// Privacy has no such date, so it carries none: an absent lastmod is a
-// smaller lie than a fresh one.
+// lastmod only where a revision date is real. Home, the landmarks page and
+// the library/anatomy page copy are dated from git at build time (lib/site.js);
+// when the build couldn't know a date it is null and the URL carries no
+// lastmod. Library and anatomy take the later of that and LIBRARY_REVISED
+// (catalogue data). Privacy has no such date, so it carries none: an absent
+// lastmod is a smaller lie than a fresh one. Under plain node (IndexNow) the
+// git dates are absent; only the URLs are used there.
 
-const libraryLastMod = LIBRARY_REVISED > LIBRARY_PAGES_REVISED ? LIBRARY_REVISED : LIBRARY_PAGES_REVISED;
+const libraryLastMod = laterDate(LIBRARY_REVISED, LIBRARY_PAGES_REVISED);
+const lastmod = (date) => (date ? { lastModified: date } : {});
 
 export default function sitemap() {
   return [
-    { url: `${BASE}/`, changeFrequency: "monthly", priority: 1, lastModified: HOME_UPDATED },
+    { url: `${BASE}/`, changeFrequency: "monthly", priority: 1, ...lastmod(HOME_UPDATED) },
     // /performance and /profile are NOT here, and /session never was. All
     // three are ssr:false shells: a crawler gets an empty document, so listing
     // them asked search engines to index nothing and spent crawl budget doing
@@ -32,7 +34,7 @@ export default function sitemap() {
     // The concept piece. Higher priority than a single exercise page: it is
     // the thing the library pages cite, and the query it answers ("how many
     // sets per week") is asked far more often than any one movement.
-    { url: `${BASE}/volume-landmarks`, changeFrequency: "yearly", priority: 0.8, lastModified: VOLUME_LANDMARKS_MODIFIED },
+    { url: `${BASE}/volume-landmarks`, changeFrequency: "yearly", priority: 0.8, ...lastmod(VOLUME_LANDMARKS_MODIFIED) },
     { url: `${BASE}/privacy`, changeFrequency: "yearly", priority: 0.2 },
     // Per-muscle contribution rankings. Same lastmod as the library: they are
     // generated from the same anatomy data, so they revise together.
