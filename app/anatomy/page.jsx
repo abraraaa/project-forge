@@ -6,17 +6,19 @@
 
 import Link from "next/link";
 import { allTrainedMuscles, contributorsFor, muscleSlug } from "@/lib/library";
+import { canonicalUrl, pageMeta } from "@/lib/site";
 import { T, DISPLAY } from "@/lib/tokens";
 import Glyph from "@/components/Glyph";
+import ContentFooter from "@/components/ContentFooter";
 
-const URL = "https://heatwayve.app/anatomy";
+const URL = canonicalUrl("/anatomy");
 
-export const metadata = {
+export const metadata = pageMeta({
   title: "Explore your anatomy — what actually trains each muscle",
   description:
     "One page per muscle: every movement that trains it, ranked by the share of a set it genuinely credits. Not a list of exercises — a ranking of contribution.",
-  alternates: { canonical: URL },
-};
+  path: "/anatomy",
+});
 
 export default function AnatomyIndexPage() {
   const muscles = allTrainedMuscles()
@@ -80,6 +82,7 @@ export default function AnatomyIndexPage() {
           volume landmarks
         </Link>.
       </p>
+      <ContentFooter />
     </div>
   );
 }

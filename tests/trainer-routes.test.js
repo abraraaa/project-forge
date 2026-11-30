@@ -113,6 +113,20 @@ vi.mock("@neondatabase/serverless", () => ({
           return { ...c, created_at: String(c.created_at), edits_live: live };
         });
     }
+    // The trainer's notes on one grant (dbNotesForTrainer): the switch, their live notes, the budget.
+    if (/^\s*SELECT notes_off_at FROM oauth_grants WHERE id = \? AND kind = 'trainer' AND trainer_account_id = \? AND revoked_at IS NULL$/.test(q)) {
+      const [ref, t] = v;
+      return db.grants.filter((g) => g.id === ref && g.kind === "trainer" && g.trainer_account_id === t && g.revoked_at == null)
+        .map((g) => ({ notes_off_at: g.notes_off_at ?? null }));
+    }
+    if (/^\s*SELECT c\.id, c\.kind, c\.target, c\.effective_from, c\.new_value, c\.created_at, c\.reaction\s+FROM trainer_changes c\s+WHERE c\.grant_id = \?/.test(q)) {
+      const [ref, t] = v;
+      return db.changes.filter((c) => c.grant_id === ref && c.author_account_id === t && c.status === "note" && c.undone_at == null && c.hidden_at == null)
+        .map((c) => ({ ...c, created_at: String(c.created_at) }));
+    }
+    if (/^\s*SELECT count\(\*\)::int AS used, min\(created_at\) AS oldest FROM trainer_changes[^]*status = 'note'/.test(q)) {
+      return [{ used: db.changes.filter((c) => c.status === "note").length, oldest: null }];
+    }
     // The roster's waiting counts (dbRosterWaiting), by hand from its SQL.
     if (/^\s*SELECT c\.grant_id AS ref,\s+count\(\*\) FILTER/.test(q)) {
       const [refs, t, author, kinds, keptSince] = v;
@@ -323,8 +337,10 @@ describe("POST /api/trainer/client", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("cache-control")).toBe("no-store");
     const body = await res.json();
-    expect(Object.keys(body).sort()).toEqual(["client", "view"]);
+    expect(Object.keys(body).sort()).toEqual(["client", "notes", "view"]);
     expect(body.client).toEqual({ name: "Cara", since: 1_790_000_000_000 });
+    // Their notes to the client: none yet, notes on (the default), and the week's count.
+    expect(body.notes).toEqual({ on: true, rows: [], budget: { used: 0, of: 30, freeAt: null } });
     expect(Object.keys(body.view).sort()).toEqual(["breaks", "edits", "ran", "schedule", "sessions", "tops", "window"]);
     // A grant approved before plan changes (no edits_at): read only until a fresh approval.
     expect(body.view.edits).toBe("fresh");
@@ -539,7 +555,7 @@ describe("POST /api/trainer/client: the plan, with the client's changes on", () 
     expect(res.headers.get("cache-control")).toBe("no-store");
     const text = await res.text();
     const body = JSON.parse(text);
-    expect(Object.keys(body)).toEqual(["client", "view"]);
+    expect(Object.keys(body)).toEqual(["client", "view", "notes"]);
     expect(Object.keys(body.view).sort()).toEqual(["breaks", "edits", "plan", "schedule", "sessions", "tops", "window"]);
     expect(body.view.edits).toBe("on");
     const { plan } = body.view;
@@ -556,7 +572,9 @@ describe("POST /api/trainer/client: the plan, with the client's changes on", () 
     const iLog = calls.findIndex((c) => /^\s*UPDATE oauth_grants SET\s+looks = CASE/.test(c.q));
     expect(iLog).toBeGreaterThan(-1);
     const reads = changeReads();
-    expect(reads).toHaveLength(3); // the list, the plan-set count and the session count
+    // The list, the plan-set count and the session count; then their notes and the notes count.
+    expect(reads).toHaveLength(5);
+    expect(reads.filter((r) => /status = 'note'/.test(r.q))).toHaveLength(2);
     for (const r of reads) {
       expect(calls.indexOf(r)).toBeGreaterThan(iLog);
       expect(r.v[0]).toBe("hwg_cara");

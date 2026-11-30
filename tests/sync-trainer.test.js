@@ -76,6 +76,13 @@ vi.mock("@neondatabase/serverless", () => ({
           .map((g) => ({ edits_at: g.edits_at ?? null, edits_off_at: g.edits_off_at ?? null }));
       }
       if (/^SELECT c\.id, c\.set_id, [^]*FROM trainer_changes c [^]*WHERE c\.client_account_id = \? /.test(flat)) return [];
+      // The client's notes (dbNotesForClient): the switch on their live trainer grant, and no notes
+      // here (tests/trainer-notes-routes.test.js has them).
+      if (flat === "SELECT notes_off_at FROM oauth_grants WHERE account_id = ? AND kind = 'trainer' AND revoked_at IS NULL") {
+        return db.grants.filter((g) => g.account_id === v[0] && g.kind === "trainer" && g.revoked_at == null)
+          .map((g) => ({ notes_off_at: g.notes_off_at ?? null }));
+      }
+      if (/^SELECT c\.id, c\.kind, [^]*FROM trainer_changes c [^]*WHERE c\.client_account_id = \? AND c\.source = 'trainer' AND c\.status = 'note'/.test(flat)) return [];
       if (/^SELECT \* FROM oauth_grants WHERE id = \?$/.test(text)) {
         const g = db.grants.find((x) => x.id === v[0]);
         return g ? [{ ...g }] : [];
@@ -192,7 +199,7 @@ describe("GET /api/sync/trainer: status", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("Cache-Control")).toBe("no-store");
     expect(await res.json()).toEqual({ open: true, trainerOpen: true, applyOpen: true, trainer: false, trainerRole: false, sharing: null, ended: null, application: null,
-      edits: null, changes: [] });
+      edits: null, changes: [], notes: { on: null, rows: [] } });
     expect(writes()).toEqual([]);
   });
 
@@ -318,7 +325,7 @@ describe("GET /api/sync/trainer: status", () => {
     })];
     const body = await (await get()).text();
     const res = JSON.parse(body);
-    expect(Object.keys(res).sort()).toEqual(["application", "applyOpen", "changes", "edits", "ended", "open", "sharing", "trainer", "trainerOpen", "trainerRole"]);
+    expect(Object.keys(res).sort()).toEqual(["application", "applyOpen", "changes", "edits", "ended", "notes", "open", "sharing", "trainer", "trainerOpen", "trainerRole"]);
     // A share approved before changes existed: read only.
     expect(res.edits).toEqual({ on: false, since: null });
     expect(Object.keys(res.sharing).sort()).toEqual(["consentVersion", "live", "lookCount", "looks", "name", "ref", "since"]);
@@ -370,7 +377,7 @@ describe("GET /api/sync/trainer: status", () => {
   it("without a database: no share, still 200", async () => {
     delete process.env.DATABASE_URL;
     expect(await status()).toEqual({ open: true, trainerOpen: true, applyOpen: true, trainer: false, trainerRole: false, sharing: null, ended: null, application: null,
-      edits: null, changes: [] });
+      edits: null, changes: [], notes: null });
   });
 });
 

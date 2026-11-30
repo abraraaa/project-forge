@@ -10,7 +10,7 @@
 import { ImageResponse } from "next/og";
 import { MODE_HEX, RAMP_HEX } from "@/lib/tokens";
 
-export const alt = "Heatwayve — Train with intention";
+export const alt = "Heatwayve — Train with purpose. Feel it work.";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -44,16 +44,19 @@ export default function OpenGraphImage() {
         </div>
         <div
           style={{
-            fontSize: 96,
+            fontSize: 76,
             fontWeight: 500,
             color: INK.ink,
             lineHeight: 1.05,
+            display: "flex",
+            flexDirection: "column",
           }}
         >
-          Train with intention
+          <div>Train with purpose.</div>
+          <div>Feel it work.</div>
         </div>
-        <div style={{ fontSize: 30, color: INK.ink2, marginTop: 34, maxWidth: 860, textWrap: "balance" }}>
-          Evidence-based strength training that keeps every muscle’s weekly volume honest.
+        <div style={{ fontSize: 30, color: INK.ink2, marginTop: 34, maxWidth: 900 }}>
+          Strength training that listens to every set.
         </div>
       </div>
     ),

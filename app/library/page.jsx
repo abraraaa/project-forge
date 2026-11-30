@@ -8,16 +8,18 @@
 
 import Link from "next/link";
 import { libraryByMuscle, LIBRARY } from "@/lib/library";
+import { pageMeta } from "@/lib/site";
 import { T } from "@/lib/tokens";
 import Glyph from "@/components/Glyph";
+import ContentFooter from "@/components/ContentFooter";
 import LibraryMasthead from "./masthead";
 
-export const metadata = {
+export const metadata = pageMeta({
   title: "Exercise Library",
   description:
     `${LIBRARY.length} exercises with honest per-muscle volume weights — what each movement actually trains, how Heatwayve progresses it, and what to swap it for.`,
-  alternates: { canonical: "https://heatwayve.app/library" },
-};
+  path: "/library",
+});
 
 export default function LibraryIndexPage() {
   const groups = libraryByMuscle();
@@ -58,6 +60,7 @@ export default function LibraryIndexPage() {
         get coached on the tempo, the load and the volume — every set, every week,
         against a programme that adjusts to what you actually lifted.
       </p>
+      <ContentFooter />
     </div>
   );
 }

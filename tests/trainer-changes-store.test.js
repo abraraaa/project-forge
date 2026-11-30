@@ -53,7 +53,7 @@ const SQL = {
     + " AND EXISTS (SELECT 1 FROM oauth_grants r WHERE r.id = ?::text AND r.account_id = ?::text AND r.trainer_account_id = ?::text)"
     + " AND (o.op->>'kind' = 'session' OR (SELECT count(DISTINCT b.set_id) FROM trainer_changes b"
     + " WHERE b.grant_id IN (SELECT g.id FROM oauth_grants g WHERE g.account_id = ?::text AND g.trainer_account_id = ?::text)"
-    + " AND b.source = 'trainer' AND b.kind <> 'session' AND b.created_at > ?::bigint) < ?::int)"
+    + " AND b.source = 'trainer' AND b.status = 'sent' AND b.kind <> 'session' AND b.created_at > ?::bigint) < ?::int)"
     + " AND (o.op->>'kind' <> 'session' OR ((SELECT count(DISTINCT s.set_id) FROM trainer_changes s"
     + " WHERE s.grant_id IN (SELECT g.id FROM oauth_grants g WHERE g.account_id = ?::text AND g.trainer_account_id = ?::text)"
     + " AND s.source = 'trainer' AND s.kind = 'session' AND s.created_at > ?::bigint) < ?::int"
@@ -69,27 +69,27 @@ const SQL = {
     + " AND t.kind = o.op->>'kind' AND t.target = o.op->>'target'"
     + " AND t.new_value IS NOT DISTINCT FROM NULLIF(o.op->'after', 'null'::jsonb)"
     + " AND t.effective_from IS NOT DISTINCT FROM o.op->>'from')) AS same",
-  budget: BUDGET + " AND source = 'trainer' AND kind <> 'session' AND created_at > ?::bigint",
+  budget: BUDGET + " AND source = 'trainer' AND status = 'sent' AND kind <> 'session' AND created_at > ?::bigint",
   sessionBudget: BUDGET + " AND source = 'trainer' AND kind = 'session' AND created_at > ?::bigint",
   withdraw: "UPDATE trainer_changes SET undone_at = ?, undone_by = 'trainer'"
-    + " WHERE (id = ? OR set_id = ?) AND grant_id = ? AND author_account_id = ? AND undone_at IS NULL"
+    + " WHERE (id = ? OR set_id = ?) AND grant_id = ? AND author_account_id = ? AND status = 'sent' AND undone_at IS NULL"
     + " AND (outcome IS NULL"
     + " OR (outcome = 'applied' AND kind <> 'week' AND id IN (SELECT jsonb_array_elements_text(?::jsonb))))"
     + " AND (kind <> 'session' OR delivered_at IS NULL) RETURNING id",
   undo: "UPDATE trainer_changes SET undone_at = ?, undone_by = 'client',"
     + " reverted_at = CASE WHEN outcome = 'applied' THEN COALESCE(reverted_at, ?::text) ELSE reverted_at END"
-    + " WHERE (id = ? OR set_id = ?) AND client_account_id = ? AND undone_at IS NULL AND kind <> 'session' RETURNING id",
+    + " WHERE (id = ? OR set_id = ?) AND client_account_id = ? AND status = 'sent' AND undone_at IS NULL AND kind <> 'session' RETURNING id",
   delivered: "UPDATE trainer_changes t SET delivered_at = GREATEST(LEAST(d.at COLLATE \"C\", ?::text),"
     + " to_char(timestamp 'epoch' + t.created_at * interval '1 millisecond', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"'))"
     + " FROM (SELECT e->>'id' AS id, e->>'at' AS at FROM jsonb_array_elements(?::jsonb) AS e) d"
-    + " WHERE t.id = d.id AND t.client_account_id = ? AND t.kind = 'session' AND t.undone_at IS NULL AND t.delivered_at IS NULL RETURNING t.id",
+    + " WHERE t.id = d.id AND t.client_account_id = ? AND t.status = 'sent' AND t.kind = 'session' AND t.undone_at IS NULL AND t.delivered_at IS NULL RETURNING t.id",
   ack: "UPDATE trainer_changes t SET outcome = a.outcome, applied_at = CASE WHEN a.outcome IN ('applied', 'kept', 'auto_kept') THEN a.at ELSE NULL END"
     + " FROM (SELECT e->>'id' AS id, e->>'outcome' AS outcome, e->>'at' AS at FROM jsonb_array_elements(?::jsonb) AS e) a"
-    + " WHERE t.id = a.id AND t.client_account_id = ? AND t.outcome IS NULL"
+    + " WHERE t.id = a.id AND t.client_account_id = ? AND t.outcome IS NULL AND t.status <> 'note'"
     + " AND (a.outcome <> 'auto_kept' OR t.delivered_at IS NOT NULL) RETURNING t.id",
   revert: "UPDATE trainer_changes t SET reverted_at = r.at"
     + " FROM (SELECT e->>'id' AS id, e->>'at' AS at FROM jsonb_array_elements(?::jsonb) AS e) r"
-    + " WHERE t.id = r.id AND t.client_account_id = ? AND t.undone_at IS NOT NULL AND t.reverted_at IS NULL RETURNING t.id",
+    + " WHERE t.id = r.id AND t.client_account_id = ? AND t.undone_at IS NOT NULL AND t.reverted_at IS NULL AND t.status <> 'note' RETURNING t.id",
   undelivered: "SELECT id FROM trainer_changes WHERE id IN (SELECT jsonb_array_elements_text(?::jsonb)) AND client_account_id = ?"
     + " AND kind = 'session' AND outcome IS NULL AND undone_at IS NULL AND delivered_at IS NULL",
   editsOff: "UPDATE oauth_grants SET edits_off_at = GREATEST(?::bigint, edits_at)"
@@ -159,7 +159,9 @@ function liveJoin(c) {
 /** The budget over every grant between one client and one trainer: plan sets, or sessions. */
 const budgetOf = (client, trainer, since, sessions = false) => {
   const grants = new Set(db.grants.filter((g) => g.account_id === client && g.trainer_account_id === trainer).map((g) => g.id));
-  const rows = db.changes.filter((c) => grants.has(c.grant_id) && c.source === "trainer" && (c.kind === "session") === sessions && c.created_at > since);
+  // Plan sets are status 'sent' only: a note (status 'note') never spends one.
+  const rows = db.changes.filter((c) => grants.has(c.grant_id) && c.source === "trainer" && (c.kind === "session") === sessions
+    && (sessions || c.status === "sent") && c.created_at > since);
   return [{ used: new Set(rows.map((c) => c.set_id)).size, oldest: rows.length ? big(Math.min(...rows.map((c) => c.created_at))) : null }];
 };
 const budget = (grant, since, sessions = false) => {
@@ -224,18 +226,18 @@ const HANDLERS = {
   [flat(SQL.budget)]: ([grant, since]) => budget(grant, since),
   [flat(SQL.sessionBudget)]: ([grant, since]) => budget(grant, since, true),
   [flat(SQL.withdraw)]: ([now, x, x2, ref, me, inForce]) => db.changes
-    .filter((c) => (c.id === x || c.set_id === x2) && c.grant_id === ref && c.author_account_id === me && c.undone_at == null
+    .filter((c) => (c.id === x || c.set_id === x2) && c.grant_id === ref && c.author_account_id === me && c.status === "sent" && c.undone_at == null
       && (c.outcome == null || (c.outcome === "applied" && c.kind !== "week" && JSON.parse(inForce).includes(c.id)))
       && (c.kind !== "session" || c.delivered_at == null))
     .map((c) => { Object.assign(c, { undone_at: now, undone_by: "trainer" }); return { id: c.id }; }),
   [flat(SQL.undo)]: ([now, reverted, x, x2, me]) => db.changes
-    .filter((c) => (c.id === x || c.set_id === x2) && c.client_account_id === me && c.undone_at == null && c.kind !== "session")
+    .filter((c) => (c.id === x || c.set_id === x2) && c.client_account_id === me && c.status === "sent" && c.undone_at == null && c.kind !== "session")
     .map((c) => {
       Object.assign(c, { undone_at: now, undone_by: "client", reverted_at: c.outcome === "applied" ? c.reverted_at ?? reverted : c.reverted_at });
       return { id: c.id };
     }),
   [flat(SQL.delivered)]: ([nowIso, json, me]) => JSON.parse(json).flatMap((d) => {
-    const c = db.changes.find((x) => x.id === d.id && x.client_account_id === me && x.kind === "session" && x.undone_at == null && x.delivered_at == null);
+    const c = db.changes.find((x) => x.id === d.id && x.client_account_id === me && x.status === "sent" && x.kind === "session" && x.undone_at == null && x.delivered_at == null);
     if (!c) return [];
     const upper = d.at < nowIso ? d.at : nowIso;
     c.delivered_at = upper > iso(c.created_at) ? upper : iso(c.created_at);
@@ -482,6 +484,14 @@ describe("dbInsertChangeSet", () => {
     expect(locks.at(-1)).toBe(`tc:${B}:${T}`);
   });
 
+  it("a trainer's notes (status 'note') never spend a plan set, however many", async () => {
+    db.changes = Array.from({ length: 12 }, (_, i) => row(`hws_${"q".repeat(25)}${String.fromCharCode(97 + i)}.00`,
+      { status: "note", kind: "tip", new_value: { text: "Brace" }, created_at: NOW - DAY }));
+    expect(await send(S1)).toEqual({ inserted: [`${S1}.00`] });
+    const budget = calls.find((c) => c.q.startsWith("INSERT INTO trainer_changes"));
+    expect(budget.q).toContain("b.status = 'sent' AND b.kind <> 'session'");
+  });
+
   it("malformed input throws before any SQL", async () => {
     const bad = [
       { setId: "hws_short" }, { setId: S1.toUpperCase() }, { ops: [] }, { ops: Array.from({ length: 17 }, () => weightOp()) },
@@ -515,6 +525,13 @@ describe("dbWithdrawChanges (the trainer)", () => {
     // Nothing passed as in force: a landed change stays, whatever the id names.
     expect(await dbWithdrawChanges("hwg_1", T, `${S1}.05`, [], NOW + 2)).toEqual([]);
     expect(db.changes[5].undone_at).toBeNull();
+  });
+
+  it("never a note: a trainer's note withdraws only through the notes path, and the client's undo never touches one", async () => {
+    db.changes = [row(`${S1}.00`, { status: "note", kind: "tip", target: "Back Squat" })];
+    expect(await dbWithdrawChanges("hwg_1", T, S1, [], NOW)).toEqual([]);
+    expect(await dbUndoChanges(A, S1, null, NOW)).toEqual([]);
+    expect(db.changes[0].undone_at).toBeNull();
   });
 
   it("never another trainer's or another grant's; a malformed in-force list throws before any SQL", async () => {

@@ -11,6 +11,7 @@ import { dbResolveHandle, dbAccountByStorageKey, dbClaimHandle, dbCloseAccount, 
 import { countIndexedCredentials, readCredentialSet } from "@/lib/credential-store";
 import { IDENTITY_BLOB_FALLBACK, RESERVED_HANDLE_RE } from "@/lib/identity";
 import { dbOpenChangesFor, dbWipeReportTrainerChanges } from "@/lib/trainer-changes-store";
+import { dbOpenNotesFor } from "@/lib/trainer-notes-store";
 import { durationMs, durationSeconds, isoInstant, readInstantMs, slides } from "@/lib/server-time";
 
 // Run beside Neon and Blob (London); see tests/regions.test.js.
@@ -317,22 +318,43 @@ async function readLatestLegacy(blobs, kindRe) {
 }
 
 // Trainer changes waiting for this profile's app, for the DB reads below:
-// { rows } when there are any, else null and the key is left out. Read only;
-// the app applies them through its own stamped edits (lib/trainer-sync.js
-// applyTrainerRows). Never fails the pull: on error the rows wait for the next.
-async function trainerRowsFor(profile) {
+// { rows } when there are any; plus { notes } (a trainer's notes that show
+// now, lib/trainer-notes-store.js dbOpenNotesFor) only when the app asked
+// (?notes=1: Home's pull, at most every few minutes, lib/storage.js NotesPull)
+// and the profile has ever had a note, an empty list included, so the app
+// clears what it held; else the key is left out. A profile that never had a
+// note costs one indexed EXISTS, and a pull that didn't ask costs nothing.
+// Read only; the app applies changes through its own stamped edits
+// (lib/trainer-sync.js applyTrainerRows) and keeps the notes to show
+// (applyTrainerNotes). Never fails the pull: on error the rows wait for the
+// next, and a failed or skipped notes read leaves the app's notes as they are.
+async function trainerRowsFor(profile, { notes: wantNotes = false } = {}) {
+  let rows = null;
   try {
-    const rows = await dbOpenChangesFor(profile);
-    return Array.isArray(rows) && rows.length ? { rows } : null;
+    rows = await dbOpenChangesFor(profile);
   } catch (e) {
     console.error("[forge:sync GET] trainer changes read failed:", e?.message || e);
-    return null;
   }
+  // One after the other: two cold reads at once would each run the schema DDL.
+  let notes = null;
+  if (wantNotes) {
+    try {
+      notes = await dbOpenNotesFor(profile);
+    } catch (e) {
+      console.error("[forge:sync GET] trainer notes read failed:", e?.message || e);
+    }
+  }
+  const out = {
+    ...(Array.isArray(rows) && rows.length ? { rows } : {}),
+    ...(Array.isArray(notes) ? { notes } : {}),
+  };
+  return Object.keys(out).length ? out : null;
 }
 
 // GET /api/sync?profile=Name
-// Returns { meta: {...}, history: [...] }, plus `trainer: { rows }` from the
-// DB reads when a trainer has changes waiting (old clients ignore the key).
+// Returns { meta: {...}, history: [...] }, plus `trainer: { rows?, notes? }`
+// from the DB reads when a trainer has changes waiting, or, with &notes=1,
+// has ever left a note (old clients ignore the key).
 //
 // GET /api/sync?profile=Name&check=1
 // Returns { exists: boolean } — lightweight availability check for signup.
@@ -341,6 +363,7 @@ export async function GET(request) {
   const { searchParams } = new URL(request.url);
   const profile = searchParams.get("profile");
   const check   = searchParams.get("check") === "1";
+  const wantNotes = searchParams.get("notes") === "1";
 
   // Two buckets, because these are two different requests wearing one verb.
   // An authenticated hydration GET legitimately fires often (visibility
@@ -400,7 +423,7 @@ export async function GET(request) {
       }
       // One after the other: two cold reads at once would each run the schema DDL.
       const delta = await dbReadProfileSince(gate.profile, since);
-      const trainer = await trainerRowsFor(gate.profile);
+      const trainer = await trainerRowsFor(gate.profile, { notes: wantNotes });
       return withSyncCookie(NextResponse.json({ delta: true, ...delta, ...(trainer ? { trainer } : {}) }), gate);
     }
 
@@ -410,7 +433,7 @@ export async function GET(request) {
       try {
         const fromDb = await dbReadProfile(gate.profile);
         if (fromDb) {
-          const trainer = await trainerRowsFor(gate.profile);
+          const trainer = await trainerRowsFor(gate.profile, { notes: wantNotes });
           return withSyncCookie(NextResponse.json(trainer ? { ...fromDb, trainer } : fromDb), gate);
         }
       } catch (e) {

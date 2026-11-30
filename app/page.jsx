@@ -8,10 +8,11 @@
 // empty document, which is why the repo's GitHub page outranked the site for
 // its own name.
 //
-// The <noscript> below carries no heading and no pitch: the launch masthead is
-// plain HTML too, so a second copy would mean two h1s. What is left is the
-// links onward to the three server-rendered tiers.
+// The <noscript> carries no heading: the launch masthead is plain HTML too,
+// so a second h1 would mean two. The first paragraph says what Heatwayve is.
+// What follows are the links onward to the server-rendered tiers.
 import Link from "next/link";
+import { HOME_PITCH } from "@/lib/site";
 import { ForgeAppShell } from "@/components/client-shells";
 
 const LINK = { color: "var(--ink)", textDecoration: "underline", textUnderlineOffset: 3 };
@@ -21,6 +22,7 @@ export default function Page() {
     <>
       <noscript>
         <div style={{ padding: "40px 24px", maxWidth: 430, margin: "0 auto" }}>
+          <p>{HOME_PITCH}</p>
           <p>
             The app itself needs JavaScript &mdash; a three-day A/B/C rotation
             that progresses from how hard your sets actually felt, holding every

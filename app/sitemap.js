@@ -6,42 +6,50 @@
 // under plain node to submit exactly the URLs we publish, and the alias only
 // resolves inside Next's bundler. One list, two consumers, no drift.
 import { LIBRARY, LIBRARY_REVISED, allTrainedMuscles, muscleSlug } from "../lib/library.js";
+import { HOME_UPDATED, LIBRARY_PAGES_REVISED, VOLUME_LANDMARKS_MODIFIED, laterDate } from "../lib/site.js";
 
 export const BASE = "https://heatwayve.app";
 
-// lastmod on the library URLs only, and only from LIBRARY_REVISED — the one
-// date we can state truthfully. The app routes are behind client state and
-// have no honest content-revision date, so they carry none: an absent lastmod
-// is a smaller lie than a fresh one.
+// lastmod only where a revision date is real. Home, the landmarks page and
+// the library/anatomy page copy are dated from git at build time (lib/site.js);
+// when the build couldn't know a date it is null and the URL carries no
+// lastmod. Library and anatomy take the later of that and LIBRARY_REVISED
+// (catalogue data). Privacy has no such date, so it carries none: an absent
+// lastmod is a smaller lie than a fresh one. Under plain node (IndexNow) the
+// git dates are absent; only the URLs are used there.
+
+const libraryLastMod = laterDate(LIBRARY_REVISED, LIBRARY_PAGES_REVISED);
+const lastmod = (date) => (date ? { lastModified: date } : {});
+
 export default function sitemap() {
   return [
-    { url: `${BASE}/`, changeFrequency: "monthly", priority: 1 },
+    { url: `${BASE}/`, changeFrequency: "monthly", priority: 1, ...lastmod(HOME_UPDATED) },
     // /performance and /profile are NOT here, and /session never was. All
     // three are ssr:false shells: a crawler gets an empty document, so listing
     // them asked search engines to index nothing and spent crawl budget doing
     // it. The rule is now stated once and applied consistently — app surfaces
     // are not content. The readable versions of what they do live on
     // /volume-landmarks and /anatomy, which render fully on the server.
-    { url: `${BASE}/library`, changeFrequency: "monthly", priority: 0.7, lastModified: LIBRARY_REVISED },
+    { url: `${BASE}/library`, changeFrequency: "monthly", priority: 0.7, lastModified: libraryLastMod },
     // The concept piece. Higher priority than a single exercise page: it is
     // the thing the library pages cite, and the query it answers ("how many
     // sets per week") is asked far more often than any one movement.
-    { url: `${BASE}/volume-landmarks`, changeFrequency: "yearly", priority: 0.8 },
+    { url: `${BASE}/volume-landmarks`, changeFrequency: "yearly", priority: 0.8, ...lastmod(VOLUME_LANDMARKS_MODIFIED) },
     { url: `${BASE}/privacy`, changeFrequency: "yearly", priority: 0.2 },
     // Per-muscle contribution rankings. Same lastmod as the library: they are
     // generated from the same anatomy data, so they revise together.
-    { url: `${BASE}/anatomy`, changeFrequency: "monthly", priority: 0.7, lastModified: LIBRARY_REVISED },
+    { url: `${BASE}/anatomy`, changeFrequency: "monthly", priority: 0.7, lastModified: libraryLastMod },
     ...allTrainedMuscles().map((m) => ({
       url: `${BASE}/anatomy/${muscleSlug(m)}`,
       changeFrequency: "monthly",
       priority: 0.6,
-      lastModified: LIBRARY_REVISED,
+      lastModified: libraryLastMod,
     })),
     ...LIBRARY.map((e) => ({
       url: `${BASE}/library/${e.slug}`,
       changeFrequency: "monthly",
       priority: 0.5,
-      lastModified: LIBRARY_REVISED,
+      lastModified: libraryLastMod,
     })),
   ];
 }

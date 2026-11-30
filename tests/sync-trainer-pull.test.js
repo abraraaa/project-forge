@@ -19,7 +19,7 @@ const track = (name, fn) => vi.fn(async (...a) => {
   events.push(`${name}:end`);
   return out;
 });
-const state = { rows: [], fail: false };
+const state = { rows: [], fail: false, notes: null };
 
 vi.mock("@/lib/identity-store", async (importOriginal) => {
   const acct = { ...A, webauthnUserId: "u", roles: ["lifter"], plan: "free", consent: null, origin: "claim", deletedAt: null };
@@ -46,6 +46,9 @@ vi.mock("@/lib/trainer-changes-store", () => ({
     return state.rows;
   }),
 }));
+vi.mock("@/lib/trainer-notes-store", () => ({
+  dbOpenNotesFor: track("dbOpenNotesFor", () => state.notes),
+}));
 vi.mock("@vercel/blob", () => ({ list: vi.fn(async () => ({ blobs: [] })), put: vi.fn(), get: vi.fn(async () => null), del: vi.fn() }));
 vi.mock("@/lib/rate-limit", () => ({ rateLimit: () => null, rateLimitShared: async () => null }));
 
@@ -65,6 +68,7 @@ beforeEach(() => {
   events.length = 0;
   state.rows = [];
   state.fail = false;
+  state.notes = null;
   tokens.set("t", {
     profile: A.storageKey, accountId: A.id, expires: Date.now() + 3600_000, credentialId: "cred-1",
     createdAt: new Date(Date.now() - 60_000).toISOString(), authAt: new Date(Date.now() - 60_000).toISOString(),
@@ -104,6 +108,23 @@ describe("GET /api/sync: trainer rows", () => {
       expect(await res.json()).toEqual(base);
     });
   }
+
+  it("notes are read only when the app asks (&notes=1), after the changes read, on either pull", async () => {
+    const NOTE = { id: "hws_" + "n".repeat(26) + ".00", kind: "tip", target: "Barbell Back Squat", text: "Brace", date: null, at: 1, by: "Alex", seen: false };
+    state.notes = [NOTE];
+    for (const q of ["", "&since=2026-10-05T09:00:00.000Z"]) {
+      calls.length = 0;
+      expect((await (await get(q)).json()).trainer).toBeUndefined();
+      expect(calls.filter(([n]) => n === "dbOpenNotesFor")).toEqual([]);
+      events.length = 0;
+      expect((await (await get(`${q}&notes=1`)).json()).trainer).toEqual({ notes: [NOTE] });
+      expect(calls.filter(([n]) => n === "dbOpenNotesFor")).toEqual([["dbOpenNotesFor", "sam"]]);
+      expect(events.slice(-4)).toEqual(["dbOpenChangesFor:start", "dbOpenChangesFor:end", "dbOpenNotesFor:start", "dbOpenNotesFor:end"]);
+    }
+    // Asked, but the profile never had a note: no key.
+    state.notes = null;
+    expect((await (await get("&notes=1")).json()).trainer).toBeUndefined();
+  });
 
   it("passes an undone row through unchanged, before: null included", async () => {
     const undone = { ...ROW, before: null, undone: true, appliedAt: "2026-10-04T08:00:00.000Z" };

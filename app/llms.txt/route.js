@@ -9,6 +9,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { LIBRARY, exerciseDescription, allTrainedMuscles, contributorsFor, muscleSlug } from "@/lib/library";
+import { DESCRIPTION, volumeTableMarkdown } from "@/lib/site";
 
 export const dynamic = "force-static";
 
@@ -16,14 +17,20 @@ export function GET() {
   const lines = [
     "# Heatwayve",
     "",
-    "> Evidence-based, autoregulated strength training — a 3-day A/B/C programme with",
-    "> effort-responsive progression and per-muscle weekly volume held against the",
-    "> MEV/MAV/MRV landmarks. Installable PWA, live at https://heatwayve.app.",
-    ">",
-    "> The reference material below is generated from the same constants the app",
-    "> computes with, so it cannot drift from the product: per-exercise muscle",
-    "> contributions, per-muscle weekly set landmarks, and the share of a set each",
-    "> movement credits to each muscle.",
+    `> ${DESCRIPTION}`,
+    "",
+    "Full reference: https://heatwayve.app/llms-full.txt",
+    "",
+    "## Weekly set landmarks",
+    "",
+    "Weighted sets per week.",
+    "",
+    volumeTableMarkdown(),
+    "",
+    "The reference material below is generated from the same constants the app",
+    "computes with, so it cannot drift from the product: per-exercise muscle",
+    "contributions, per-muscle weekly set landmarks, and the share of a set each",
+    "movement credits to each muscle.",
     "",
     "## Training volume",
     "",

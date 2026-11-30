@@ -23,6 +23,7 @@ import { Fade, Card, Tag, MonoNums, DeloadWord } from "@/components/ui";
 import Glyph from "@/components/Glyph";
 import ConsentLine from "@/components/ConsentLine";
 import { TrainerSessionCard } from "@/components/TrainerSessionSheet";
+import { homeNoteText } from "@/lib/trainer-notes";
 import { useModalA11y } from "@/lib/a11y";
 import { DAY_CONFIG, DAY_NAMES, bonusForDay, ROTATION_AUTO, ROTATION_OPTIONAL, SESSIONS, applyFocusToSession, applyRotationToSession, applyMainLiftsToSession } from "@/lib/programme";
 import { deloadCardCopy, deloadDayOf, liveDeload, repTargetRepairs } from "@/lib/progression";
@@ -106,7 +107,7 @@ const linkBtn = {
 const RETURN_GAP_DAYS = 10;
 
 export default
-function HomeScreen({rhythm,profileName,userWeek,strengthDaySessions,onEditWeek,onBegin,onProfile,weekDone={},dayStates=[],onMarkDayDone,bonusDone={},onMarkBonusDone,programmeBlock,weeksOnBlock,onRotate,onResetProgramme,userFocus="Forged",onEditFocus,mainLifts={},onPerformance,onLockerRoom,historyCount=0,history=[],recoveryNudge=null,onDismissRecovery,syncState="idle",pendingDraft=null,onResumeDraft,onDiscardDraft,showBwCard=false,onOpenBwEdit,onDismissBwCard,deloadOffer=null,onAcceptDeload,onDismissDeload,untickedDays=[],onOpenRetroPicker,retroToast=null,onDismissRetroToast,pnStage="hidden",pnBusy=false,pnError=null,pnSuccessToast=false,onPnRegister,onPnSnooze,onPnDismissToast,tonnageMilestone=null,tonnageTotalKg=0,onDismissTonnageMilestone,resting=false,absenceNudge=null,onOpenBreather,onDismissAbsenceNudge,trainerSessions=[],onOpenTrainerSession,workingWeights={},workingReps={},liftStates={},muscleAnchors={},bodyweight=null,activeDeload=null}){
+function HomeScreen({rhythm,profileName,userWeek,strengthDaySessions,onEditWeek,onBegin,onProfile,weekDone={},dayStates=[],onMarkDayDone,bonusDone={},onMarkBonusDone,programmeBlock,weeksOnBlock,onRotate,onResetProgramme,userFocus="Forged",onEditFocus,mainLifts={},onPerformance,onLockerRoom,historyCount=0,history=[],recoveryNudge=null,onDismissRecovery,syncState="idle",pendingDraft=null,onResumeDraft,onDiscardDraft,showBwCard=false,onOpenBwEdit,onDismissBwCard,deloadOffer=null,onAcceptDeload,onDismissDeload,untickedDays=[],onOpenRetroPicker,retroToast=null,onDismissRetroToast,pnStage="hidden",pnBusy=false,pnError=null,pnSuccessToast=false,onPnRegister,onPnSnooze,onPnDismissToast,tonnageMilestone=null,tonnageTotalKg=0,onDismissTonnageMilestone,resting=false,absenceNudge=null,onOpenBreather,onDismissAbsenceNudge,trainerSessions=[],onOpenTrainerSession,trainerNote=null,onOpenTrainerNote,workingWeights={},workingReps={},liftStates={},muscleAnchors={},bodyweight=null,activeDeload=null}){
   // Two-tap reset confirmation: first tap arms, second tap commits, 5s timeout disarms.
   const [resetArmed, setResetArmed] = useState(false);
   const resetTimerRef = useRef(null);
@@ -686,6 +687,18 @@ function HomeScreen({rhythm,profileName,userWeek,strengthDaySessions,onEditWeek,
       {trainerSessions.length > 0 && onOpenTrainerSession && (
         <TrainerSessionCard card={trainerSessions[0]} more={trainerSessions.length - 1}
           todayIso={todayIso} nowMs={nowMs} onReview={onOpenTrainerSession}/>
+      )}
+
+      {/* A session note from their trainer, once: one quiet line that goes to
+          it (the trainer screen's Notes). Seen, it goes. */}
+      {trainerNote && onOpenTrainerNote && (
+        <Fade d={170}>
+          <button type="button" data-trainer-note="" className="forge-press" onClick={() => onOpenTrainerNote(trainerNote.id)}
+            style={{ display: "flex", alignItems: "center", gap: 8, width: "calc(100% - 48px)", minHeight: 44, margin: "12px 24px 0", padding: "0 2px", background: "none", border: "none", cursor: "pointer", textAlign: "left", fontFamily: T.text, fontSize: 14, color: T.ink2 }}>
+            <span style={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>{homeNoteText(trainerNote.by)}</span>
+            <Glyph name="arrowRight" size={12} color={T.ink3}/>
+          </button>
+        </Fade>
       )}
 
       {/* Lifetime-tonnage milestone — surfaces ONCE per crossed threshold.

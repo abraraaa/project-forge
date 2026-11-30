@@ -63,7 +63,7 @@ const SQL = {
     + " AND EXISTS (SELECT 1 FROM oauth_grants r WHERE r.id = ?::text AND r.account_id = ?::text AND r.trainer_account_id = ?::text)"
     + " AND (o.op->>'kind' = 'session' OR (SELECT count(DISTINCT b.set_id) FROM trainer_changes b"
     + " WHERE b.grant_id IN (SELECT g.id FROM oauth_grants g WHERE g.account_id = ?::text AND g.trainer_account_id = ?::text)"
-    + " AND b.source = 'trainer' AND b.kind <> 'session' AND b.created_at > ?::bigint) < ?::int)"
+    + " AND b.source = 'trainer' AND b.status = 'sent' AND b.kind <> 'session' AND b.created_at > ?::bigint) < ?::int)"
     + " AND (o.op->>'kind' <> 'session' OR ((SELECT count(DISTINCT s.set_id) FROM trainer_changes s"
     + " WHERE s.grant_id IN (SELECT g.id FROM oauth_grants g WHERE g.account_id = ?::text AND g.trainer_account_id = ?::text)"
     + " AND s.source = 'trainer' AND s.kind = 'session' AND s.created_at > ?::bigint) < ?::int"
@@ -88,13 +88,13 @@ const SQL = {
   budget: "SELECT count(DISTINCT set_id)::int AS used, min(created_at) AS oldest FROM trainer_changes"
     + " WHERE grant_id IN (SELECT g.id FROM oauth_grants g JOIN oauth_grants r"
     + " ON r.account_id = g.account_id AND r.trainer_account_id = g.trainer_account_id WHERE r.id = ?)"
-    + " AND source = 'trainer' AND kind <> 'session' AND created_at > ?::bigint",
+    + " AND source = 'trainer' AND status = 'sent' AND kind <> 'session' AND created_at > ?::bigint",
   sessionBudget: "SELECT count(DISTINCT set_id)::int AS used, min(created_at) AS oldest FROM trainer_changes"
     + " WHERE grant_id IN (SELECT g.id FROM oauth_grants g JOIN oauth_grants r"
     + " ON r.account_id = g.account_id AND r.trainer_account_id = g.trainer_account_id WHERE r.id = ?)"
     + " AND source = 'trainer' AND kind = 'session' AND created_at > ?::bigint",
   withdraw: "UPDATE trainer_changes SET undone_at = ?, undone_by = 'trainer'"
-    + " WHERE (id = ? OR set_id = ?) AND grant_id = ? AND author_account_id = ? AND undone_at IS NULL"
+    + " WHERE (id = ? OR set_id = ?) AND grant_id = ? AND author_account_id = ? AND status = 'sent' AND undone_at IS NULL"
     + " AND (outcome IS NULL"
     + " OR (outcome = 'applied' AND kind <> 'week' AND id IN (SELECT jsonb_array_elements_text(?::jsonb))))"
     + " AND (kind <> 'session' OR delivered_at IS NULL) RETURNING id",
@@ -155,7 +155,7 @@ const CHANGE_HANDLERS = {
   [flat(SQL.sessionBudget)]: ([grant, since]) => budget(grant, since, true),
   [flat(SQL.standing)]: ([client, target]) => [{ standing: standingFor(client, target) }],
   [flat(SQL.withdraw)]: ([now, x, x2, ref, me, inForce]) => db.changes
-    .filter((c) => (c.id === x || c.set_id === x2) && c.grant_id === ref && c.author_account_id === me && c.undone_at == null
+    .filter((c) => (c.id === x || c.set_id === x2) && c.grant_id === ref && c.author_account_id === me && c.status === "sent" && c.undone_at == null
       && (c.outcome == null || (c.outcome === "applied" && c.kind !== "week" && JSON.parse(inForce).includes(c.id)))
       && (c.kind !== "session" || c.delivered_at == null))
     .map((c) => { Object.assign(c, { undone_at: now, undone_by: "trainer" }); return { id: c.id }; }),

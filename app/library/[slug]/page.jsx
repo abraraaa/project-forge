@@ -10,11 +10,13 @@
 
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { LIBRARY, getExercise, exerciseDescription } from "@/lib/library";
+import { LIBRARY, getExercise, exerciseDescription, muscleSlug, getMuscleBySlug } from "@/lib/library";
 import { getTempo, decodeTempo, TEMPO_SOURCES } from "@/lib/exercise-tempo";
+import { pageMeta } from "@/lib/site";
 import { T, DISPLAY } from "@/lib/tokens";
 import Glyph from "@/components/Glyph";
 import { MonoNums } from "@/components/ui";
+import ContentFooter from "@/components/ContentFooter";
 import LibraryVideo from "@/components/LibraryVideo";
 
 export const dynamicParams = false;
@@ -27,13 +29,25 @@ export async function generateMetadata({ params }) {
   const { slug } = await params;
   const entry = getExercise(slug);
   if (!entry) return {};
-  return {
+  return pageMeta({
     // "muscles worked" is the phrase people actually type, and the longest
     // exercise name plus the "| Heatwayve" template has to stay under 70.
     title: `${entry.name} — muscles worked`,
     description: exerciseDescription(entry),
-    alternates: { canonical: `https://heatwayve.app/library/${entry.slug}` },
-  };
+    path: `/library/${entry.slug}`,
+  });
+}
+
+const LINK = { color: T.ink, textDecoration: "underline", textUnderlineOffset: 3 };
+
+function MuscleRef({ name, lead = false }) {
+  const label = name.toLowerCase();
+  const slug = muscleSlug(name);
+  const style = { ...LINK, fontWeight: lead ? 500 : 400 };
+  if (!getMuscleBySlug(slug)) {
+    return lead ? <span style={{ color: T.ink, fontWeight: 500 }}>{label}</span> : label;
+  }
+  return <Link href={`/anatomy/${slug}`} style={style}>{label}</Link>;
 }
 
 // Contribution bar — weight is 0..1 of a full set's volume.
@@ -42,9 +56,23 @@ function MuscleBar({ muscle, weight, primary = false }) {
   // worth of stimulus runs hot, fractional contributions cool. Height and
   // the printed number carry the value too (redundancy law).
   const heat = weight >= 0.95 ? T.heat[3] : weight >= 0.5 ? T.heat[2] : weight >= 0.25 ? T.heat[1] : T.heat[0];
+  const slug = muscleSlug(muscle);
+  const href = getMuscleBySlug(slug) ? `/anatomy/${slug}` : null;
+  const nameStyle = {
+    fontSize: 13,
+    fontWeight: primary ? 500 : 400,
+    color: primary ? T.ink : T.ink2,
+    textDecoration: href ? "underline" : "none",
+    // A quiet hairline: the bars are a list of links, not prose.
+    textDecorationColor: T.rule,
+    textDecorationThickness: "1px",
+    textUnderlineOffset: 3,
+  };
   return (
     <div style={{ display: "grid", gridTemplateColumns: "130px 1fr 44px", alignItems: "center", gap: 12, padding: "9px 0", borderBottom: `1px solid ${T.ruleFaint}` }}>
-      <span style={{ fontSize: 13, fontWeight: primary ? 500 : 400, color: primary ? T.ink : T.ink2 }}>{muscle}</span>
+      {href
+        ? <Link href={href} style={nameStyle}>{muscle}</Link>
+        : <span style={nameStyle}>{muscle}</span>}
       <span style={{ height: primary ? 8 : 6, background: T.well, overflow: "hidden", display: "block" }} aria-hidden="true">
         <span style={{ display: "block", height: "100%", width: `${weight * 100}%`, background: heat }} />
       </span>
@@ -184,9 +212,11 @@ export default async function ExercisePage({ params }) {
         </div>
         <h1 style={{ ...DISPLAY, fontSize: 38, color: T.ink, margin: 0 }}>{entry.name}</h1>
         <p style={{ fontSize: 15, color: T.ink2, marginTop: 12, lineHeight: 1.6 }}>
-          Trains <span style={{ color: T.ink, fontWeight: 500 }}>{entry.primary.toLowerCase()}</span> first
+          Trains <MuscleRef name={entry.primary} lead /> first
           {entry.secondary.length > 0
-            ? `, with real work landing on ${entry.secondary.slice(0, 3).map((s) => s.muscle.toLowerCase()).join(", ")}${entry.secondary.length > 3 ? " and more" : ""}.`
+            ? <>, with real work landing on {entry.secondary.slice(0, 3).map((s, i) => (
+                <span key={s.muscle}>{i > 0 ? ", " : ""}<MuscleRef name={s.muscle} /></span>
+              ))}{entry.secondary.length > 3 ? " and more" : ""}.</>
             : " — focused, direct, nothing hidden in the movement."}
         </p>
       </div>
@@ -203,6 +233,8 @@ export default async function ExercisePage({ params }) {
           These are the weights Heatwayve&rsquo;s volume audit actually computes with — deliberately
           conservative, so compounds don&rsquo;t masquerade as full coverage. A <span style={{ fontFamily: T.measured }}>0.5</span> means a set
           counts as half a set for that muscle. Isolation adds direct sets where compounds credit only a share.
+          How many of those sets a week each muscle wants is on the{" "}
+          <Link href="/volume-landmarks" style={LINK}>volume landmarks</Link>.
         </p>
       </section>
 
@@ -256,6 +288,7 @@ export default async function ExercisePage({ params }) {
         prescribes the weight, holds you to the tempo, and runs this arithmetic on
         every set you log so the week actually adds up.
       </p>
+      <ContentFooter />
     </div>
   );
 }
