@@ -56,7 +56,7 @@ export default function OpenGraphImage() {
           <div>Feel it work.</div>
         </div>
         <div style={{ fontSize: 30, color: INK.ink2, marginTop: 34, maxWidth: 900 }}>
-          Less junk volume, more growth, all made beautiful.
+          Strength training that listens to every set.
         </div>
       </div>
     ),

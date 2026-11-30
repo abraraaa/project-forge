@@ -122,7 +122,7 @@ describe("claims the position stand doesn't support are softened", () => {
   it("MRV: returns diminish, not stop; no slow injury; no junk volume", () => {
     for (const f of ["app/volume-landmarks/page.jsx", "lib/site.js"]) expect(src(f), f).not.toMatch(/adaptation does not follow|slow injury/);
     expect(src("lib/site.js")).toMatch(/extra sets add little and cost recovery/);
-    for (const f of ["README.md", "lib/volume-audit.js"]) expect(src(f), f).not.toMatch(/junk volume/);
+    for (const f of ["README.md", "lib/volume-audit.js", "lib/site.js", "public/manifest.json", "app/opengraph-image.jsx"]) expect(src(f), f).not.toMatch(/junk volume/);
   });
   it("weekly sets have the most say, not the deciding one; no unsourced fifty per cent", () => {
     const p = src("app/volume-landmarks/page.jsx");

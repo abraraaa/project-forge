@@ -88,7 +88,7 @@ describe("homepage identity", () => {
 
   it("says the description once in the noscript pitch", () => {
     expect(HOME_PITCH).toBe(`Heatwayve is ${DESCRIPTION.charAt(0).toLowerCase()}${DESCRIPTION.slice(1)}`);
-    expect(HOME_PITCH.match(/Less junk volume/g)).toHaveLength(1);
+    expect(HOME_PITCH.match(/listens to every set/g)).toHaveLength(1);
     expect(read("app/page.jsx")).toContain("{HOME_PITCH}");
   });
 
