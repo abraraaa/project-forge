@@ -66,9 +66,11 @@ const SQL = {
     + " WHERE c.id = ? AND c.client_account_id = ? AND c.status = 'note' AND c.undone_at IS NULL AND c.hidden_at IS NULL"
     + " AND EXISTS (SELECT 1 FROM oauth_grants g WHERE g.id = c.grant_id AND g.kind = 'trainer' AND g.revoked_at IS NULL AND g.notes_off_at IS NULL)"
     + " RETURNING c.id",
-  report: "UPDATE trainer_changes SET hidden_at = COALESCE(hidden_at, ?::bigint), reported_at = COALESCE(reported_at, ?::bigint)"
-    + " WHERE id = ? AND client_account_id = ? AND status = 'note'"
-    + " RETURNING id, kind, target, new_value, author_account_id, reported_at = ?::bigint AS fresh",
+  report: "WITH prev AS (SELECT id, reported_at FROM trainer_changes"
+    + " WHERE id = ? AND client_account_id = ? AND status = 'note' FOR UPDATE)"
+    + " UPDATE trainer_changes t SET hidden_at = COALESCE(t.hidden_at, ?::bigint), reported_at = COALESCE(t.reported_at, ?::bigint)"
+    + " FROM prev WHERE t.id = prev.id"
+    + " RETURNING t.id, t.kind, t.target, t.new_value, t.author_account_id, prev.reported_at IS NULL AS fresh",
   hide: "UPDATE trainer_changes SET hidden_at = COALESCE(hidden_at, ?::bigint)"
     + " WHERE id = ? AND client_account_id = ? AND status = 'note'"
     + " RETURNING id, kind, target, new_value, author_account_id, false AS fresh",
@@ -164,12 +166,13 @@ const HANDLERS = {
     .filter((c) => c.id === id && c.client_account_id === me && c.status === "note" && c.undone_at == null && c.hidden_at == null
       && db.grants.some((g) => g.id === c.grant_id && g.kind === "trainer" && g.revoked_at == null && g.notes_off_at == null))
     .map((c) => { Object.assign(c, { reaction, reacted_at: now }); return { id: c.id }; }),
-  [flat(SQL.report)]: ([now, now2, id, me, now3]) => db.changes
+  [flat(SQL.report)]: ([id, me, now, now2]) => db.changes
     .filter((c) => c.id === id && c.client_account_id === me && c.status === "note")
     .map((c) => {
+      const fresh = c.reported_at == null;
       c.hidden_at = c.hidden_at ?? now;
       c.reported_at = c.reported_at ?? now2;
-      return { id: c.id, kind: c.kind, target: c.target, new_value: c.new_value, author_account_id: c.author_account_id, fresh: c.reported_at === now3 };
+      return { id: c.id, kind: c.kind, target: c.target, new_value: c.new_value, author_account_id: c.author_account_id, fresh };
     }),
   [flat(SQL.hide)]: ([now, id, me]) => db.changes
     .filter((c) => c.id === id && c.client_account_id === me && c.status === "note")
@@ -232,7 +235,7 @@ const GRANT = {
   id: "hwg_1", account_id: A, profile: "sk-a", credential_id: "cred-a", kind: "trainer", trainer_account_id: T,
   created_at: NOW - 30 * DAY, revoked_at: null, notes_off_at: null,
 };
-const writes = () => calls.filter((c) => /^(WITH ins AS \( )?(INSERT|UPDATE|DELETE)\b/.test(c.q));
+const writes = () => calls.filter((c) => /^(WITH ins AS \( |WITH prev AS \(.*?\) )?(INSERT|UPDATE|DELETE)\b/.test(c.q));
 const tip = (c = "a", over = {}) => ({ noteId: nid(c), grantId: "hwg_1", profile: "sk-a", clientId: A, authorId: T,
   kind: "tip", target: "Back Squat", text: "Brace before you sit", ...over });
 const note = (c = "s", over = {}) => tip(c, { kind: "note", target: SESSION, text: "Great depth today", date: "2026-11-20", letter: "B", ...over });
@@ -430,6 +433,8 @@ describe("the client's answers", () => {
     expect(first).toMatchObject({ fresh: true, text: "Brace", trainerId: T });
     expect(db.changes[0]).toMatchObject({ hidden_at: NOW - 10, reported_at: NOW });
     expect(await dbHideNote(A, `${nid("a")}.00`, { report: true }, NOW + 1)).toMatchObject({ fresh: false });
+    // Nor a second report in the same millisecond.
+    expect(await dbHideNote(A, `${nid("a")}.00`, { report: true }, NOW)).toMatchObject({ fresh: false });
     expect(db.changes[0].reported_at).toBe(NOW);
   });
 
@@ -535,7 +540,7 @@ describe("source", () => {
   const src = readFileSync(resolve(__dirname, "../lib/trainer-notes-store.js"), "utf8");
 
   it("writes only the named statements and never deletes", () => {
-    expect([...src.matchAll(/q`\s*(?:WITH ins AS \(\s*)?(INSERT INTO \w+|UPDATE \w+|DELETE\b)/g)].map((m) => m[1])).toEqual([
+    expect([...src.matchAll(/q`\s*(?:WITH ins AS \(\s*|WITH prev AS \([^`]*?\)\s*)?(INSERT INTO \w+|UPDATE \w+|DELETE\b)/g)].map((m) => m[1])).toEqual([
       "INSERT INTO trainer_changes", "UPDATE trainer_changes", "UPDATE trainer_changes",
       "UPDATE trainer_changes", "UPDATE trainer_changes", "UPDATE trainer_changes", "UPDATE oauth_grants", "UPDATE oauth_grants",
     ]);
