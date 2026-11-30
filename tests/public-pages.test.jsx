@@ -64,6 +64,9 @@ describe("exercise and muscle pages", () => {
     render(await ExercisePage({ params: Promise.resolve({ slug: entry.slug }) }));
     const primary = screen.getAllByRole("link").find((a) => a.textContent === entry.primary);
     expect(primary.getAttribute("href")).toBe(`/anatomy/${muscleSlug(entry.primary)}`);
+    // Muscle-bar links underline in the rule colour, one pixel.
+    expect(primary.style.textDecorationColor).toBe(T.rule);
+    expect(primary.style.textDecorationThickness).toBe("1px");
     const landmarks = screen.getAllByRole("link").filter((a) => a.getAttribute("href") === "/volume-landmarks");
     expect(landmarks.length).toBeGreaterThan(0);
   });

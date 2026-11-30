@@ -63,6 +63,9 @@ function MuscleBar({ muscle, weight, primary = false }) {
     fontWeight: primary ? 500 : 400,
     color: primary ? T.ink : T.ink2,
     textDecoration: href ? "underline" : "none",
+    // A quiet hairline: the bars are a list of links, not prose.
+    textDecorationColor: T.rule,
+    textDecorationThickness: "1px",
     textUnderlineOffset: 3,
   };
   return (
