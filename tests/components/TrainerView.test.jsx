@@ -446,7 +446,7 @@ describe("TrainerView: the roster", () => {
     expect([...document.querySelectorAll(".forge-wide-signal")].every((n) => /** @type {HTMLElement} */ (n).style.color === "var(--ink-2)")).toBe(true);
   });
 
-  it("its buttons are the house set: commits 56 at 17/500, quiet 46 at 14/500 in ink, links 13 in ink3", async () => {
+  it("its buttons are the house set: commits 56 at 17/500, quiet 46 at 14/500 in ink, links 13 in ink2", async () => {
     server.routes["POST /api/trainer/clients"] = { status: 401, body: {} };
     await mount();
     const signIn = screen.getByRole("button", { name: "Sign in with Face ID" });
@@ -456,7 +456,7 @@ describe("TrainerView: the roster", () => {
     signedIn();
     await mount();
     const out = screen.getByRole("button", { name: "Sign out" });
-    expect([out.style.fontSize, out.style.color, out.style.textDecoration]).toEqual(["13px", "var(--ink-3)", ""]);
+    expect([out.style.fontSize, out.style.color, out.style.textDecoration]).toEqual(["13px", "var(--ink-2)", ""]);
   });
 
   it("Add a client is a quiet text row under the cards, words in ink2 with a plus in ink3", async () => {

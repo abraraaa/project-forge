@@ -239,7 +239,7 @@ describe("the sheet", () => {
     expect([keep.style.height, keep.style.fontSize, keep.style.fontWeight, keep.style.color, keep.style.background])
       .toEqual(["56px", "17px", "500", "var(--commit-ink)", "var(--commit)"]);
     const later = screen.getByRole("button", { name: "Later" });
-    expect([later.style.height, later.style.fontSize, later.style.color]).toEqual(["46px", "14px", "var(--ink-3)"]);
+    expect([later.style.height, later.style.fontSize, later.style.color]).toEqual(["46px", "14px", "var(--ink-2)"]);
     fireEvent.click(screen.getByRole("button", { name: "Not mine" }));
     expect(screen.getByRole("button", { name: "Discard" })).toBeTruthy();
     expect(pressIn()).toEqual([]);
