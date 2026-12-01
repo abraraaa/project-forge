@@ -4,8 +4,8 @@
   "description": "Evidence-based strength training that listens to every set, keeps each muscle's weekly volume honest, and is beautiful to use.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#F2E9E3",
-  "theme_color": "#F2E9E3",
+  "background_color": "#DED5C5",
+  "theme_color": "#DED5C5",
   "orientation": "portrait",
   "categories": [
     "fitness",

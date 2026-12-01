@@ -101,7 +101,7 @@ export const viewport = {
   // Bone & Ember: a media pair so browsers that DO honour theme-color
   // follow the mode contract.
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#F2E9E3" },
+    { media: "(prefers-color-scheme: light)", color: "#DED5C5" },
     { media: "(prefers-color-scheme: dark)", color: "#1A1512" },
   ],
   // colorScheme via the viewport API rather than a manual <meta> in <head>
@@ -170,7 +170,7 @@ export default function RootLayout({ children }) {
             globals.css. */}
         <style
           dangerouslySetInnerHTML={{
-            __html: "html{background:light-dark(#F2E9E3,#1A1512)}",
+            __html: "html{background:light-dark(#DED5C5,#1A1512)}",
           }}
         />
         {/* Build-output-verified manual tags. Next 16's Metadata API

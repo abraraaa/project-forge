@@ -350,7 +350,7 @@ describe("hygiene", () => {
     // carries the Bone & Ember bone ground (light is the identity — the
     // launch splash and Android chrome read this value).
     expect(() => read("public/heatwayve/manifest-staged.webmanifest")).toThrow();
-    expect(read("public/manifest.json")).toContain("#F2E9E3");
+    expect(read("public/manifest.json")).toContain("#DED5C5");
   });
 
   it("state-dependent routes stay out of the index", () => {

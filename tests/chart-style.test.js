@@ -26,7 +26,7 @@ describe("chart_style tool", () => {
     );
     const t = r.result.content[0].text;
     expect(loads).toBe(0);
-    expect(t).toContain("heat3: #A65340 (dark #D69A7A)");
+    expect(t).toContain("heat3: #9A271A (dark #D69A7A)");
     expect(t).toContain("Familjen Grotesk");
     expect(t).toMatch(/Past MRV is HATCHED/);
     expect(t).toBe(chartStyleText());
