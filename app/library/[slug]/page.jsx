@@ -254,6 +254,10 @@ export default async function ExercisePage({ params }) {
           How Heatwayve progresses it
         </h2>
         <p style={{ fontSize: 14, color: T.ink2, lineHeight: 1.6, margin: 0 }}><MonoNums>{entry.progression}</MonoNums></p>
+        <p style={{ fontSize: 13, color: T.ink2, marginTop: 12, lineHeight: 1.6 }}>
+          Why the weight waits for reps in reserve, and not for failure:{" "}
+          <Link href="/progressive-overload" style={LINK}>progressive overload</Link>.
+        </p>
       </section>
 
       {entry.swaps.length > 0 && (

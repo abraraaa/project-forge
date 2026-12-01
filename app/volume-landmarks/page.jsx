@@ -180,6 +180,10 @@ export default function VolumeLandmarksPage() {
           length: each muscle comes around more than once, and no single
           session has to carry the whole week.
         </p>
+        <p style={{ fontSize: 15, color: T.ink2, lineHeight: 1.65, marginTop: 12 }}>
+          How hard each of those sets should be is its own question:{" "}
+          <Link href="/progressive-overload" style={LINK}>you don&rsquo;t have to go to failure</Link>.
+        </p>
       </section>
 
       <section style={{ marginTop: 36 }}>

@@ -44,6 +44,10 @@ export default function Page() {
               and MRV mean, and the per-muscle weekly set targets behind them.
             </li>
             <li style={{ marginTop: 12 }}>
+              <Link href="/progressive-overload" style={LINK}>Progressive overload</Link> — why you
+              don&rsquo;t have to train to failure, and how the next session earns its weight.
+            </li>
+            <li style={{ marginTop: 12 }}>
               <Link href="/privacy" style={LINK}>Privacy</Link> — what we hold, and how to delete it.
             </li>
           </ul>

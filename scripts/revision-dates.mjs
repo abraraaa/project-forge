@@ -29,6 +29,8 @@ export const REVISION_SOURCES = {
   // Library and anatomy page copy. The catalogue data has its own date,
   // LIBRARY_REVISED in lib/library.js.
   libraryPages: ["app/library", "app/anatomy", "components/ContentFooter.jsx"],
+  // The progressive overload page and its words.
+  overload: ["app/progressive-overload", "lib/overload-copy.js"],
 };
 
 /** Runs git in `cwd`; throws when git is missing or exits non-zero. */
@@ -72,12 +74,13 @@ export function lastCommitDate(paths, { cwd = process.cwd(), run = defaultRun } 
 /**
  * Every page's revision date.
  * @param {{ cwd?: string, run?: (args: string[], cwd: string) => string }} [opts]
- * @returns {{ landmarks: string | null, home: string | null, libraryPages: string | null }}
+ * @returns {{ landmarks: string | null, home: string | null, libraryPages: string | null, overload: string | null }}
  */
 export function revisionDates(opts) {
   return {
     landmarks: lastCommitDate(REVISION_SOURCES.landmarks, opts),
     home: lastCommitDate(REVISION_SOURCES.home, opts),
     libraryPages: lastCommitDate(REVISION_SOURCES.libraryPages, opts),
+    overload: lastCommitDate(REVISION_SOURCES.overload, opts),
   };
 }
