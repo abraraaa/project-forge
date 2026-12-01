@@ -54,6 +54,8 @@ describe("the page", () => {
     const { container } = render(<Page />);
     const types = [...container.querySelectorAll('script[type="application/ld+json"]')].map((s) => JSON.parse(s.textContent)["@type"]);
     expect(types.sort()).toEqual(["Article", "BreadcrumbList", "FAQPage"]);
+    const article = [...container.querySelectorAll('script[type="application/ld+json"]')].map((s) => JSON.parse(s.textContent)).find((d) => d["@type"] === "Article");
+    expect(article.author).toEqual({ "@type": "Person", name: "Maya D." });
   });
 
   it("dates the review from the build's git date, and states none without one", async () => {
@@ -61,7 +63,7 @@ describe("the page", () => {
     vi.stubEnv("HEATWAYVE_REVISED_OVERLOAD", "2026-12-01");
     const { default: Dated } = await import("../app/progressive-overload/page.jsx");
     render(<Dated />);
-    expect(screen.getByText("Progressive overload · Last reviewed 1 December 2026")).toBeTruthy();
+    expect(screen.getByText("Progressive overload · Maya D. · Last reviewed 1 December 2026")).toBeTruthy();
     cleanup();
     vi.resetModules();
     vi.stubEnv("HEATWAYVE_REVISED_OVERLOAD", "");
@@ -109,11 +111,18 @@ describe("claims match the engine and the evidence", () => {
     expect(VOLUME_TARGETS.Glutes.mav).toBe(12);
   });
 
-  it("names no source without a citation, and invents no links", () => {
+  it("every source has a note and a DOI link; shared sources keep the landmarks page's link", () => {
+    const known = Object.values(VOLUME_SOURCES).map((v) => v.url);
+    const added = [
+      "https://doi.org/10.1016/j.jshs.2021.01.007",
+      "https://doi.org/10.1007/s40279-022-01784-y",
+      "https://doi.org/10.1519/JSC.0000000000002200",
+    ];
     for (const s of OVERLOAD_SOURCES) {
       expect(s.note).toBeTruthy();
-      if (s.url) expect(Object.values(VOLUME_SOURCES).map((v) => v.url)).toContain(s.url);
+      if (s.url) expect([...known, ...added]).toContain(s.url);
     }
+    for (const u of added) expect(OVERLOAD_SOURCES.map((s) => s.url)).toContain(u);
   });
 
   it("house punctuation: no semicolons or em dashes in the copy", () => {

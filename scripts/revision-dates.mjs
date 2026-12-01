@@ -29,8 +29,9 @@ export const REVISION_SOURCES = {
   // Library and anatomy page copy. The catalogue data has its own date,
   // LIBRARY_REVISED in lib/library.js.
   libraryPages: ["app/library", "app/anatomy", "components/ContentFooter.jsx"],
-  // The progressive overload page and its words.
-  overload: ["app/progressive-overload", "lib/overload-copy.js"],
+  // The progressive overload page, its words, and the landmark numbers and
+  // source notes it reads.
+  overload: ["app/progressive-overload", "lib/overload-copy.js", "lib/volume-targets.js", "lib/volume-audit.js"],
 };
 
 /** Runs git in `cwd`; throws when git is missing or exits non-zero. */
