@@ -59,7 +59,7 @@ const BAND_LABEL = {
 
 const linkBtn = {
   background: "none", border: "none", padding: 0, cursor: "pointer",
-  fontFamily: T.text, fontSize: 13, color: T.ink3,
+  fontFamily: T.text, fontSize: 13, color: T.ink2,
   display: "inline-flex", alignItems: "center", gap: 5,
 };
 
@@ -140,7 +140,7 @@ export default function PerformanceLab({ history, onBack, resting = false, break
       <div style={{padding:"max(52px, calc(env(safe-area-inset-top, 0px) + 12px)) 24px 0", display:"flex", alignItems:"center", justifyContent:"space-between"}}>
         <button onClick={onBack} style={{...linkBtn,...HIT_44,color:T.ink2}}><Glyph name="arrowLeft" size={12} color={T.ink3}/> Home</button>
         {!isEmpty && (
-          <span style={{fontSize:12,color:T.ink3,textAlign:"right"}}>
+          <span style={{fontSize:12,color:T.ink2,textAlign:"right"}}>
             <span style={{fontFamily:T.measured}}>{counts.last7}</span> this week · <span style={{fontFamily:T.measured}}>{counts.total}</span> logged
             {/* Sessions a trainer logged with them and they kept. */}
             {counts.coached > 0 && <> · <span style={{fontFamily:T.measured}}>{counts.coached}</span> with your trainer</>}
@@ -181,7 +181,7 @@ export default function PerformanceLab({ history, onBack, resting = false, break
         {/* Talk it through: the connected AI when there is one; until then,
             the same snapshot the coaching page copies. */}
         {!isEmpty && (
-          <button type="button" onClick={onTalk} style={{...linkBtn,color:T.ink,marginTop:14}}>
+          <button type="button" onClick={onTalk} style={{...linkBtn,...HIT_44,color:T.ink,marginTop:0}}>
             {talk === "ok" ? "Copied — paste it into your AI" : talk === "fail" ? "Couldn't reach the clipboard" : "Talk it through"}
             {talk === null && <Glyph name="arrowRight" size={11} color={T.ink3}/>}
           </button>
@@ -382,13 +382,13 @@ function StrengthRow({ lift, series, best = null, todayIso, expanded = false, on
     <div role="button" tabIndex={0} onClick={onToggle}
       onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onToggle?.(); } }}
       className="forge-press forge-tint"
-      style={{display:"flex",alignItems:"center",gap:10,padding:"9px 0",cursor:"pointer"}}
+      style={{display:"flex",alignItems:"center",gap:10,padding:"13px 0",cursor:"pointer"}}
       aria-expanded={expanded}
       aria-label={`${lift}: estimated 1RM ${cur.est1RM} kg, ${deltaStr === "level" ? "level" : `${deltaStr} kg`} vs 28 days ago. ${expanded ? "Hide" : "Show"} full trend`}>
       <span style={{flex:1,minWidth:0,fontSize:15,color:T.ink,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{lift}</span>
       <InkSpark values={series.slice(-8).map(p => p.est1RM)}/>
-      <span style={{fontFamily:T.measured,fontSize:15,color:T.ink,flexShrink:0}}>{cur.est1RM}<span style={{fontFamily:T.text,fontSize:11,color:T.ink3}}> kg</span></span>
-      <span style={{width:58,textAlign:"right",fontSize:11,color:delta > 0 ? T.heat[3] : T.ink3,flexShrink:0}}>
+      <span style={{fontFamily:T.measured,fontSize:15,color:T.ink,flexShrink:0}}>{cur.est1RM}<span style={{fontFamily:T.text,fontSize:11,color:T.ink2}}> kg</span></span>
+      <span style={{width:58,textAlign:"right",fontSize:11,color:delta > 0 ? T.heat[3] : T.ink2,flexShrink:0}}>
         {delta !== 0 ? <><span style={{fontFamily:T.measured}}>{deltaStr}</span> kg</> : "level"}
       </span>
     </div>
@@ -671,7 +671,7 @@ function MuscleRow({ muscle, sets, target, status, series, weeks, muted = false,
         </svg>
         <span style={{minWidth:40,textAlign:"right",fontSize:13,color:T.ink,flexShrink:0}}>
           {emptyWithTarget
-            ? <><span style={{fontFamily:T.measured,color:T.ink3}}>0</span><span style={{fontSize:11,color:T.ink3}}> of </span><span style={{fontFamily:T.measured,color:T.ink3}}>{target.mev}</span></>
+            ? <><span style={{fontFamily:T.measured,color:T.ink2}}>0</span><span style={{fontSize:11,color:T.ink2}}> of </span><span style={{fontFamily:T.measured,color:T.ink2}}>{target.mev}</span></>
             : <span style={{fontFamily:T.measured}}>{sets}</span>}
         </span>
       </div>
@@ -685,7 +685,7 @@ function MuscleRow({ muscle, sets, target, status, series, weeks, muted = false,
             <div style={{position:"absolute",left:`${mrvPct}%`,top:0,height:8,width:`${fillPct - mrvPct}%`,backgroundColor:T.heatOver,backgroundImage:HATCH.auto}}/>
           )}
         </div>
-        <span style={{minWidth:78,textAlign:"right",fontSize:11,color:T.ink3,flexShrink:0}} aria-hidden="true">
+        <span style={{minWidth:78,textAlign:"right",fontSize:11,color:T.ink2,flexShrink:0}} aria-hidden="true">
           {muted ? "" :
             behindSoFar ? SO_FAR.label :
             wkDelta == null ? "" :

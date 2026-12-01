@@ -132,7 +132,7 @@ export const BTN = {
   },
   // A toggle: raised when on, a hairline when off.
   chip: (on) => ({
-    minHeight: 36, padding: "0 12px", borderRadius: T.rSm, cursor: "pointer", fontFamily: T.text, fontSize: 13,
+    minHeight: 44, padding: "0 12px", borderRadius: T.rSm, cursor: "pointer", fontFamily: T.text, fontSize: 13,
     fontWeight: on ? 500 : 400, color: on ? T.ink : T.ink2, background: on ? T.surface : "transparent",
     border: `1px solid ${on ? "transparent" : T.rule}`, boxShadow: on ? T.elev : "none",
   }),
@@ -143,7 +143,7 @@ export const BTN = {
   },
   // A row's own action, beside its text.
   small: {
-    minHeight: 36, padding: "0 12px", background: "none", border: `1px solid ${T.rule}`, borderRadius: T.rSm,
+    minHeight: 44, padding: "0 12px", background: "none", border: `1px solid ${T.rule}`, borderRadius: T.rSm,
     cursor: "pointer", fontFamily: T.text, fontSize: 13, fontWeight: 400, color: T.ink2, flexShrink: 0,
   },
 };
@@ -185,17 +185,19 @@ export function TabStrip({ label, idBase, tabs, selected, onSelect, style = {} }
   };
   return (
     <div role="tablist" aria-label={label} onKeyDown={onKeyDown}
-      style={{ display: "flex", gap: 22, borderBottom: `1px solid ${T.rule}`, ...style }}>
-      {tabs.map((t) => {
+      style={{ display: "flex", borderBottom: `1px solid ${T.rule}`, ...style }}>
+      {/* Each tab carries 11px each side instead of a 22px gap, so a short
+          label still has a 44px hit area; the row and underline don't move. */}
+      {tabs.map((t, i) => {
         const on = t.key === selected;
         const ids = tabIds(idBase, t.key);
         return (
           <button key={t.key} type="button" role="tab" id={ids.tab} aria-controls={ids.panel} aria-selected={on}
             tabIndex={on ? 0 : -1} onClick={() => onSelect(t.key)} className="forge-press"
-            style={{ position: "relative", minHeight: 44, padding: "0 0 2px", background: "none", border: "none", cursor: "pointer",
+            style={{ position: "relative", minHeight: 44, minWidth: 44, padding: "0 11px 2px", margin: i === 0 ? "0 0 0 -11px" : 0, background: "none", border: "none", cursor: "pointer",
               fontFamily: T.text, fontSize: 14, fontWeight: on ? 500 : 400, color: on ? T.ink : T.ink2, whiteSpace: "nowrap" }}>
             {t.label}
-            <span aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: -1, height: 2, background: on ? T.ink : "transparent", transition: `background 200ms ${T.ease}` }}/>
+            <span aria-hidden="true" style={{ position: "absolute", left: 11, right: 11, bottom: -1, height: 2, background: on ? T.ink : "transparent", transition: `background 200ms ${T.ease}` }}/>
           </button>
         );
       })}

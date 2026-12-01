@@ -211,7 +211,7 @@ export default function VolumeLandmarksPage() {
                 return (
                 <tr key={r.muscle}>
                   <td style={{ padding: "9px 0", color: T.ink, borderBottom: `1px solid ${T.ruleFaint}` }}>
-                    {href ? <Link href={href} style={LINK}>{r.muscle}</Link> : r.muscle}
+                    {href ? <Link href={href} style={{ ...LINK, display: "flex", alignItems: "center", minHeight: 44, margin: "-9px 0" }}>{r.muscle}</Link> : r.muscle}
                   </td>
                   {[r.mev, r.mav, r.mrv].map((v, i) => (
                     <td key={i} style={{ padding: "9px 0 9px 16px", textAlign: "right", fontFamily: T.measured, color: T.ink2, borderBottom: `1px solid ${T.ruleFaint}` }}>{v}</td>

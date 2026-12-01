@@ -54,7 +54,7 @@ const PRIMARY = {
 const QUIET = {
   width: "100%", padding: "14px 24px",
   background: "transparent", border: "none",
-  fontFamily: T.text, fontSize: 14, fontWeight: 400, color: T.ink3,
+  fontFamily: T.text, fontSize: 14, fontWeight: 400, color: T.ink2,
 };
 
 /** @param {{type?: string}[]} a @param {{type?: string}[]} b */

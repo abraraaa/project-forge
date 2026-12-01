@@ -722,7 +722,7 @@ function LiftBlock({ lift, line, points, from, todayIso, ledger, open, onOpen })
         style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", minHeight: 44, padding: "6px 0", background: "none", border: "none", cursor: "pointer", fontFamily: T.text, textAlign: "left", color: T.ink }}>
         <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: open ? 500 : 400, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{lift}</span>
         <InkSpark values={points.slice(-8).map((p) => p.est1RM)}/>
-        {latest && <span style={{ fontFamily: T.measured, fontSize: 15, flexShrink: 0 }}>{latest.est1RM}<span style={{ fontFamily: T.text, fontSize: 11, color: T.ink3 }}> kg</span>{newBest && <span data-best="" style={{ fontFamily: T.text, fontSize: 12, color: T.ink2 }}> best</span>}</span>}
+        {latest && <span style={{ fontFamily: T.measured, fontSize: 15, flexShrink: 0 }}>{latest.est1RM}<span style={{ fontFamily: T.text, fontSize: 11, color: T.ink2 }}> kg</span>{newBest && <span data-best="" style={{ fontFamily: T.text, fontSize: 12, color: T.ink2 }}> best</span>}</span>}
       </button>
       {/* Hidden, not unmounted: a closed lift's ledger keeps its place. */}
       <div data-lift-detail="" hidden={!open} style={{ padding: "6px 0 10px" }}>
@@ -860,14 +860,14 @@ function LiftLedger({ lift, rows, from }) {
                 <button type="button" aria-expanded={open} onClick={() => flip(r.key)} className="forge-press forge-tint"
                   style={{ display: "flex", alignItems: "center", gap: 8, width: "100%", minHeight: 44, padding: "8px 0", background: "none", border: "none", cursor: "pointer", fontFamily: T.text, fontSize: 14, color: T.ink, textAlign: "left" }}>
                   <span style={{ flex: 1, minWidth: 0 }}><Nums text={summary}/></span>
-                  {ledgerMarkText(r) && <span data-ledger-mark="" style={{ fontSize: 12, color: T.ink3, flexShrink: 0 }}>{ledgerMarkText(r)}</span>}
-                  {r.changes.length > 0 && <span style={{ fontSize: 12, color: T.ink3, flexShrink: 0 }}>Your change</span>}
+                  {ledgerMarkText(r) && <span data-ledger-mark="" style={{ fontSize: 12, color: T.ink2, flexShrink: 0 }}>{ledgerMarkText(r)}</span>}
+                  {r.changes.length > 0 && <span style={{ fontSize: 12, color: T.ink2, flexShrink: 0 }}>Your change</span>}
                   <Glyph name={open ? "chevronUp" : "chevronDown"} size={11} color={T.ink3}/>
                 </button>
                 {open && (
                   <div data-ledger-sets="" style={{ padding: "0 0 10px" }}>
                     {r.prescribed != null && (
-                      <div style={{ fontSize: 12, color: T.ink3, marginBottom: 2 }}><Nums text={`Prescribed ${ledgerRepsText(r.prescribed)}`}/></div>
+                      <div style={{ fontSize: 12, color: T.ink2, marginBottom: 2 }}><Nums text={`Prescribed ${ledgerRepsText(r.prescribed)}`}/></div>
                     )}
                     {r.sets.map((s) => (
                       <div key={s.n} data-ledger-set={s.n} style={{ fontSize: 13, color: T.ink2, lineHeight: 1.6 }}>
@@ -876,7 +876,7 @@ function LiftLedger({ lift, rows, from }) {
                       </div>
                     ))}
                     {r.changes.map((c, k) => (
-                      <div key={k} data-ledger-change="" style={{ fontSize: 12, color: T.ink3, marginTop: 2 }}><Nums text={changeDetailText(c)}/></div>
+                      <div key={k} data-ledger-change="" style={{ fontSize: 12, color: T.ink2, marginTop: 2 }}><Nums text={changeDetailText(c)}/></div>
                     ))}
                   </div>
                 )}
@@ -918,7 +918,7 @@ function LiftLedger({ lift, rows, from }) {
                         {j === 0 && (
                           <th scope="rowgroup" rowSpan={sets.length} style={{ ...cell, color: T.ink, whiteSpace: "nowrap" }}>
                             <Nums text={isoDayMonth(r.date)}/>
-                            {ledgerMarkText(r) && <div data-ledger-mark="" style={{ fontSize: 12, color: T.ink3 }}>{ledgerMarkText(r)}</div>}
+                            {ledgerMarkText(r) && <div data-ledger-mark="" style={{ fontSize: 12, color: T.ink2 }}>{ledgerMarkText(r)}</div>}
                           </th>
                         )}
                         {mode === "all" && <td style={{ ...cell, fontFamily: T.measured }}>{s.n}</td>}
@@ -928,7 +928,7 @@ function LiftLedger({ lift, rows, from }) {
                         {mode === "all" && <td style={{ ...cell, fontSize: 12, color: T.ink }}>{s.top ? "Top" : ""}</td>}
                         {j === 0 && (
                           <td rowSpan={sets.length} style={{ ...cell, whiteSpace: r.volume?.kg != null ? "nowrap" : "normal" }}>
-                            {r.tier === "top" ? <span style={{ fontSize: 12, color: T.ink3 }}>top set only</span> : <Nums text={ledgerVolumeText(r.volume)}/>}
+                            {r.tier === "top" ? <span style={{ fontSize: 12, color: T.ink2 }}>top set only</span> : <Nums text={ledgerVolumeText(r.volume)}/>}
                           </td>
                         )}
                         {anyChange && j === 0 && (
@@ -1001,9 +1001,9 @@ function SessionRow({ session, note = null, onNote }) {
   return (
     <div data-session={session.date} style={{ borderTop: `1px solid ${T.ruleFaint}`, padding: "12px 0" }}>
       <div style={{ fontSize: 15, fontWeight: 500, color: T.ink }}><Nums text={head}/></div>
-      {session.travel === true && <div style={{ fontSize: 12, color: T.ink3, marginTop: 2 }}>Travel session</div>}
+      {session.travel === true && <div style={{ fontSize: 12, color: T.ink2, marginTop: 2 }}>Travel session</div>}
       {/* A trainer logged it with them: the flag only, never who. */}
-      {session.coached === true && <div data-coached="" style={{ fontSize: 12, color: T.ink3, marginTop: 2 }}>Coached</div>}
+      {session.coached === true && <div data-coached="" style={{ fontSize: 12, color: T.ink2, marginTop: 2 }}>Coached</div>}
       {rows.map((r, i) => (
         <div key={i} style={{ fontSize: 13, color: T.ink2, lineHeight: 1.5, marginTop: 4 }}>
           <span style={{ color: T.ink }}>{r.name}</span> · <Nums text={r.text}/>
@@ -1578,7 +1578,7 @@ function PlanRow({ lift, main, drafts, landed = null, tip = null, onOpen }) {
         {/* Centred, not on the baseline: the Tag's mark has no baseline of its own. */}
         <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <span style={{ flex: 1, minWidth: 0, fontSize: 15, overflowWrap: "anywhere" }}>{lift.name}</span>
-          {main && <Tag color={T.ink3} style={{ flexShrink: 0 }}>Main lift</Tag>}
+          {main && <Tag color={T.ink2} style={{ flexShrink: 0 }}>Main lift</Tag>}
         </span>
         <span style={{ display: "block", fontSize: 13, color: T.ink2, lineHeight: 1.5, marginTop: 2 }}>
           <Nums text={base}/>
@@ -1604,7 +1604,7 @@ function Stepper({ label, unit, children, onDown, onUp, canDown, canUp, disabled
         <Glyph name="minus" size={14} color={T.ink2}/>
       </button>
       <div style={{ flex: 1, minWidth: 0, textAlign: "center", fontFamily: T.measured, fontSize: 26, color: T.ink }}>
-        {children}<span style={{ fontFamily: T.text, fontSize: 13, color: T.ink3 }}> {unit}</span>
+        {children}<span style={{ fontFamily: T.text, fontSize: 13, color: T.ink2 }}> {unit}</span>
       </div>
       <button type="button" aria-label={`More ${label.toLowerCase()}`} onClick={onUp} disabled={disabled || !canUp} style={btn(!disabled && canUp)}>
         <Glyph name="plus" size={14} color={T.ink2}/>
@@ -2007,7 +2007,7 @@ function ReviewSheet({ name, ops, basis, lifts, mains, budget, onChange, onFaceI
           })}
         </ul>
         <p style={{ fontSize: 14, color: T.ink2, lineHeight: 1.55, margin: "0 0 6px" }}>They'll see each change and can undo it.</p>
-        <p style={{ fontSize: 12, color: T.ink3, margin: "0 0 18px" }}><Nums text={`${budget.used} of ${budget.of} changes this week`}/></p>
+        <p style={{ fontSize: 12, color: T.ink2, margin: "0 0 18px" }}><Nums text={`${budget.used} of ${budget.of} changes this week`}/></p>
 
         <div role="status" aria-live="polite" style={{ fontSize: 13, color: T.ink2, lineHeight: 1.5, marginBottom: 12, minHeight: 0 }}>
           {note && (phase === "ready" || phase === "error" || phase === "face") ? note : phase === "budget" ? <Nums text={phaseText}/> : phaseText}
@@ -2115,7 +2115,7 @@ function YourChanges({ changes, lifts, name, budget, onChange, onFaceId, onChang
   return (
     <div data-section="changes" style={{ marginTop: 24 }}>
       <div style={{ ...kicker, marginBottom: 4 }}>Your changes</div>
-      <div style={{ fontSize: 12, color: T.ink3, marginBottom: 8 }}>
+      <div style={{ fontSize: 12, color: T.ink2, marginBottom: 8 }}>
         <Nums text={`${budget.used} of ${budget.of} changes this week`}/>
         {budget.used >= budget.of && budget.freeAt ? <> · <Nums text={`more from ${msDayLabel(budget.freeAt)}`}/></> : null}
       </div>
@@ -2126,7 +2126,7 @@ function YourChanges({ changes, lifts, name, budget, onChange, onFaceId, onChang
         return (
           <div key={s.id} data-set={s.id} style={{ borderTop: `1px solid ${T.ruleFaint}`, padding: "10px 0" }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
-              <div style={{ flex: 1, fontSize: 13, color: T.ink3 }}>{s.at ? <Nums text={`Sent ${msDayMonth(s.at)}`}/> : "Sent"}</div>
+              <div style={{ flex: 1, fontSize: 13, color: T.ink2 }}>{s.at ? <Nums text={`Sent ${msDayMonth(s.at)}`}/> : "Sent"}</div>
               {all && (
                 <button type="button" onClick={() => withdraw(s.id, open.some((c) => c.status === "in_force"))} aria-disabled={!!busy} className="forge-press forge-tint" style={BTN.small}>Withdraw all</button>
               )}
@@ -2224,7 +2224,7 @@ function SessionsYouRan({ ran, name, budget, todayIso, unsent = null, onChange, 
   return (
     <div data-section="coach" style={{ marginTop: 24 }}>
       <div style={{ ...kicker, marginBottom: 4 }}>Sessions you ran</div>
-      <div data-session-budget="" style={{ fontSize: 12, color: T.ink3, marginBottom: 8 }}>
+      <div data-session-budget="" style={{ fontSize: 12, color: T.ink2, marginBottom: 8 }}>
         <Nums text={`${used} of ${of} this week`}/>
         {full && budget?.freeAt ? <> · <Nums text={`more from ${msDayLabel(budget.freeAt)}`}/></> : null}
       </div>

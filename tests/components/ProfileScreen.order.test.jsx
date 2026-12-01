@@ -267,11 +267,11 @@ describe("Profile: the Trainer section says what's new for a week", () => {
     expect(screen.getByRole("group", { name: "Trainer" }).contains(row())).toBe(true);
   });
 
-  it("the tag is quiet: tertiary ink, 11px, plain text", async () => {
+  it("the tag is quiet: secondary ink, 11px, plain text", async () => {
     at("2026-10-09");
     render(<ProfileScreen {...base} trainerShare={trainer} />);
     await screen.findByText("Passkey enabled");
-    expect(tag().getAttribute("style")).toBe("font-size: 11px; color: var(--ink-3);");
+    expect(tag().getAttribute("style")).toBe("font-size: 11px; color: var(--ink-2);");
   });
 
   it("a waiting signal from clients takes the row: no New, the signal as the subline", async () => {

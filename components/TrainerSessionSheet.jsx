@@ -230,7 +230,7 @@ export default function TrainerSessionSheet({ card, todayIso, felt = {}, onFelt,
         <h2 id={titleId} style={{ ...DISPLAY, fontSize: 28, lineHeight: 1.08, color: T.ink, margin: 0 }}>
           {sessionTitle(card, todayIso)}
         </h2>
-        <div style={{ fontSize: 13, color: T.ink3, marginTop: 8, lineHeight: 1.5 }}>
+        <div style={{ fontSize: 13, color: T.ink2, marginTop: 8, lineHeight: 1.5 }}>
           <MonoNums>{[absolute, `${sets} ${sets === 1 ? "set" : "sets"}`, minutes ? `${minutes} min` : null].filter(Boolean).join(" · ")}</MonoNums>
         </div>
         <div style={{ fontSize: 13, color: T.ink2, marginTop: 4, lineHeight: 1.5 }}>

@@ -27,7 +27,7 @@ const mark = (kind, after, by = "Sam") => ({ [kind]: { id: `hws_${kind}.0`, afte
 const squatRecord = (id) => ({ id, date: id.slice(0, 10), blocks: [{ id: "a1", exercises: [{ name: SQUAT, prescribed: { weight: 105 } }] }] });
 
 describe("Set by {name} on the session card", () => {
-  it("renders the line in ink3 when the trainer's weight and reps stand, and writes nothing", () => {
+  it("renders the line in ink2 when the trainer's weight and reps stand, and writes nothing", () => {
     P.setActive(WHO);
     P.saveWeights(WHO, { [SQUAT]: 105 });
     P.saveReps(WHO, { [SQUAT]: 6 });
@@ -40,7 +40,7 @@ describe("Set by {name} on the session card", () => {
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(SQUAT);
 
     const line = screen.getByText("Set by Sam");
-    expect(line.style.color).toBe("var(--ink-3)");
+    expect(line.style.color).toBe("var(--ink-2)");
     // Showing it writes nothing: the marks stay byte for byte, W/R as set.
     expect(localStorage.getItem(TL.key(WHO))).toBe(marksBefore);
     expect(P.getWeights(WHO)[SQUAT]).toBe(105);
