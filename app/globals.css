@@ -38,6 +38,9 @@ body {
 
   --ground:  light-dark(#DED5C5, #1A1512);
   --surface: light-dark(#F5EFE4, #241D19);
+  /* Home's one card: a highlight, not a sheet. Light sits a third of the way
+     from ground to surface so it lifts as gently as dark's surface does. */
+  --surface-hi: light-dark(color-mix(in oklab, #F5EFE4 35%, #DED5C5), #241D19);
   --ink:     light-dark(#1F1915, #F2E9E3);
   --ink-2:   light-dark(#4F453D, #B5A79E);
   /* Non-text in BOTH modes (§13): glyphs, hairlines, scale numerals,

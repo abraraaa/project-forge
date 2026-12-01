@@ -27,7 +27,7 @@ describe("Home's main-lift card, optional load", () => {
     render(<HomeScreen rhythm={{ completed: 0, expected: 0, ratio: 0 }} profileName="t"
       userWeek={week.map((d) => d.shown)} strengthDaySessions={sessionsFrom(week)}
       dayStates={week.map((d) => ({ status: d.status, coveredBy: d.coveredBy }))} />);
-    const card = screen.getByText("Main lift").parentElement.textContent.replace(/\s+/g, " ");
+    const card = screen.getByText(/^Main lifts?$/).parentElement.textContent.replace(/\s+/g, " ");
     expect(card).toContain("from bodyweight +");
     expect(card).not.toContain("+ from");
   });

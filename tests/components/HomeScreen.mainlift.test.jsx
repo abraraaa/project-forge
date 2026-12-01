@@ -21,7 +21,7 @@ function setup(history) {
     userWeek={week.map((d) => d.shown)} strengthDaySessions={strengthDaySessions}
     dayStates={week.map((d) => ({ status: d.status, coveredBy: d.coveredBy }))}
     workingWeights={{ [main]: 100 }} history={history(main)} />);
-  return screen.getByText("Main lift").parentElement.textContent.replace(/\s+/g, " ");
+  return screen.getByText(/^Main lifts?$/).parentElement.textContent.replace(/\s+/g, " ");
 }
 
 const rec = (date, name, set, extra = {}) => ({
@@ -34,7 +34,7 @@ describe("Home's main-lift card", () => {
 
   it("reads an older effort label instead of crashing", () => {
     const card = setup((main) => [rec("2026-09-21", main, { weight: 95, reps: 5, rpe: "Hard" })]);
-    expect(card).toMatch(/Last time 95 kg × 5 @ \d/);
+    expect(card).toMatch(/Last (time )?95 kg × 5 @ \d/);
   });
 
   it("skips a travel session for last time", () => {
@@ -42,6 +42,6 @@ describe("Home's main-lift card", () => {
       rec("2026-09-18", main, { weight: 92.5, reps: 5, rpe: 8 }),
       rec("2026-09-23", main, { weight: 0, reps: 12, rpe: 7, loadType: "bodyweight" }, { travel: true }),
     ]);
-    expect(card).toContain("Last time 92.5 kg × 5 @ 8");
+    expect(card).toMatch(/Last (time )?92\.5 kg × 5 @ 8/);
   });
 });

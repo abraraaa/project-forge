@@ -259,8 +259,8 @@ function HomeScreen({rhythm,profileName,userWeek,strengthDaySessions,onEditWeek,
   const plan = { reps: due.reps, weights: due.weights, bodyweight, anchors: muscleAnchors };
   // The set counts the session will open with (deloadSessionSets).
   const shownSession = deloadSessionSets(viewSession, due.sets);
-  // The headline lift gets the card; the rest of the session lists under Begin.
-  const mainBlock = shownSession?.blocks.find(b => b.type === "main" && b.ex) || null;
+  // The main lifts share the card; the rest of the session lists under Begin.
+  const mainBlocks = shownSession?.blocks.filter(b => b.type === "main" && b.ex) ?? [];
   // The session view's own tag, for the day in view; null outside a deload.
   const deloadNow = liveDeload(activeDeload, history);
   // Windowed on the day in view, as liveDeload reads that day.
@@ -494,40 +494,65 @@ function HomeScreen({rhythm,profileName,userWeek,strengthDaySessions,onEditWeek,
       {cfg.canBegin && viewSession && (
         <>
           <Fade d={160}>
-            {mainBlock && (()=>{
-              const ex = mainBlock.ex;
-              const p = rowPlan(ex, plan);
-              const rpe = plannedRpe("main", ex.name);
-              // A travel session is body-loaded, so it is never this lift's
-              // last time (as the session's own last-time cell reads it).
-              const mainRecent = recentForExercise(history, ex.name, 3, { travel: false });
-              const efforts = mainRecent
-                .map(r => ({ date: r.date, rpe: rpeValue(r.topSet?.rpe) ?? rpeValue(r.effort) }))
-                .filter(r => r.rpe != null);
-              const last = mainRecent[0];
-              const lastW = loggedKgFor(last?.topSet ?? null, acceptsOptionalWeight(getLoadType(ex)));
-              const lastRpe = last ? (rpeValue(last.topSet?.rpe) ?? rpeValue(last.effort)) : null;
-              return (
-                <Card style={{margin:"22px 24px 0",padding:"16px 18px 14px"}}>
-                  <div style={{fontSize:13,color:T.ink2,marginBottom:4}}>Main lift</div>
-                  <div style={{fontSize:19,fontWeight:500,color:T.ink,lineHeight:1.25}}>{ex.name}</div>
-                  <div style={{display:"flex",alignItems:"baseline",justifyContent:"space-between",gap:12,marginTop:8}}>
-                    <div style={{display:"flex",alignItems:"baseline",gap:5}}>
-                      {p.kg != null
-                        ? <>{(!p.working || p.prefix) && <span style={{fontSize:14,color:T.ink2,marginRight:2}}>{[!p.working && "from", p.prefix.trimEnd()].filter(Boolean).join(" ")}</span>}<span style={{fontFamily:T.measured,fontSize:40,letterSpacing:"-0.04em",color:T.ink,lineHeight:1}}>{p.kg}</span><span style={{fontSize:14,color:T.ink2}}>{p.unit}</span></>
-                        : <span style={{fontSize:17,color:T.ink}}>Bodyweight</span>}
+            {mainBlocks.length > 0 && (
+              <Card style={{margin:"22px 24px 0",padding:"16px 18px 14px",background:T.surfaceHi,boxShadow:"none"}}>
+                <div style={{fontSize:13,color:T.ink2,marginBottom:4}}>{mainBlocks.length > 1 ? "Main lifts" : "Main lift"}</div>
+                <div style={mainBlocks.length > 1 ? {display:"grid",gridTemplateColumns:"1fr 1fr",columnGap:16} : undefined}>
+                {mainBlocks.map((mb, i) => {
+                  const ex = mb.ex;
+                  const p = rowPlan(ex, plan);
+                  const rpe = plannedRpe("main", ex.name);
+                  // A travel session is body-loaded, so it is never this lift's
+                  // last time (as the session's own last-time cell reads it).
+                  const mainRecent = recentForExercise(history, ex.name, 3, { travel: false });
+                  const efforts = mainRecent
+                    .map(r => ({ date: r.date, rpe: rpeValue(r.topSet?.rpe) ?? rpeValue(r.effort) }))
+                    .filter(r => r.rpe != null);
+                  const last = mainRecent[0];
+                  const lastW = loggedKgFor(last?.topSet ?? null, acceptsOptionalWeight(getLoadType(ex)));
+                  const lastRpe = last ? (rpeValue(last.topSet?.rpe) ?? rpeValue(last.effort)) : null;
+                  const lastLine = last?.topSet
+                    ? `${lastW != null ? `${lastW} kg` : "—"} × ${last.topSet.reps ?? "—"}${lastRpe != null ? ` @ ${lastRpe%1===0?lastRpe:lastRpe.toFixed(1)}` : ""}`
+                    : null;
+                  const pair = mainBlocks.length > 1;
+                  const load = p.kg != null
+                    ? <>{(!p.working || p.prefix) && <span style={{fontSize:14,color:T.ink2,marginRight:2}}>{[!p.working && "from", p.prefix.trimEnd()].filter(Boolean).join(" ")}</span>}<span style={{fontFamily:T.measured,fontSize:pair ? 32 : 40,letterSpacing:"-0.04em",color:T.ink,lineHeight:1}}>{p.kg}</span><span style={{fontSize:14,color:T.ink2}}>{p.unit}</span></>
+                    : <span style={{fontSize:17,color:T.ink}}>Bodyweight</span>;
+                  const prescription = <span style={{fontSize:pair ? 13 : 15,color:T.ink2}}><MonoNums>{`${mb.sets} × ${p.reps}`}</MonoNums> · rpe <span style={{fontFamily:T.measured}}>{rpe}</span></span>;
+                  // Two mains sit side by side as equals, one column each,
+                  // so the card keeps its height and Begin stays in view.
+                  if (pair) return (
+                    <div key={mb.id} style={{display:"flex",flexDirection:"column",minWidth:0,...(i > 0 ? {borderLeft:`1px solid ${T.rule}`,paddingLeft:16} : null)}}>
+                      <div style={{fontSize:16,fontWeight:500,color:T.ink,lineHeight:1.25,minHeight:40}}>{ex.name}</div>
+                      <div style={{display:"flex",alignItems:"baseline",gap:4,marginTop:6}}>{load}</div>
+                      <div style={{marginTop:6}}>{prescription}</div>
+                      <div style={{marginTop:"auto",paddingTop:10,fontSize:12,color:T.ink2,display:"flex",flexDirection:"column",alignItems:"flex-start",gap:6}}>
+                        {lastLine
+                          ? <span style={{color:T.ink,whiteSpace:"nowrap"}}>Last <MonoNums>{lastLine}</MonoNums></span>
+                          : <span>First time</span>}
+                        {efforts.length > 0 && <EffortMarks recent={efforts}/>}
+                      </div>
                     </div>
-                    <span style={{fontSize:15,color:T.ink2}}><MonoNums>{`${mainBlock.sets} × ${p.reps}`}</MonoNums> · rpe <span style={{fontFamily:T.measured}}>{rpe}</span></span>
-                  </div>
-                  <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,marginTop:12,paddingTop:10,borderTop:`1px solid ${T.ruleFaint}`,fontSize:13,color:T.ink2}}>
-                    {last?.topSet
-                      ? <span>Last time <span style={{color:T.ink}}><MonoNums>{`${lastW != null ? `${lastW} kg` : "—"} × ${last.topSet.reps ?? "—"}${lastRpe != null ? ` @ ${lastRpe%1===0?lastRpe:lastRpe.toFixed(1)}` : ""}`}</MonoNums></span></span>
-                      : <span>First time on this lift</span>}
-                    {efforts.length > 0 && <EffortMarks recent={efforts}/>}
-                  </div>
-                </Card>
-              );
-            })()}
+                  );
+                  return (
+                    <div key={mb.id}>
+                      <div style={{fontSize:19,fontWeight:500,color:T.ink,lineHeight:1.25}}>{ex.name}</div>
+                      <div style={{display:"flex",alignItems:"baseline",justifyContent:"space-between",gap:12,marginTop:8}}>
+                        <div style={{display:"flex",alignItems:"baseline",gap:5}}>{load}</div>
+                        {prescription}
+                      </div>
+                      <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,marginTop:12,paddingTop:10,borderTop:`1px solid ${T.ruleFaint}`,fontSize:13,color:T.ink2}}>
+                        {lastLine
+                          ? <span>Last time <span style={{color:T.ink}}><MonoNums>{lastLine}</MonoNums></span></span>
+                          : <span>First time on this lift</span>}
+                        {efforts.length > 0 && <EffortMarks recent={efforts}/>}
+                      </div>
+                    </div>
+                  );
+                })}
+                </div>
+              </Card>
+            )}
             {isViewingToday && weekDone[todayIdx] ? (
               <div style={{margin:"14px 24px 0",padding:"14px 0",borderTop:`1px solid ${T.rule}`,borderBottom:`1px solid ${T.rule}`,display:"flex",alignItems:"center",gap:12}}>
                 <span aria-hidden="true" style={{width:24,height:heatMarkHeight(8),background:heatForRpe(8),borderRadius:T.rMark,flexShrink:0}}/>
@@ -583,7 +608,7 @@ function HomeScreen({rhythm,profileName,userWeek,strengthDaySessions,onEditWeek,
                 planned proximity to failure in colour AND height, and the
                 number is always printed. */}
             <div style={{padding:"2px 24px 0"}}>
-              {shownSession.blocks.filter(b => b !== mainBlock).map((b)=>{
+              {shownSession.blocks.filter(b => !mainBlocks.includes(b)).map((b)=>{
                 const rpe   = plannedRpe(b.type, b.type==="main" ? b.ex?.name : (b.exA||b.ex)?.name);
                 const name  = b.type==="main"
                   ? b.ex.name

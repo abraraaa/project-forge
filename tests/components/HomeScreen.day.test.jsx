@@ -121,8 +121,8 @@ describe("home day card — rows read the live prescription", () => {
   beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date(2026, 8, 25, 9, 0)); }); // Fri 25 Sep
 
   const rowFor = (name) => screen.getByText(name).nextSibling.textContent;
-  // The main lift leads Home as its own card: weight, then sets × reps.
-  const mainCard = () => screen.getByText("Main lift").parentElement.textContent.replace(/\s+/g, " ");
+  // The main lifts lead Home in one card: weight, then sets × reps.
+  const mainCard = () => screen.getByText(/^Main lifts?$/).parentElement.textContent.replace(/\s+/g, " ");
 
   // Today's session is A (Back Squat 3 × 5 from 55 kg in the template).
   it("a stored target and working weight print as the session shows them", () => {
@@ -133,7 +133,8 @@ describe("home day card — rows read the live prescription", () => {
 
   it("a lift with no working weight prints from its planned start, not the template", () => {
     render(home({ bodyweight: 80 }));
-    expect(rowFor("Barbell Bench Press")).toBe("3 × 5 from 52.5 kg");
+    // Day A's second main lift shares the card.
+    expect(mainCard()).toContain("Barbell Bench Pressfrom52.5kg3 × 5 · rpe 8");
   });
 
   it("a target the session would repair prints repaired", () => {
