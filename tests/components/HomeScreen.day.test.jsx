@@ -87,19 +87,19 @@ describe("home clock — header and strip roll over together (#55)", () => {
   it("past midnight both stay on Friday until the re-anchor tick, then both move to Saturday", () => {
     vi.setSystemTime(new Date(2026, 8, 25, 23, 59, 30)); // Fri 25 Sep, 30s to midnight
     const { rerender } = render(home());
-    expect(screen.getByText("25 September 2026")).toBeTruthy();
+    expect(screen.getByText((_, el) => el?.tagName === "DIV" && el.textContent === "25 September 2026")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Friday (today)" })).toBeTruthy();
 
     // 00:00:10 — past midnight, before the 60s tick. A re-render must not
     // let the header read the wall clock on its own.
     act(() => { vi.advanceTimersByTime(40_000); });
     rerender(home({ profileName: "u" }));
-    expect(screen.getByText("25 September 2026")).toBeTruthy();
+    expect(screen.getByText((_, el) => el?.tagName === "DIV" && el.textContent === "25 September 2026")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Friday (today)" })).toBeTruthy();
 
     // 00:00:40 — the tick has re-anchored.
     act(() => { vi.advanceTimersByTime(30_000); });
-    expect(screen.getByText("26 September 2026")).toBeTruthy();
+    expect(screen.getByText((_, el) => el?.tagName === "DIV" && el.textContent === "26 September 2026")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Saturday (today)" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Friday (today)" })).toBeNull();
   });

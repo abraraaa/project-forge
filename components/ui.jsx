@@ -67,6 +67,15 @@ export function Fade({ children, d = 0, opaque = false }) {
 // elevation model: no drop shadows, no bevels, no glass.
 export const CARD_SHADOW = "var(--elev)";
 
+// A 44px touch area around a small control without moving the layout: the
+// box grows to 44 and negative margins hand the extra back. `h` and `w` are
+// the control's drawn size.
+export function hitArea(h, w = 44) {
+  const y = Math.min(0, (h - 44) / 2);
+  const x = Math.min(0, (w - 44) / 2);
+  return { minHeight: 44, minWidth: 44, marginTop: y, marginBottom: y, marginLeft: x, marginRight: x };
+}
+
 // Card — a raised (coated) surface. One radius, 12px. Callers may layer
 // their own layout styles; background/elevation belong to the material.
 export function Card({ children, style = {} }) {

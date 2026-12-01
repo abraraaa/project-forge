@@ -19,7 +19,7 @@ import { useState, useEffect, useMemo, useRef } from "react";
 import { T, DISPLAY, heatForRpe, heatMarkHeight, rpeValue } from "@/lib/tokens";
 import { mondayIndex, addDaysIso, daysBetween, todayLocalIso } from "@/lib/dates";
 import { isStrengthRecord } from "@/lib/day-state";
-import { Fade, Card, Tag, MonoNums, DeloadWord } from "@/components/ui";
+import { Fade, Card, Tag, MonoNums, DeloadWord, hitArea } from "@/components/ui";
 import Glyph from "@/components/Glyph";
 import ConsentLine from "@/components/ConsentLine";
 import { TrainerSessionCard } from "@/components/TrainerSessionSheet";
@@ -116,7 +116,7 @@ async function fetchNoticeLit(profile) {
 // Shared quiet text-button style (links, dismissals).
 const linkBtn = {
   background: "none", border: "none", padding: 0, cursor: "pointer",
-  fontFamily: T.text, fontSize: 13, color: T.ink3,
+  fontFamily: T.text, fontSize: 13, color: T.ink2,
   display: "inline-flex", alignItems: "center", gap: 5,
 };
 
@@ -319,12 +319,12 @@ function HomeScreen({rhythm,profileName,userWeek,strengthDaySessions,onEditWeek,
       <Fade d={0}>
         <div style={{padding:"52px 24px 0",display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:16}}>
           <div style={{flex:"0 0 auto",maxWidth:"70%"}}>
-            <div style={{fontSize:13,color:T.ink3}}>
-              {new Date(nowMs).toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"})}
+            <div style={{fontSize:13,color:T.ink2}}>
+              <MonoNums>{new Date(nowMs).toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"})}</MonoNums>
             </div>
             <StreakLine rhythm={rhythm} resting={resting}/>
           </div>
-          <button onClick={onProfile} aria-label={`Profile, ${profileName}${noticeLit ? ", something new" : ""}${syncState === "error" ? ", not synced" : ""}`} style={{...linkBtn,display:"flex",flexDirection:"column",alignItems:"flex-start",gap:3,minWidth:0,textAlign:"left"}}>
+          <button onClick={onProfile} aria-label={`Profile, ${profileName}${noticeLit ? ", something new" : ""}${syncState === "error" ? ", not synced" : ""}`} style={{...linkBtn,display:"flex",flexDirection:"column",alignItems:"flex-start",justifyContent:"center",gap:3,textAlign:"left",...hitArea(34, 57),minWidth:0,marginLeft:0,marginRight:0}}>
             {/* The notice dot rides the kicker, never the name line: solid
                 ink, still, so it can't be read as sync (name line) or heat.
                 Out of flow, 5px after the word, so lighting it moves nothing. */}
@@ -371,7 +371,7 @@ function HomeScreen({rhythm,profileName,userWeek,strengthDaySessions,onEditWeek,
                     carries the type — no room for two words per cell. */}
                 <span style={{
                   fontSize:12,fontWeight:isToday||isView?600:400,
-                  color:isToday?T.ink:isView?T.ink2:T.ink3,
+                  color:isToday?T.ink:T.ink2,
                   transition:`color 200ms ${T.ease}`,lineHeight:1,
                 }}>{DAY_NAMES[i].slice(0,3).toLowerCase()}</span>
                 <span style={{position:"relative",width:18,height:9,display:"flex",alignItems:"flex-end",justifyContent:"center"}}>
@@ -392,7 +392,8 @@ function HomeScreen({rhythm,profileName,userWeek,strengthDaySessions,onEditWeek,
         </div>
         {onEditWeek && (
           <div style={{display:"flex",justifyContent:"center",marginTop:6}}>
-            <button onClick={onEditWeek} style={{...linkBtn,fontSize:12,padding:"4px 8px"}}>
+            {/* 44px tall, grown downward only so it never covers the day buttons. */}
+            <button onClick={onEditWeek} style={{...linkBtn,fontSize:12,padding:"4px 8px 25px",marginBottom:-21}}>
               Edit week <Glyph name="arrowRight" size={11}/>
             </button>
           </div>
@@ -413,8 +414,8 @@ function HomeScreen({rhythm,profileName,userWeek,strengthDaySessions,onEditWeek,
               {deloadDay && <> · <DeloadWord keyColour={dayKey}/>, day <span style={{fontFamily:T.measured}}>{deloadDay.day}</span> of <span style={{fontFamily:T.measured}}>{deloadDay.of}</span></>}
             </span>
             {!isViewingToday && (
-              <span style={{fontSize:12,color:T.ink3}}>
-                {viewDate.toLocaleDateString("en-GB",{day:"numeric",month:"short"})}
+              <span style={{fontSize:12,color:T.ink2}}>
+                <MonoNums>{viewDate.toLocaleDateString("en-GB",{day:"numeric",month:"short"})}</MonoNums>
               </span>
             )}
           </div>
@@ -440,7 +441,7 @@ function HomeScreen({rhythm,profileName,userWeek,strengthDaySessions,onEditWeek,
             <div style={{fontSize:17,fontWeight:500,color:T.ink,lineHeight:1.3}}>
               Pick up where you left off.
             </div>
-            <div style={{fontSize:13,color:T.ink3,marginTop:6,lineHeight:1.5}}>
+            <div style={{fontSize:13,color:T.ink2,marginTop:6,lineHeight:1.5}}>
               <span style={{fontFamily:T.measured}}>{pendingDraft.setCount}</span> {pendingDraft.setCount === 1 ? "set" : "sets"} logged · {formatAgo(pendingDraft.ageMs)}
             </div>
             <div style={{display:"flex",gap:8,marginTop:14}}>
@@ -516,11 +517,11 @@ function HomeScreen({rhythm,profileName,userWeek,strengthDaySessions,onEditWeek,
                         ? <>{(!p.working || p.prefix) && <span style={{fontSize:14,color:T.ink2,marginRight:2}}>{[!p.working && "from", p.prefix.trimEnd()].filter(Boolean).join(" ")}</span>}<span style={{fontFamily:T.measured,fontSize:40,letterSpacing:"-0.04em",color:T.ink,lineHeight:1}}>{p.kg}</span><span style={{fontSize:14,color:T.ink2}}>{p.unit}</span></>
                         : <span style={{fontSize:17,color:T.ink}}>Bodyweight</span>}
                     </div>
-                    <span style={{fontSize:15,color:T.ink2}}><span style={{fontFamily:T.measured}}>{mainBlock.sets} × {p.reps}</span> · rpe <span style={{fontFamily:T.measured}}>{rpe}</span></span>
+                    <span style={{fontSize:15,color:T.ink2}}><MonoNums>{`${mainBlock.sets} × ${p.reps}`}</MonoNums> · rpe <span style={{fontFamily:T.measured}}>{rpe}</span></span>
                   </div>
                   <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,marginTop:12,paddingTop:10,borderTop:`1px solid ${T.ruleFaint}`,fontSize:13,color:T.ink2}}>
                     {last?.topSet
-                      ? <span>Last time <span style={{fontFamily:T.measured,color:T.ink}}>{lastW != null ? `${lastW} kg` : "—"} × {last.topSet.reps ?? "—"}{lastRpe != null ? ` @ ${lastRpe%1===0?lastRpe:lastRpe.toFixed(1)}` : ""}</span></span>
+                      ? <span>Last time <span style={{color:T.ink}}><MonoNums>{`${lastW != null ? `${lastW} kg` : "—"} × ${last.topSet.reps ?? "—"}${lastRpe != null ? ` @ ${lastRpe%1===0?lastRpe:lastRpe.toFixed(1)}` : ""}`}</MonoNums></span></span>
                       : <span>First time on this lift</span>}
                     {efforts.length > 0 && <EffortMarks recent={efforts}/>}
                   </div>
@@ -593,7 +594,7 @@ function HomeScreen({rhythm,profileName,userWeek,strengthDaySessions,onEditWeek,
                     <div style={{flex:1,minWidth:0}}>
                       <div style={{fontSize:16,color:T.ink,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{name}</div>
                       <div style={{fontSize:13,color:T.ink2,marginTop:2}}>
-                        <span style={{fontFamily:T.measured}}>{b.sets} × {p.reps}</span>
+                        <MonoNums>{`${b.sets} × ${p.reps}`}</MonoNums>
                         {p.kg != null && <> {p.working ? "at" : "from"} {p.prefix}<span style={{fontFamily:T.measured}}>{p.kg}</span> {p.unit}</>}
                       </div>
                     </div>
@@ -651,7 +652,7 @@ function HomeScreen({rhythm,profileName,userWeek,strengthDaySessions,onEditWeek,
           <Card style={{margin:"16px 24px 0",padding:"16px 18px 18px"}}>
             <div style={{display:"flex",alignItems:"baseline",justifyContent:"space-between",marginBottom:8}}>
               <div style={{fontSize:13,color:T.ink2}}>Today&rsquo;s bonus, optional</div>
-              <div style={{fontSize:12,color:T.ink3}}>~<span style={{fontFamily:T.measured}}>5</span> min</div>
+              <div style={{fontSize:12,color:T.ink2}}>~<span style={{fontFamily:T.measured}}>5</span> min</div>
             </div>
             <div style={{fontSize:17,fontWeight:500,color:T.ink,lineHeight:1.25,marginBottom:4}}>
               {dayBonus.name}
@@ -661,7 +662,7 @@ function HomeScreen({rhythm,profileName,userWeek,strengthDaySessions,onEditWeek,
             </div>
             {dayBonus.vid && (
               <a href={`https://www.youtube.com/watch?v=${dayBonus.vid}`} target="_blank" rel="noopener noreferrer"
-                style={{display:"inline-flex",alignItems:"center",gap:6,fontSize:13,color:T.ink3,textDecoration:"none",marginBottom:14}}>
+                style={{display:"inline-flex",alignItems:"center",gap:6,fontSize:13,color:T.ink2,textDecoration:"none",marginBottom:14}}>
                 Watch demo <Glyph name="arrowRight" size={11}/>
               </a>
             )}
@@ -722,7 +723,7 @@ function HomeScreen({rhythm,profileName,userWeek,strengthDaySessions,onEditWeek,
                 </div>
               </div>
               <button onClick={(e)=>{e.stopPropagation();onDismissBwCard();}} aria-label="Dismiss"
-                style={{...linkBtn,flexShrink:0,padding:"4px 8px"}}><Glyph name="cross" size={12}/></button>
+                style={{...linkBtn,flexShrink:0,padding:"4px 8px",...hitArea(20, 28)}}><Glyph name="cross" size={12}/></button>
             </div>
           </Card>
         </Fade>
@@ -759,7 +760,7 @@ function HomeScreen({rhythm,profileName,userWeek,strengthDaySessions,onEditWeek,
               Milestone: <span style={{fontFamily:T.measured}}>{formatTonnage(tonnageMilestone)}</span>
             </div>
             <div style={{fontFamily:T.measured,fontWeight:300,fontSize:34,letterSpacing:"-0.04em",color:T.ink,lineHeight:1}}>
-              {formatTonnage(tonnageTotalKg)}<span style={{fontSize:15,color:T.ink3,letterSpacing:0}}> moved</span>
+              {formatTonnage(tonnageTotalKg)}<span style={{fontSize:15,color:T.ink2,letterSpacing:0}}> moved</span>
             </div>
             <div style={{fontSize:13,color:T.ink2,marginTop:9,lineHeight:1.5}}>
               Since you started with Heatwayve. The bar remembers.
@@ -780,7 +781,7 @@ function HomeScreen({rhythm,profileName,userWeek,strengthDaySessions,onEditWeek,
                 </div>
               </div>
               <button onClick={onDismissRecovery} aria-label="Dismiss"
-                style={{...linkBtn,flexShrink:0,padding:"4px 8px"}}><Glyph name="cross" size={12}/></button>
+                style={{...linkBtn,flexShrink:0,padding:"4px 8px",...hitArea(20, 28)}}><Glyph name="cross" size={12}/></button>
             </div>
           </Card>
         </Fade>
@@ -798,7 +799,7 @@ function HomeScreen({rhythm,profileName,userWeek,strengthDaySessions,onEditWeek,
                 </p>
               </div>
               <button onClick={onDismissAbsenceNudge} aria-label="Dismiss"
-                style={{...linkBtn,flexShrink:0,padding:"4px 8px"}}><Glyph name="cross" size={12}/></button>
+                style={{...linkBtn,flexShrink:0,padding:"4px 8px",...hitArea(20, 28)}}><Glyph name="cross" size={12}/></button>
             </div>
             <button className="forge-press" onClick={onOpenBreather}
               style={{marginTop:12,height:42,padding:"0 16px",background:T.ground,border:`1px solid ${T.rule}`,borderRadius:T.r,cursor:"pointer",fontFamily:T.text,fontSize:14,fontWeight:500,color:T.ink}}>
@@ -812,7 +813,7 @@ function HomeScreen({rhythm,profileName,userWeek,strengthDaySessions,onEditWeek,
       {untickedDays.length > 0 && onOpenRetroPicker && (
         <Fade d={190}>
           <div style={{margin:"18px 24px 0",display:"flex",justifyContent:"center"}}>
-            <button onClick={onOpenRetroPicker} style={{...linkBtn,padding:"6px 4px"}}>
+            <button onClick={onOpenRetroPicker} style={{...linkBtn,padding:"6px 4px",...hitArea(28, 121)}}>
               Anything missed? <Glyph name="arrowRight" size={11}/>
             </button>
           </div>
@@ -858,7 +859,7 @@ function HomeScreen({rhythm,profileName,userWeek,strengthDaySessions,onEditWeek,
                   </p>
                 </div>
                 <button onClick={onPnSnooze} aria-label="Dismiss"
-                  style={{...linkBtn,flexShrink:0,padding:"4px 8px"}}><Glyph name="cross" size={12}/></button>
+                  style={{...linkBtn,flexShrink:0,padding:"4px 8px",...hitArea(20, 28)}}><Glyph name="cross" size={12}/></button>
               </div>
               <button onClick={onPnRegister} disabled={pnBusy} aria-describedby="consent-home"
                 style={{width:"100%",height:46,background:T.ground,border:`1px solid ${T.rule}`,borderRadius:T.r,cursor:pnBusy?"default":"pointer",fontFamily:T.text,fontSize:14,fontWeight:500,color:T.ink,display:"flex",alignItems:"center",justifyContent:"center",gap:6,opacity:pnBusy?0.6:1}}>
@@ -948,7 +949,7 @@ function HomeScreen({rhythm,profileName,userWeek,strengthDaySessions,onEditWeek,
         <div style={{margin:"16px 24px 0",textAlign:"center"}}>
           <button
             onClick={handleResetTap}
-            style={{...linkBtn,fontSize:12,padding:"6px 10px",color:resetArmed?T.heat[4]:T.ink3,textDecoration:"underline",textUnderlineOffset:3}}>
+            style={{...linkBtn,fontSize:12,padding:"6px 10px",color:resetArmed?T.heat[4]:T.ink2,textDecoration:"underline",textUnderlineOffset:3}}>
             {resetArmed ? "Tap again to reset accessories to defaults" : "Reset accessories to defaults"}
           </button>
         </div>
