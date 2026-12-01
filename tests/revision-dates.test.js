@@ -47,7 +47,7 @@ describe("without git", () => {
   it("is null when git is missing", () => {
     const run = () => { throw Object.assign(new Error("spawn git ENOENT"), { code: "ENOENT" }); };
     expect(lastCommitDate(["app/page.jsx"], { run })).toBeNull();
-    expect(revisionDates({ run })).toEqual({ landmarks: null, home: null, libraryPages: null });
+    expect(revisionDates({ run })).toEqual({ landmarks: null, home: null, libraryPages: null, overload: null });
   });
 
   it("is null when git prints something unexpected", () => {
@@ -108,6 +108,7 @@ describe.skipIf(!hasGit)("with git", () => {
       landmarks: null,
       home: "2026-03-01",
       libraryPages: "2026-04-05",
+      overload: null,
     });
   });
 });

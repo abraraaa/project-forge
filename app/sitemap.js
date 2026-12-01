@@ -6,7 +6,7 @@
 // under plain node to submit exactly the URLs we publish, and the alias only
 // resolves inside Next's bundler. One list, two consumers, no drift.
 import { LIBRARY, LIBRARY_REVISED, allTrainedMuscles, muscleSlug } from "../lib/library.js";
-import { HOME_UPDATED, LIBRARY_PAGES_REVISED, VOLUME_LANDMARKS_MODIFIED, laterDate } from "../lib/site.js";
+import { HOME_UPDATED, LIBRARY_PAGES_REVISED, OVERLOAD_MODIFIED, VOLUME_LANDMARKS_MODIFIED, laterDate } from "../lib/site.js";
 
 export const BASE = "https://heatwayve.app";
 
@@ -35,6 +35,8 @@ export default function sitemap() {
     // the thing the library pages cite, and the query it answers ("how many
     // sets per week") is asked far more often than any one movement.
     { url: `${BASE}/volume-landmarks`, changeFrequency: "yearly", priority: 0.8, ...lastmod(VOLUME_LANDMARKS_MODIFIED) },
+    // Its companion on effort: how hard each of those sets should be.
+    { url: `${BASE}/progressive-overload`, changeFrequency: "yearly", priority: 0.8, ...lastmod(OVERLOAD_MODIFIED) },
     { url: `${BASE}/privacy`, changeFrequency: "yearly", priority: 0.2 },
     // Per-muscle contribution rankings. Same lastmod as the library: they are
     // generated from the same anatomy data, so they revise together.

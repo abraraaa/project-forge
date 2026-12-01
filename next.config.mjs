@@ -11,6 +11,7 @@ const nextConfig = {
     HEATWAYVE_REVISED_LANDMARKS: REVISED.landmarks ?? "",
     HEATWAYVE_REVISED_HOME: REVISED.home ?? "",
     HEATWAYVE_REVISED_LIBRARY_PAGES: REVISED.libraryPages ?? "",
+    HEATWAYVE_REVISED_OVERLOAD: REVISED.overload ?? "",
   },
   // React Compiler (stable in Next 16, top-level config). Auto-memoises
   // components + hooks at build time — the highest-leverage win for our

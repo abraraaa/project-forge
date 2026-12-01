@@ -2,13 +2,14 @@ import Link from "next/link";
 import { T } from "@/lib/tokens";
 
 // The content pages already close with a 13px ink-2 line and underlined
-// ink links. This is that line, as a footer, with the four public sections.
+// ink links. This is that line, as a footer, with the public sections.
 const LINK = { color: T.ink, textDecoration: "underline", textUnderlineOffset: 3 };
 
 const LINKS = [
   ["/library", "Exercise library"],
   ["/anatomy", "Anatomy"],
   ["/volume-landmarks", "Volume landmarks"],
+  ["/progressive-overload", "Progressive overload"],
   ["/privacy", "Privacy"],
 ];
 
