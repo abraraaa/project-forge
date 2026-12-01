@@ -10,6 +10,7 @@
 
 import { LIBRARY, exerciseDescription, allTrainedMuscles, contributorsFor, muscleSlug } from "@/lib/library";
 import { DESCRIPTION, volumeTableMarkdown } from "@/lib/site";
+import { COMPARISONS } from "@/lib/compare";
 
 export const dynamic = "force-static";
 
@@ -40,6 +41,10 @@ export function GET() {
     "- [Progressive overload vs training to failure](https://heatwayve.app/progressive-overload):",
     "  why sets stopped one to three reps short of failure grow as well as sets taken to",
     "  failure, when a set to failure is worth it, and how Heatwayve progresses from logged effort.",
+    "",
+    "## Compared with other apps",
+    "",
+    ...COMPARISONS.map((c) => `- [${c.socialTitle}](https://heatwayve.app/compare/${c.slug}): ${c.description}`),
     "",
     "## Anatomy — what trains each muscle",
     "",

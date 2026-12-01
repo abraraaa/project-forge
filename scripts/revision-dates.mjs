@@ -29,9 +29,15 @@ export const REVISION_SOURCES = {
   // Library and anatomy page copy. The catalogue data has its own date,
   // LIBRARY_REVISED in lib/library.js.
   libraryPages: ["app/library", "app/anatomy", "components/ContentFooter.jsx"],
-  // The progressive overload page and its words.
-  overload: ["app/progressive-overload", "lib/overload-copy.js"],
+  // The progressive overload page, its words, and the landmark numbers and
+  // source notes it reads.
+  overload: ["app/progressive-overload", "lib/overload-copy.js", "lib/volume-targets.js", "lib/volume-audit.js"],
 };
+
+// Each /compare/<slug> page: its own words, plus the layout they share.
+export const COMPARE_SLUGS = ["rp-hypertrophy", "hevy", "strong"];
+/** @param {string} slug */
+export const compareSources = (slug) => [`lib/compare/${slug}.js`, "app/compare", "lib/compare/index.js"];
 
 /** Runs git in `cwd`; throws when git is missing or exits non-zero. */
 function defaultRun(args, cwd) {
@@ -74,7 +80,7 @@ export function lastCommitDate(paths, { cwd = process.cwd(), run = defaultRun } 
 /**
  * Every page's revision date.
  * @param {{ cwd?: string, run?: (args: string[], cwd: string) => string }} [opts]
- * @returns {{ landmarks: string | null, home: string | null, libraryPages: string | null, overload: string | null }}
+ * @returns {{ landmarks: string | null, home: string | null, libraryPages: string | null, overload: string | null, compare: Record<string, string | null> }}
  */
 export function revisionDates(opts) {
   return {
@@ -82,5 +88,6 @@ export function revisionDates(opts) {
     home: lastCommitDate(REVISION_SOURCES.home, opts),
     libraryPages: lastCommitDate(REVISION_SOURCES.libraryPages, opts),
     overload: lastCommitDate(REVISION_SOURCES.overload, opts),
+    compare: Object.fromEntries(COMPARE_SLUGS.map((slug) => [slug, lastCommitDate(compareSources(slug), opts)])),
   };
 }
