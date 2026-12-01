@@ -87,6 +87,15 @@ describe("claims match the engine and the evidence", () => {
     expect(allText()).toMatch(/After a session that went to failure, the weight holds/);
   });
 
+  it("a clear miss lowers the load; only a grind or failure holds", () => {
+    const faq = OVERLOAD_FAQS.find((f) => f.q === "What is progressive overload, in practice?").a;
+    expect(faq).not.toMatch(/or you failed, you hold/);
+    expect(faq).toMatch(/If you clearly missed repetitions, the load comes down a little\./);
+    const engine = readFileSync(join(__dirname, "..", "lib/progression.js"), "utf8");
+    expect(engine).toMatch(/MISSED_MODERATE"\) \{\s*return \{ decision: "DROP_5"/);
+    expect(engine).toMatch(/MISSED_HEAVY"\) \{\s*return \{ decision: "DROP_10"/);
+  });
+
   it("weekly sets are the growth dose; nothing says split beats stacked", () => {
     expect(allText()).not.toMatch(/not the same twelve|better split than stacked|at least two sessions/);
     expect(OVERLOAD_SOURCES.map((s) => s.cite)).toContain(VOLUME_SOURCES.acsm2026.cite);
