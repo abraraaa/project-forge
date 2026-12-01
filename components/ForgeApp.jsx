@@ -1658,7 +1658,7 @@ function RotationPreviewSheet({ preview, onConfirm, onReroll, onCancel }) {
         <div style={{flex:1,overflowY:"auto",marginBottom:18,marginRight:-8,paddingRight:8}}>
           {changes.map((c, i) => (
             <div key={c.slot} style={{padding:"12px 0",borderBottom:i<count-1?`1px solid ${T.ruleFaint}`:"none"}}>
-              <div style={{fontSize:12,color:T.ink3,marginBottom:4}}>{c.slot}</div>
+              <div style={{fontSize:12,color:T.ink2,marginBottom:4}}>{c.slot}</div>
               <div style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap"}}>
                 <span style={{fontSize:14,color:T.ink3,textDecoration:"line-through",textDecorationColor:T.ink3}}>{c.from}</span>
                 <Glyph name="arrowRight" size={12} color={T.ink2}/>
@@ -1754,7 +1754,7 @@ export function RotationSummaryModal({summary,onContinue}){
           )}
           {summary.changes.map((c,i)=>(
             <div key={i} style={{padding:"12px 0",borderBottom:i<count-1?`1px solid ${T.ruleFaint}`:"none"}}>
-              <div style={{fontSize:12,color:T.ink3,marginBottom:4}}>{c.slot}</div>
+              <div style={{fontSize:12,color:T.ink2,marginBottom:4}}>{c.slot}</div>
               <div style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap"}}>
                 <span style={{fontSize:14,color:T.ink3,textDecoration:"line-through",textDecorationColor:T.ink3}}>{c.from}</span>
                 <Glyph name="arrowRight" size={12} color={T.ink2}/>
@@ -1862,7 +1862,7 @@ export function RetroPickerSheet({untickedDays=[], pendingDraft, onPick, onTickD
                   <span style={{fontSize:15,fontWeight:500,color:T.ink,lineHeight:1.2}}>
                     {row.dateLabel}
                   </span>
-                  <span style={{fontSize:12,color:T.ink3}}>
+                  <span style={{fontSize:12,color:T.ink2}}>
                     {row.sessionName}
                   </span>
                 </span>
@@ -2002,7 +2002,7 @@ export function RetrospectiveSessionSheet({date, bodyweight, workingWeights, mus
             style={{background:"none",border:"none",padding:"4px 0",cursor:"pointer",fontSize:13,color:T.ink2,fontFamily:T.text,flexShrink:0,display:"inline-flex",alignItems:"center",gap:5}}><Glyph name="arrowLeft" size={12} color={T.ink3}/> Cancel</button>
           <div style={{textAlign:"right",flex:1}}>
             <div style={{fontSize:16,fontWeight:500,lineHeight:1.25,color:T.ink}}>
-              {meta.sessionName} <span style={{color:T.ink3,fontWeight:400}}>· {meta.dateLabel}</span>
+              {meta.sessionName} <span style={{color:T.ink2,fontWeight:400}}>· {meta.dateLabel}</span>
             </div>
             <div style={{fontSize:12,color:T.ink2,marginTop:3}}>
               Logging from memory
@@ -2083,7 +2083,7 @@ export function RetrospectiveSessionSheet({date, bodyweight, workingWeights, mus
                           </button>
                         );
                       })}
-                      <span style={{fontSize:12,color:T.ink3,marginLeft:6,minWidth:32}}>
+                      <span style={{fontSize:12,color:T.ink2,marginLeft:6,minWidth:32}}>
                         {showWeight ? weightUnit : "reps"}
                       </span>
                     </div>

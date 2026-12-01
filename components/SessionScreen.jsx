@@ -18,7 +18,7 @@
 
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { T, DISPLAY, heatForRpe, onHeatForRpe, heatMarkHeight, rpeValue } from "@/lib/tokens";
-import { Fade, MonoNums, DeloadWord } from "@/components/ui";
+import { Fade, MonoNums, DeloadWord, hitArea } from "@/components/ui";
 import Glyph from "@/components/Glyph";
 import { useModalA11y, haptic } from "@/lib/a11y";
 import { pressLiftHandlers } from "@/lib/press-lift";
@@ -49,7 +49,7 @@ function rirText(rpe) {
 
 const linkBtn = {
   background: "none", border: "none", padding: 0, cursor: "pointer",
-  fontFamily: T.text, fontSize: 13, color: T.ink3,
+  fontFamily: T.text, fontSize: 13, color: T.ink2,
   display: "inline-flex", alignItems: "center", gap: 5,
 };
 
@@ -237,11 +237,11 @@ export function SessionOverviewSheet({ session, currentBlockIdx, draftLog, onJum
                     <span aria-hidden="true" style={{width:16,height:4,background:s.mark,display:"inline-block"}}/>
                     <span style={{fontSize:12,fontWeight:500,color:T.ink2}}>{s.label}</span>
                   </span>
-                  <span style={{fontSize:12,color:T.ink3}}>
+                  <span style={{fontSize:12,color:T.ink2}}>
                     <span style={{fontFamily:T.measured}}>{pairs}/{total}</span> {b.type === "superset" || b.type === "finisher" ? "rounds" : "sets"}
                   </span>
                 </div>
-                <div style={{fontSize:12,color:T.ink3,marginBottom:2}}>
+                <div style={{fontSize:12,color:T.ink2,marginBottom:2}}>
                   {b.label}
                 </div>
                 <div style={{fontSize:15,fontWeight:500,color:T.ink,lineHeight:1.3}}>
@@ -309,7 +309,7 @@ function RecentHistorySheet({ exerciseName, recent, optionalWeight, onCancel }) 
               <div key={r.date + "_" + i}
                 style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"12px 0",borderBottom:i<recent.length-1?`1px solid ${T.ruleFaint}`:"none"}}>
                 <div style={{display:"flex",flexDirection:"column",gap:3}}>
-                  <span style={{fontSize:12,color:T.ink3}}>{fmt(r.date)}</span>
+                  <span style={{fontSize:12,color:T.ink2}}>{fmt(r.date)}</span>
                   <span style={{fontFamily:T.measured,fontSize:15,color:T.ink}}>{summary}</span>
                 </div>
                 {r.effort != null && rpe != null && (
@@ -354,7 +354,7 @@ export function ReadinessScreen({readiness,setReadiness,reason,setReason,onStart
     <div style={{maxWidth:430,margin:"0 auto",padding:"52px 24px 48px"}}>
       <Fade d={0}>
         {onHome && (
-          <button onClick={onHome} style={{...linkBtn,fontSize:13,color:T.ink2,marginBottom:22,display:"inline-flex",alignItems:"center",gap:6}}>
+          <button onClick={onHome} style={{...linkBtn,fontSize:13,color:T.ink2,display:"inline-flex",alignItems:"center",gap:6,...hitArea(16, 51),marginLeft:0,marginRight:0,marginBottom:22-14}}>
             <Glyph name="arrowLeft" size={12} color={T.ink3}/> Home
           </button>
         )}
@@ -407,7 +407,7 @@ export function ReadinessScreen({readiness,setReadiness,reason,setReason,onStart
           <div style={{marginTop:26}}>
             <div style={{fontSize:13,color:T.ink2,marginBottom:10,display:"flex",alignItems:"baseline",justifyContent:"space-between"}}>
               <span>What&rsquo;s going on?</span>
-              <span style={{fontSize:12,color:T.ink3}}>optional</span>
+              <span style={{fontSize:12,color:T.ink2}}>optional</span>
             </div>
             <div style={{display:"flex",flexWrap:"wrap",gap:8}}>
               {reasons.map(r => {
@@ -534,7 +534,7 @@ function RoundRecap({ round, of, label, sides, onEdit }) {
               padding:"14px 0",background:"none",border:"none",borderBottom:`1px solid ${T.rule}`,
               cursor:"pointer",textAlign:"left",fontFamily:T.text}}>
             <span style={{display:"flex",alignItems:"baseline",gap:10,minWidth:0}}>
-              <span style={{fontSize:12,color:T.ink3,flexShrink:0}}>{s.side}</span>
+              <span style={{fontSize:12,color:T.ink2,flexShrink:0}}>{s.side}</span>
               <span style={{fontSize:17,fontWeight:500,color:T.ink,lineHeight:1.25}}>{s.name}</span>
             </span>
             <span style={{fontSize:15,color:T.ink,flexShrink:0}}><MonoNums>{s.figures}</MonoNums></span>
@@ -574,8 +574,8 @@ export function SessionScreen({session,block,blockIdx,totalBlocks,setNum,phase,i
   const focusLogRef=useRef(false);
   const logBtnRef=(el)=>{ if(el&&focusLogRef.current){ focusLogRef.current=false; el.focus(); } };
   // Display face fence: never below 28px. Long names wrap rather than
-  // shrinking under the fence.
-  const nameFz   =Math.min(42,Math.max(28,340/(activeEx?.name?.length||10)));
+  // shrinking under the fence. Capped at 32 so the working number leads.
+  const nameFz   =Math.min(32,Math.max(28,340/(activeEx?.name?.length||10)));
   const typeLabel={main:"Main lift",superset:"Superset",finisher:"Finisher"}[block.type];
   const currentW =getW(activeEx);
   const [historyOpen,setHistoryOpen]=useState(false);
@@ -708,13 +708,13 @@ export function SessionScreen({session,block,blockIdx,totalBlocks,setNum,phase,i
               {resolveVid(activeEx?.name, activeEx?.vid) && (
                 <span style={{fontSize:13,color:T.ink2,fontWeight:500,display:"inline-flex",alignItems:"center",gap:5}}>Watch demo <Glyph name="arrowRight" size={11}/></span>
               )}
-              <span style={{fontSize:13,color:T.ink3}}>{activeEx?.muscle}</span>
+              <span style={{fontSize:13,color:T.ink2}}>{activeEx?.muscle}</span>
               {tempoEntry?.tempo && (
                 <button
                   onClick={(e)=>{e.stopPropagation();setTempoOpen(o=>!o);}}
                   aria-expanded={tempoOpen}
                   aria-label={`Tempo ${tempoEntry.tempo} — tap to ${tempoOpen?"hide":"explain"}`}
-                  style={{...linkBtn,fontFamily:T.measured,fontSize:12,color:tempoOpen?T.ink:T.ink3,transition:`color 180ms ${T.ease}`}}
+                  style={{...linkBtn,fontFamily:T.measured,fontSize:12,color:tempoOpen?T.ink:T.ink2,transition:`color 180ms ${T.ease}`,...hitArea(15, 50)}}
                 >
                   {tempoEntry.tempo}
                 </button>
@@ -726,7 +726,7 @@ export function SessionScreen({session,block,blockIdx,totalBlocks,setNum,phase,i
             style={{marginTop:4,flexShrink:0,background:T.surface,border:"none",boxShadow:T.elev,borderRadius:T.r,padding:"9px 12px",cursor:"pointer",display:"flex",flexDirection:"column",alignItems:"center",gap:3,fontFamily:T.text}}
           >
             <Glyph name="swap" size={16} color={T.ink}/>
-            <span style={{fontSize:11,fontWeight:500,color:T.ink3}}>Swap</span>
+            <span style={{fontSize:11,fontWeight:500,color:T.ink2}}>Swap</span>
           </button>
         </div>
         {loadTypeSubtitle && (
@@ -769,7 +769,7 @@ export function SessionScreen({session,block,blockIdx,totalBlocks,setNum,phase,i
               <div style={{display:"flex",alignItems:"baseline",gap:8,cursor:"pointer",userSelect:"none"}}
                 onClick={()=>{ if(activeEx?.name) setEditTarget({exName:activeEx.name,currentKg:currentW,currentReps:getR(activeEx),loadType}); }}>
                 <span style={{fontFamily:T.measured,fontWeight:300,fontSize:72,lineHeight:0.82,letterSpacing:"-0.055em",color:T.ink}}>{currentW}</span>
-                <span style={{fontSize:15,color:T.ink3}}>{weightLabel}</span>
+                <span style={{fontSize:15,color:T.ink2}}>{weightLabel}</span>
               </div>
               {weightCaption && (
                 <div style={{fontSize:12,color:T.ink2,marginTop:8}}>{weightCaption}</div>
@@ -837,7 +837,7 @@ export function SessionScreen({session,block,blockIdx,totalBlocks,setNum,phase,i
               onClick={()=>{ if(activeEx?.name) setEditTarget({exName:activeEx.name,currentKg:null,currentReps:getR(activeEx),loadType}); }}>
               <div style={{display:"flex",alignItems:"baseline",gap:8}}>
                 <span style={{fontFamily:T.measured,fontWeight:300,fontSize:72,lineHeight:0.82,letterSpacing:"-0.055em",color:T.ink3}}>&mdash;</span>
-                <span style={{fontSize:15,color:T.ink3}}>{weightLabel}</span>
+                <span style={{fontSize:15,color:T.ink2}}>{weightLabel}</span>
               </div>
               <div style={{fontSize:13,color:T.ink2,marginTop:8}}>New lift &mdash; set your weight</div>
             </div>
@@ -865,7 +865,7 @@ export function SessionScreen({session,block,blockIdx,totalBlocks,setNum,phase,i
             <div style={{flex:1,padding:"12px 0 12px 20px",cursor:"pointer",userSelect:"none"}}
               onClick={()=>{ if(activeEx?.name) setEditTarget({exName:activeEx.name,currentKg:showWeightPicker?currentW:null,currentReps:displayVal,loadType,timed:!!timed}); }}>
               <div style={{fontFamily:T.measured,fontSize:22,color:T.ink}}>{timed ? `${typeof displayVal === "number" ? displayVal : timed.seconds}s` : displayVal}</div>
-              <div style={{fontSize:12,color:T.ink3,marginTop:3}}>{timed ? "hold" : "reps"}</div>
+              <div style={{fontSize:12,color:T.ink2,marginTop:3}}>{timed ? "hold" : "reps"}</div>
             </div>
           );
         })()}
@@ -922,7 +922,7 @@ export function SessionScreen({session,block,blockIdx,totalBlocks,setNum,phase,i
             return { s, rpe, n: i + 1 };
           }).reverse().map(({ s, rpe, n }, idx) => (
             <div key={n} style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"11px 0",borderBottom:`1px solid ${T.ruleFaint}`,animation:idx===0?`hwSettle 480ms ${T.ease} both`:undefined}}>
-              <span style={{fontSize:13,color:T.ink3}}>{isSS?"Round":"Set"} <span style={{fontFamily:T.measured}}>{n}</span></span>
+              <span style={{fontSize:13,color:T.ink2}}>{isSS?"Round":"Set"} <span style={{fontFamily:T.measured}}>{n}</span></span>
               <span style={{display:"flex",alignItems:"center",gap:12}}>
                 <span style={{fontSize:13,color:T.ink}}>
                   {s.weight!=null && <><span style={{fontFamily:T.measured,fontSize:14}}>{s.weight}</span> kg <span style={{fontFamily:T.measured,fontSize:14}}>×</span> </>}
@@ -979,7 +979,7 @@ export function SessionScreen({session,block,blockIdx,totalBlocks,setNum,phase,i
                   </button>
                   <button onClick={()=>{haptic.tap();onDeclineReach?.();}}
                     style={{flexShrink:0,minHeight:42,padding:"0 10px",background:"none",border:"none",
-                      cursor:"pointer",fontFamily:T.text,fontSize:13,color:T.ink3}}>
+                      cursor:"pointer",fontFamily:T.text,fontSize:13,color:T.ink2}}>
                     Not today
                   </button>
                 </div>
@@ -1184,7 +1184,7 @@ function SwapOverlay({activeEx,session,swapKey,onSwap,onClose}){
                 <span style={{fontSize:15,fontWeight:500,color:T.ink,display:"block"}}>{o.name}</span>
                 <span style={{fontSize:12,color:T.ink2,marginTop:2,display:"block"}}>{o.muscle}</span>
               </span>
-              <span style={{fontSize:12,color:T.ink3,flexShrink:0,marginLeft:12}}>{o.eq}</span>
+              <span style={{fontSize:12,color:T.ink2,flexShrink:0,marginLeft:12}}>{o.eq}</span>
             </button>
           ))}
         </div>

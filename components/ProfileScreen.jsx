@@ -119,8 +119,13 @@ function ThemeSwitch({ value, onChange }) {
         return (
           <button key={c.id} role="radio" aria-checked={sel} aria-label={c.label}
             onClick={() => onChange(c.id)}
+            // 44px tall to the touch; the drawn segment inside stays 32.
             style={{
-              minWidth:44,height:32,padding:"0 10px",border:"none",cursor:"pointer",
+              minWidth:44,height:44,margin:"-6px 0",padding:0,border:"none",cursor:"pointer",
+              background:"none",display:"inline-flex",alignItems:"center",justifyContent:"center",
+            }}>
+            <span style={{
+              minWidth:44,height:32,padding:"0 10px",boxSizing:"border-box",
               display:"inline-flex",alignItems:"center",justifyContent:"center",
               borderRadius:T.rSm-2,fontFamily:T.text,fontSize:12,fontWeight:500,
               background:sel?T.surface:"transparent",
@@ -131,7 +136,8 @@ function ThemeSwitch({ value, onChange }) {
               color:sel?(c.lit||T.ink):(c.word?T.ink2:T.ink3),
               transition:`background 180ms ${T.ease}, color 380ms ${T.ease}`,
             }}>
-            {c.glyph ? <Glyph name={c.glyph} size={14}/> : c.word}
+              {c.glyph ? <Glyph name={c.glyph} size={14}/> : c.word}
+            </span>
           </button>
         );
       })}
@@ -523,7 +529,7 @@ export default function ProfileScreen({existing,current,onActivate,onCancel,body
 
   return (
     <div style={{background:"transparent",minHeight:"100vh",maxWidth:430,margin:"0 auto",fontFamily:T.text,color:T.ink,WebkitFontSmoothing:"antialiased",padding:"72px 24px 48px",position:"relative",overflow:"clip"}}>
-      {onCancel&&<button onClick={onCancel} style={{background:"none",border:"none",padding:0,cursor:"pointer",fontSize:13,color:T.ink2,fontFamily:T.text,marginBottom:32,display:"inline-flex",alignItems:"center",gap:5}}><Glyph name="arrowLeft" size={12} color={T.ink3}/> Home</button>}
+      {onCancel&&<button onClick={onCancel} style={{background:"none",border:"none",padding:0,cursor:"pointer",fontSize:13,color:T.ink2,fontFamily:T.text,minHeight:44,minWidth:44,marginTop:-14,marginBottom:32-14,display:"inline-flex",alignItems:"center",gap:5}}><Glyph name="arrowLeft" size={12} color={T.ink3}/> Home</button>}
       {current ? (
         <Fade d={0}>
           {/* Signed in, the page is one person: a kicker for the room (never
@@ -534,7 +540,7 @@ export default function ProfileScreen({existing,current,onActivate,onCancel,body
           <div role="heading" aria-level={1}>
           <button type="button" onClick={openSwitch} aria-controls="profile-switch"
             aria-label={`${current}, switch or sign in as someone else`}
-            style={{...DISPLAY,fontSize:38,color:T.ink,display:"block",maxWidth:"100%",background:"none",border:"none",padding:0,margin:0,cursor:"pointer",textAlign:"left",overflowWrap:"anywhere"}}>
+            style={{...DISPLAY,fontSize:38,color:T.ink,display:"block",maxWidth:"100%",minHeight:44,background:"none",border:"none",padding:0,margin:0,cursor:"pointer",textAlign:"left",overflowWrap:"anywhere"}}>
             {current}
           </button>
           </div>
@@ -643,7 +649,7 @@ export default function ProfileScreen({existing,current,onActivate,onCancel,body
               <div style={{minWidth:0}}>
                 <div style={{display:"flex",alignItems:"baseline",gap:8}}>
                   <span style={{fontSize:15,fontWeight:500,color:T.ink}}>Your clients</span>
-                  {trainerNews && <span style={{fontSize:11,color:T.ink3}}>New</span>}
+                  {trainerNews && <span style={{fontSize:11,color:T.ink2}}>New</span>}
                 </div>
                 <div style={{fontSize:12,color:T.ink2,marginTop:2}}>{clientsSub(noticeDots)}</div>
               </div>
@@ -1098,7 +1104,7 @@ export default function ProfileScreen({existing,current,onActivate,onCancel,body
       {current && (
         <Fade d={310}>
           <a href="https://buymeacoffee.com/heatwayve" target="_blank" rel="noopener noreferrer"
-            style={{marginTop:24,display:"block",textAlign:"center",fontFamily:T.text,fontSize:13,color:T.ink3,textDecoration:"none"}}>
+            style={{marginTop:10,padding:"14px 0",display:"block",textAlign:"center",fontFamily:T.text,fontSize:13,color:T.ink2,textDecoration:"none"}}>
             Buy me a protein shake <Glyph name="arrowUpRight" size={11}/>
           </a>
         </Fade>

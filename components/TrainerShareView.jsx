@@ -540,7 +540,7 @@ export default function TrainerShareView() {
           return (
             <section key={set.id} aria-label={sent} style={{ borderTop: `1px solid ${T.rule}`, marginBottom: 14 }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-                <span style={{ fontSize: 12, color: T.ink3 }}>{sent}{set.by && set.by !== who ? ` by ${set.by}` : ""}</span>
+                <span style={{ fontSize: 12, color: T.ink2 }}>{sent}{set.by && set.by !== who ? ` by ${set.by}` : ""}</span>
                 {open.length > 1 && (
                   <button type="button" onClick={() => onUndo(set.id, open)} aria-disabled={!!undoing} className="forge-press"
                     style={{ ...undoBtn, fontWeight: 400, color: T.ink2, opacity: undoing ? 0.6 : 1 }}>
@@ -676,7 +676,7 @@ export default function TrainerShareView() {
                   <span style={{ fontSize: 14, color: T.ink, minWidth: 0, overflowWrap: "anywhere" }}>
                     {l.kind === "roster" ? `${who} checked in on the roster` : `${who} looked at your training`}
                   </span>
-                  <span style={{ flexShrink: 0, fontSize: 12, color: T.ink3 }}>
+                  <span style={{ flexShrink: 0, fontSize: 12, color: T.ink2 }}>
                     {l.kind === "roster" ? rosterDayLabel(l.at, now) : ago(l.at, now)}
                   </span>
                 </li>

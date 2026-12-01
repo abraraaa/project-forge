@@ -198,7 +198,7 @@ function RhythmMark({ pct }) {
       }}/>
       {/* A fixed width for "100%", so every card's mark stands at one place. */}
       <span style={{ fontFamily: T.measured, fontSize: 15, color: T.ink, minWidth: 40, textAlign: "right" }}>
-        <span style={SR_ONLY}>rhythm </span>{pct}<span style={{ fontFamily: T.text, fontSize: 11, color: T.ink3 }}>%</span>
+        <span style={SR_ONLY}>rhythm </span>{pct}<span style={{ fontFamily: T.text, fontSize: 11, color: T.ink2 }}>%</span>
       </span>
     </span>
   );
@@ -919,7 +919,7 @@ function ApplyPanel({ who, askName, nameRef, busy, result, about, link, onAbout,
             rows={4} placeholder={APPLY_COPY.aboutHint} disabled={busy} aria-describedby={counting ? "hw-apply-count" : undefined}
             style={{ ...fieldStyle, display: "block", resize: "vertical", lineHeight: 1.45 }}/>
           {/* The count shows near the limit only; the line keeps its height so nothing jumps. */}
-          <div id="hw-apply-count" style={{ fontSize: 12, color: T.ink3, textAlign: "right", minHeight: 16, margin: "4px 0 12px" }}>
+          <div id="hw-apply-count" style={{ fontSize: 12, color: T.ink2, textAlign: "right", minHeight: 16, margin: "4px 0 12px" }}>
             {counting ? <Nums text={`${ABOUT_MAX - about.length} left`}/> : null}
           </div>
           <label htmlFor="hw-apply-link" style={fieldLabel}>{APPLY_COPY.linkLabel}</label>
@@ -1085,7 +1085,7 @@ function InviteSheet({ invite, onIssue, onClose, onUsed }) {
               </p>
             )}
             {state === "pending" && (
-              <p style={{ fontSize: 12, color: T.ink3, margin: 0 }}><Nums text={`${minsLeft} min left`}/></p>
+              <p style={{ fontSize: 12, color: T.ink2, margin: 0 }}><Nums text={`${minsLeft} min left`}/></p>
             )}
             <div style={{ order: 4, display: "flex", gap: 10, flexWrap: "wrap", marginTop: final ? 18 : 0 }}>
               {state === "pending" && (

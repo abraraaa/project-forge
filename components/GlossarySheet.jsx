@@ -149,7 +149,7 @@ export default function GlossarySheet({ anchorTerm = null, onCancel }) {
             <div key={t.id} data-term-id={t.id}
               style={{padding:"14px 0",borderBottom:i<TERMS.length-1?`1px solid ${T.ruleFaint}`:"none"}}>
               <div style={{fontSize:16,fontWeight:600,color:T.ink,marginBottom:2}}>{t.title}</div>
-              <div style={{fontSize:12,color:T.ink3,marginBottom:8}}>{t.subtitle}</div>
+              <div style={{fontSize:12,color:T.ink2,marginBottom:8}}>{t.subtitle}</div>
               <div style={{fontSize:13,color:T.ink2,lineHeight:1.55,fontFamily:T.text}}>{t.body}</div>
             </div>
           ))}
@@ -175,10 +175,10 @@ export function GlossaryTrigger({ anchorTerm = null, onOpen, label = "Open gloss
     <button onClick={(e) => { e.stopPropagation(); onOpen(anchorTerm); }} aria-label={label}
       style={{
         display:"inline-flex",alignItems:"center",
-        padding:"10px 8px",margin:"-10px -8px",
+        padding:"16px 11px",margin:"-16px -11px",
         background:"none",border:"none",
         cursor:"pointer",
-        fontFamily:T.text,fontSize:12,fontWeight:500,color:T.ink3,
+        fontFamily:T.text,fontSize:12,fontWeight:500,color:T.ink2,
         textDecoration:"underline",textUnderlineOffset:3,textDecorationColor:T.rule,
         lineHeight:1,verticalAlign:"baseline",
       }}>

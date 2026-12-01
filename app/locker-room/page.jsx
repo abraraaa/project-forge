@@ -313,7 +313,7 @@ export default function LockerRoom() {
           <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
             <span aria-hidden style={{ width: 8, height: 8, borderRadius: "50%", background: T.ink2, alignSelf: "center" }} />
             <span style={{ fontSize: 28 }}><span style={{ ...mono, letterSpacing: "-0.03em" }}>{only.kg}</span> <span style={{ fontSize: 15, color: T.ink2 }}>kg</span></span>
-            <span style={{ fontSize: 12, color: T.ink3 }}>{only.date}</span>
+            <span style={{ fontSize: 12, color: T.ink2 }}>{only.date}</span>
           </div>
           <p style={{ fontSize: 13, color: T.ink2, marginTop: 8 }}>First point on the curve — the next one draws the line.</p>
         </div>
@@ -363,8 +363,8 @@ export default function LockerRoom() {
           ))}
         </svg>
         <div style={{ display: "flex", justifyContent: "space-between", marginTop: 4 }}>
-          <span style={{ fontSize: 11, color: T.ink3 }}>{fmtD(first.date)}</span>
-          <span style={{ fontSize: 11, color: T.ink3 }}>{fmtD(last.date)}</span>
+          <span style={{ fontSize: 11, color: T.ink2 }}>{fmtD(first.date)}</span>
+          <span style={{ fontSize: 11, color: T.ink2 }}>{fmtD(last.date)}</span>
         </div>
       </div>
     );
@@ -400,13 +400,13 @@ export default function LockerRoom() {
           contract — the ratchet rejects new safe-area-inset padding here,
           unlike the Lab's grandfathered header). Design spacing only. */}
       <div style={{ padding: "32px 0 0", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-        <button onClick={() => router.push("/")} style={{ background: "none", border: "none", padding: 0, cursor: "pointer", fontSize: 13, color: T.ink2, fontFamily: T.text, display: "inline-flex", alignItems: "center", gap: 5 }}>
+        <button onClick={() => router.push("/")} style={{ background: "none", border: "none", padding: 0, minHeight: 44, minWidth: 44, margin: "-14px 0", cursor: "pointer", fontSize: 13, color: T.ink2, fontFamily: T.text, display: "inline-flex", alignItems: "center", gap: 5 }}>
           <Glyph name="arrowLeft" size={12} color={T.ink3}/> Home
         </button>
         {photosVisible ? (
           <button onClick={() => setShown(false)} style={{ padding: "8px 14px", background: T.surface, border: "none", boxShadow: T.elev, borderRadius: T.r, fontSize: 12, fontWeight: 500, color: T.ink2, cursor: "pointer", fontFamily: T.text }}>Hide photos</button>
         ) : (
-          <button onClick={reveal} disabled={busy} style={{ padding: "12px 18px", background: "transparent", border: `1px solid ${T.rule}`, borderRadius: T.r, fontSize: 13, fontWeight: 500, color: T.ink2, cursor: "pointer", fontFamily: T.text, opacity: busy ? 0.6 : 1 }}>{busy ? "One sec…" : "Show photos"}</button>
+          <button onClick={reveal} disabled={busy} style={{ padding: "13px 18px", background: "transparent", border: `1px solid ${T.rule}`, borderRadius: T.r, fontSize: 13, fontWeight: 500, color: T.ink2, cursor: "pointer", fontFamily: T.text, opacity: busy ? 0.6 : 1 }}>{busy ? "One sec…" : "Show photos"}</button>
         )}
       </div>
       <div style={{ padding: "24px 0 0" }}>
@@ -501,7 +501,7 @@ export default function LockerRoom() {
           )}
           <div className="forge-vellum" style={{ position: "absolute", left: 12, bottom: 12, padding: "8px 12px", borderRadius: T.r, boxShadow: "0 4px 14px -8px rgba(36,28,25,0.4)" }}>
             <div style={{ ...mono, fontSize: 17, color: T.ink }}>{cur?.bodyweightAt != null ? `${cur.bodyweightAt} kg` : "—"}</div>
-            <div style={{ fontSize: 11, color: T.ink3 }}>{cur?.date}</div>
+            <div style={{ fontSize: 11, color: T.ink2 }}>{cur?.date}</div>
           </div>
         </div>
 

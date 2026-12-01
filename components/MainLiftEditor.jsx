@@ -31,7 +31,7 @@ export default function MainLiftEditor({ mainLifts = {}, onChange }) {
                     }}>
                     {opt}
                     {opt === canonical && (
-                      <span style={{marginLeft:6,fontSize:11,color:T.ink3}}>· Programme</span>
+                      <span style={{marginLeft:6,fontSize:11,color:T.ink2}}>· Programme</span>
                     )}
                   </button>
                 );

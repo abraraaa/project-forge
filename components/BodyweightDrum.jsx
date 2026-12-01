@@ -44,7 +44,7 @@ export default function BodyweightDrum({ value, onChange, min = 40, max = 200 })
         </div>
         <ScrollDrum value={digit} onChange={(d) => onChange(joinKg(whole, d))} min={0} max={9} step={1} unit="" />
       </div>
-      <div style={{ fontSize: 12, color: T.ink3, marginTop: 2 }}>kg</div>
+      <div style={{ fontSize: 12, color: T.ink2, marginTop: 2 }}>kg</div>
     </div>
   );
 }

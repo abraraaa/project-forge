@@ -1901,15 +1901,15 @@ describe("TrainerClientView: the house buttons", () => {
     const all = within(changes).getByRole("button", { name: "Withdraw all" });
     const withdraws = [all, ...within(changes).getAllByRole("button", { name: "Withdraw" }), within(ranBox()).getByRole("button", { name: "Withdraw" })];
     expect(withdraws.map((b) => b.className)).toEqual([PRESS, PRESS, PRESS, PRESS]);
-    expect([all.style.minHeight, all.style.borderRadius, all.style.fontSize, all.style.fontWeight, all.style.color]).toEqual(["36px", "8px", "13px", "400", "var(--ink-2)"]);
+    expect([all.style.minHeight, all.style.borderRadius, all.style.fontSize, all.style.fontWeight, all.style.color]).toEqual(["44px", "8px", "13px", "400", "var(--ink-2)"]);
     fireEvent.click(/** @type {HTMLElement} */ (tab("Lifts").querySelector(`[data-lift="${SQUAT}"] > button`)));
     const [top, every] = within(within(ledgerEl()).getByRole("group", { name: `${SQUAT} ledger sets` })).getAllByRole("button");
     expect([top.className, every.className]).toEqual([PRESS, PRESS]);
 
     const chip = (b) => [b.style.background, b.style.boxShadow, b.style.fontWeight, b.style.color, b.style.minHeight, b.style.borderRadius];
-    expect(chip(top)).toEqual(["var(--surface)", "var(--elev)", "500", "var(--ink)", "36px", "8px"]);
+    expect(chip(top)).toEqual(["var(--surface)", "var(--elev)", "500", "var(--ink)", "44px", "8px"]);
     expect(top.style.borderColor).toBe("transparent");
-    expect(chip(every)).toEqual(["transparent", "none", "400", "var(--ink-2)", "36px", "8px"]);
+    expect(chip(every)).toEqual(["transparent", "none", "400", "var(--ink-2)", "44px", "8px"]);
     // The session letters live in a sheet: chips without press, 44 tall.
     fireEvent.click(screen.getByRole("button", { name: "Different session" }));
     const letters = within(screen.getByRole("dialog", { name: "A different session" })).getAllByRole("radio");

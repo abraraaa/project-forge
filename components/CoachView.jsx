@@ -149,7 +149,7 @@ export default function CoachView() {
                 <div key={c.id} style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,padding:"8px 0"}}>
                   <div style={{minWidth:0}}>
                     <div style={{fontSize:15,color:T.ink,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{c.name}</div>
-                    <div style={{fontSize:12,color:T.ink3}}>{c.lastRead ? `Read ${ago(c.lastRead)}` : "Not used yet"}</div>
+                    <div style={{fontSize:12,color:T.ink2}}>{c.lastRead ? `Read ${ago(c.lastRead)}` : "Not used yet"}</div>
                   </div>
                   <button type="button" onClick={() => onDisconnect(c.id)} disabled={busyId === c.id} className="forge-press forge-tint"
                     style={{flexShrink:0,height:36,padding:"0 12px",background:"none",border:`1px solid ${T.rule}`,borderRadius:T.rSm,cursor:"pointer",fontFamily:T.text,fontSize:13,color:T.ink2}}>

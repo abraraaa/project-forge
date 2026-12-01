@@ -582,7 +582,7 @@ export default function SessionHost({ mode = null } = {}) {
   const cardLine = !setBy && !tipLine ? coachLine : (
     <>
       {coachLine && <span style={{ display: "block" }}>{coachLine}</span>}
-      {setBy && <span style={{ display: "block", marginTop: coachLine ? 4 : 0, fontSize: 12, color: T.ink3 }}>{setBy}</span>}
+      {setBy && <span style={{ display: "block", marginTop: coachLine ? 4 : 0, fontSize: 12, color: T.ink2 }}>{setBy}</span>}
       {tipLine && (
         <span data-trainer-tip="" style={{ display: "block", marginTop: coachLine || setBy ? 4 : 0, fontSize: 12, color: T.ink2, overflowWrap: "anywhere" }}>{tipLine}</span>
       )}

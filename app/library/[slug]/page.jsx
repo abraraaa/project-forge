@@ -69,9 +69,9 @@ function MuscleBar({ muscle, weight, primary = false }) {
     textUnderlineOffset: 3,
   };
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "130px 1fr 44px", alignItems: "center", gap: 12, padding: "9px 0", borderBottom: `1px solid ${T.ruleFaint}` }}>
+    <div style={{ display: "grid", gridTemplateColumns: "130px 1fr 44px", alignItems: "center", gap: 12, minHeight: 45, borderBottom: `1px solid ${T.ruleFaint}` }}>
       {href
-        ? <Link href={href} style={nameStyle}>{muscle}</Link>
+        ? <Link href={href} style={{ ...nameStyle, alignSelf: "stretch", display: "flex", alignItems: "center" }}>{muscle}</Link>
         : <span style={nameStyle}>{muscle}</span>}
       <span style={{ height: primary ? 8 : 6, background: T.well, overflow: "hidden", display: "block" }} aria-hidden="true">
         <span style={{ display: "block", height: "100%", width: `${weight * 100}%`, background: heat }} />
@@ -269,7 +269,7 @@ export default async function ExercisePage({ params }) {
             {entry.swaps.map((s) => (
               <li key={s.name} style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, borderBottom: `1px solid ${T.ruleFaint}` }}>
                 {s.slug ? (
-                  <Link href={`/library/${s.slug}`} style={{ display: "block", flex: 1, padding: "11px 0", fontSize: 15, fontWeight: 400, color: T.ink, fontFamily: T.text, textDecoration: "none" }}>
+                  <Link href={`/library/${s.slug}`} style={{ display: "block", flex: 1, padding: "13px 0", fontSize: 15, fontWeight: 400, color: T.ink, fontFamily: T.text, textDecoration: "none" }}>
                     {s.name}
                   </Link>
                 ) : (

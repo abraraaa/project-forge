@@ -108,7 +108,7 @@ export default function ScrollDrum({ value, onChange, step = 1.25, min = 0, max 
       {wheelLabel(label)}
       <Wheel values={values} value={current} onChange={onChange} fmt={fmt} tone={tone}
         eq={(a, b) => Math.abs(a - b) < (integer ? 0.5 : step * 0.5)} />
-      <div style={{ fontSize: 12, color: T.ink3, marginTop: 8 }}>{unit ?? (integer ? "reps" : "kg")}</div>
+      <div style={{ fontSize: 12, color: T.ink2, marginTop: 8 }}>{unit ?? (integer ? "reps" : "kg")}</div>
     </div>
   );
 }

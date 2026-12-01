@@ -40,7 +40,7 @@ describe("Home prints a power lift's target at RPE 7", () => {
       const main = SESSIONS.flatMap((x) => x.blocks).filter((b) => b.type === "main").map((b) => b.ex.name)
         .find((n) => screen.queryByText(n));
       // The main lift is Home's card: its target reads "sets × reps · rpe N".
-      seen[main] = flat(screen.getByText("Main lift").parentElement.textContent).match(/· rpe (\d+)/)?.[0];
+      seen[main] = flat(screen.getByText(/^Main lifts?$/).parentElement.textContent).match(/· rpe (\d+)/)?.[0];
     }
     void sessions;
     expect(seen["Power Clean"], JSON.stringify(seen)).toBe("· rpe 7");
