@@ -29,8 +29,8 @@ const layout = readFileSync(resolve(root, "app/layout.jsx"), "utf8");
 
 describe("the mode contract is one axis — light-dark(), no twins", () => {
   it("flipped tokens declare both values once", () => {
-    expect(css).toMatch(/--ground:\s*light-dark\(#F2E9E3, #1A1512\)/);
-    expect(css).toMatch(/--ink:\s*light-dark\(#241C19, #F2E9E3\)/);
+    expect(css).toMatch(/--ground:\s*light-dark\(#DED5C5, #1A1512\)/);
+    expect(css).toMatch(/--ink:\s*light-dark\(#1F1915, #F2E9E3\)/);
     // Declared exactly once — a reintroduced dark block would double these.
     expect(css.match(/--ground:/g)).toHaveLength(1);
     expect(css.match(/--ink:\s/g)).toHaveLength(1);
@@ -57,13 +57,13 @@ describe("the mode contract is one axis — light-dark(), no twins", () => {
     expect(rootBlock).not.toContain("--ground");
     expect(css).toMatch(/body \{[^}]*--ground:/s);
     // html can't consume body-scoped vars — its ground is the direct form.
-    expect(css).toMatch(/html \{[^}]*background: light-dark\(#F2E9E3, #1A1512\)/s);
+    expect(css).toMatch(/html \{[^}]*background: light-dark\(#DED5C5, #1A1512\)/s);
   });
 
   it("the elevation pair stacks both edges (offsets can't ride light-dark)", () => {
     // Bottom-edge shadow on light, top-edge highlight on dark: one token,
     // two shadows, the wrong edge faded to transparent per mode.
-    expect(css).toMatch(/--elev:[\s\S]{0,200}light-dark\(rgba\(36, 28, 25, 0\.08\), transparent\)/);
+    expect(css).toMatch(/--elev:[\s\S]{0,200}light-dark\(rgba\(31, 25, 21, 0\.1\), transparent\)/);
     expect(css).toMatch(/--elev:[\s\S]{0,200}light-dark\(transparent, rgba\(242, 233, 227, 0\.07\)\)/);
   });
 });
@@ -86,7 +86,7 @@ describe("parse-time application (layout.jsx)", () => {
   });
 
   it("the parse-time ground tone rides the same axis", () => {
-    expect(layout).toContain("html{background:light-dark(#F2E9E3,#1A1512)}");
+    expect(layout).toContain("html{background:light-dark(#DED5C5,#1A1512)}");
   });
 });
 
@@ -193,7 +193,7 @@ describe("the switch and its glyphs", () => {
     const s = readFileSync(resolve(root, "components/ProfileScreen.jsx"), "utf8");
     expect(s).toMatch(/lit: T\.sun/);
     expect(s).toMatch(/lit: T\.moon/);
-    expect(css).toMatch(/--sun:\s*light-dark\(#A65340, #BE7E62\)/);
+    expect(css).toMatch(/--sun:\s*light-dark\(#9A271A, #BE7E62\)/);
     expect(css).toMatch(/--moon:\s*light-dark\(#4E6674, #9FB8C6\)/);
   });
 });

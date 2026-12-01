@@ -129,7 +129,7 @@ export const BTN = {
   }),
   // A link; a trailing glyph sits in its gap.
   text: {
-    background: "none", border: "none", padding: 0, cursor: "pointer", fontFamily: T.text, fontSize: 13, color: T.ink3,
+    background: "none", border: "none", padding: 0, cursor: "pointer", fontFamily: T.text, fontSize: 13, color: T.ink2,
     display: "inline-flex", alignItems: "center", gap: 5,
   },
   // A row's own action, beside its text.
