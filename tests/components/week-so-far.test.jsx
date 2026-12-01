@@ -70,7 +70,7 @@ describe("Home's tonnage line", () => {
     expect(ghost.getAttribute("opacity")).toBe("0.45");
     expect(ghost.getAttribute("fill")).toBe("var(--ink-3)");
     expect(ghost.getAttribute("cx")).toBe("342.0");
-    const path = container.querySelector("path[stroke='url(#hwHomeWave)']");
+    const path = container.querySelector("path[stroke='var(--ink-2)']");
     expect(path.getAttribute("d")).not.toContain("342.0");
   });
 });

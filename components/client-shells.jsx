@@ -38,14 +38,17 @@ export const LAUNCH_COLUMN = { maxWidth: 430, margin: "0 auto", paddingTop: 52, 
 // replaces it, so the swap moves nothing.
 export const LaunchHead = () => (
   <>
-    <div style={{ fontSize: 13, color: "var(--ink-2)", marginBottom: 8 }}>Heatwayve</div>
     {/* Display size: LCP only supersedes when a LARGER element paints, so
         this must be at least as big as the h1 that replaces it (the intro
         renders this same one). Bing does not credit an h1 inside <noscript>,
-        which is where the only one was. */}
+        which is where the only one was. The display face takes nouns only,
+        so the h1 is the name and the promise sits under it in the text face. */}
     <h1 style={{ ...DISPLAY, fontSize: 45, lineHeight: 1.05, color: "var(--ink)", margin: 0 }}>
-      Train with intention
+      Heatwayve
     </h1>
+    <div style={{ fontSize: 22, fontWeight: 500, letterSpacing: "-0.01em", color: "var(--ink)", marginTop: 10, lineHeight: 1.2 }}>
+      Train with intention.
+    </div>
     <div style={{ fontSize: 15, color: "var(--ink-2)", marginTop: 12, lineHeight: 1.45, maxWidth: "32ch" }}>
       Evidence-based strength training that adjusts to what you actually
       lifted and keeps every muscle&rsquo;s weekly volume honest.
