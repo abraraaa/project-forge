@@ -38,15 +38,16 @@ const DAY_GROUPS = [
   { label: "Trunk", muscles: ["Core"] },
 ];
 
-// Band status → colour. Under-MEV is the one non-thermal data colour
-// (steel — the under-dosed outsider); everything trained maps onto the
-// ramp; beyond-MRV is hatched, never just hotter.
+// Band status → colour. Volume is planned work, not effort felt, so it
+// stays off the heat ramp: a warm neutral that deepens a step in the sweet
+// spot. Under-MEV keeps steel (the under-dosed outsider); beyond-MRV is
+// hatched, never just darker.
 const BAND_COLOUR = {
   under_mev:  T.under,
-  low:        T.heat[1],
-  optimal:    T.heat[2],
-  over_mrv:   T.heat[4],
-  untargeted: T.ink3,
+  low:        `color-mix(in oklab, ${T.ink3} 45%, transparent)`,
+  optimal:    `color-mix(in oklab, ${T.ink2} 62%, transparent)`,
+  over_mrv:   `color-mix(in oklab, ${T.ink2} 62%, transparent)`,
+  untargeted: `color-mix(in oklab, ${T.ink3} 30%, transparent)`,
 };
 const BAND_LABEL = {
   under_mev:  "under MEV",
@@ -106,9 +107,6 @@ export default function PerformanceLab({ history, onBack, resting = false, break
   const underMuscles = volumeAudit && !volumeAudit.away
     ? AUDIT_MUSCLE_ORDER.filter(m => volumeAudit.perMuscle[m]?.status === "under_mev")
     : [];
-  const setsPerWk = volumeAudit
-    ? Math.round(Object.values(volumeAudit.perMuscle || {}).reduce((s, m) => s + (m.sets || 0), 0))
-    : 0;
   // Band census for the glance strip: judged = every muscle the audit
   // holds against a landmark; in-band = productive (low/optimal).
   const bandCounts = useMemo(() => {
@@ -194,7 +192,6 @@ export default function PerformanceLab({ history, onBack, resting = false, break
           Lab in one reading. The tier-one promise, literally. */}
       {!isEmpty && !volumeAudit?.away && (
         <div style={{margin:"16px 0 0",borderTop:`1px solid ${T.rule}`,borderBottom:`1px solid ${T.rule}`,padding:"10px 24px",fontSize:13,color:T.ink2,display:"flex",gap:14,flexWrap:"wrap"}}>
-          <span><span style={{fontFamily:T.measured}}>{setsPerWk}</span> sets /wk</span>
           <span><span style={{fontFamily:T.measured}}>{bandCounts.inBand}</span> of <span style={{fontFamily:T.measured}}>{bandCounts.judged}</span> in band</span>
           {bandCounts.under > 0 && <span style={{color:T.under}}><span style={{fontFamily:T.measured}}>{bandCounts.under}</span> under</span>}
           {bandCounts.over > 0 && <span><span style={{fontFamily:T.measured}}>{bandCounts.over}</span> over</span>}
@@ -215,6 +212,25 @@ export default function PerformanceLab({ history, onBack, resting = false, break
 
       {!isEmpty && (
         <>
+          {/* Recommendation — the one thing to do, so it leads the Lab
+              rather than waiting under fifteen muscle rows. */}
+          {!volumeAudit?.away && counts.total >= 4 && (
+            <div className="forge-vellum lab-card" style={{margin:"20px 24px 0",borderRadius:T.r,padding:"12px 16px"}}>
+              <div style={{fontSize:12,color:T.ink2,marginBottom:5}}>Next week</div>
+              <span style={{fontSize:15,color:T.ink,lineHeight:1.45}}>
+                {plateaus.length > 0
+                  ? <>Your {plateaus[0].lift} has held at <span style={{fontFamily:T.measured}}>{plateaus[0].weight}</span> kg for <span style={{fontFamily:T.measured}}>{plateaus[0].sessions}</span> sessions. A deload or a rep-range shift breaks the pattern.</>
+                  : underMuscles.length > 0
+                  /* The masthead already names the shortfall. This says HOW.
+                     Weekly sets are the growth dose; how they are spread
+                     matters little once the total is equal (ACSM 2026, cited
+                     on /volume-landmarks). */
+                  ? <>Add the {underMuscles[0].toLowerCase()} work to days you already train. Weekly sets are what count.</>
+                  : <>Volume is landing where it grows. The programme holds.</>}
+              </span>
+            </div>
+          )}
+
           {/* §13.5 — the Lab is a journal, not one chart: strength first
               (the e1RM numbers are the headline), the rhythm she controls
               second, the volume diagnostics that explain both last. */}
@@ -245,29 +261,6 @@ export default function PerformanceLab({ history, onBack, resting = false, break
           <div className="lab-card">
             <VolumeLandscape trend={volumeTrend} audit={volumeAudit} totalSessions={counts.total} openGlossary={openGlossary} />
           </div>
-
-          {/* Recommendation — the vellum sheet at the foot of the volume
-              story. In flow, not fixed: a fixed painted bar at the bottom
-              edge re-triggers Safari 26's opaque chrome slabs. */}
-          {!volumeAudit?.away && counts.total >= 4 && (
-            <div className="forge-vellum lab-card" style={{margin:"14px 24px 0",borderRadius:T.r,padding:"12px 16px"}}>
-              {/* The kicker earns its ink: without it the sheet sat flush
-                  under the last muscle row and read as a comment ON that row —
-                  naming a different muscle, which is how the boss found it. */}
-              <div style={{fontSize:12,color:T.ink2,marginBottom:5}}>Next week</div>
-              <span style={{fontSize:13,color:T.ink2,lineHeight:1.45}}>
-                {plateaus.length > 0
-                  ? <>Your {plateaus[0].lift} has held at <span style={{fontFamily:T.measured}}>{plateaus[0].weight}</span> kg for <span style={{fontFamily:T.measured}}>{plateaus[0].sessions}</span> sessions. A deload or a rep-range shift breaks the pattern.</>
-                  : underMuscles.length > 0
-                  /* The masthead already names the shortfall. This says HOW.
-                     Weekly sets are the growth dose; how they are spread
-                     matters little once the total is equal (ACSM 2026, cited
-                     on /volume-landmarks). */
-                  ? <>Add the {underMuscles[0].toLowerCase()} work to days you already train. Weekly sets are what count.</>
-                  : <>Volume is landing where it grows. The programme holds.</>}
-              </span>
-            </div>
-          )}
 
           {/* Readiness breakdown — the one other place the ramp speaks. */}
           <div className="lab-card" style={{margin:"28px 24px 0"}}>
@@ -398,21 +391,6 @@ function StrengthRow({ lift, series, best = null, todayIso, expanded = false, on
       <span style={{width:58,textAlign:"right",fontSize:11,color:delta > 0 ? T.heat[3] : T.ink3,flexShrink:0}}>
         {delta !== 0 ? <><span style={{fontFamily:T.measured}}>{deltaStr}</span> kg</> : "level"}
       </span>
-      {/* The share glyph sits inside the row's tap target: its tap and its
-          Enter/Space must not reach the row's toggle. */}
-      <button
-        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") e.stopPropagation(); }}
-        onClick={async (e)=>{
-          e.stopPropagation();
-          const canvas = await renderShareCard({ lift, series });
-          await shareCanvas(canvas, `heatwayve-${lift.toLowerCase().replace(/[^a-z0-9]+/g,"-")}-1rm.png`);
-        }}
-        // A 44px hit area; the margins keep the glyph's right edge and centre.
-        style={{background:"none",border:"none",padding:0,cursor:"pointer",flexShrink:0,display:"inline-flex",
-          alignItems:"center",justifyContent:"flex-end",width:44,height:44,margin:"-12.5px 0 -12.5px -29px"}}
-        aria-label={`Share ${lift} trend`}>
-        <Glyph name="arrowUpRight" size={11} color={T.ink3}/>
-      </button>
     </div>
     {/* §07's second tier — surface: detail fades in on engagement,
         progressive disclosure over resizing. */}
@@ -420,6 +398,19 @@ function StrengthRow({ lift, series, best = null, todayIso, expanded = false, on
       <div style={{padding:"4px 0 14px",animation:`fadeSlide 240ms ${T.ease}`}}>
         <LineChart series={series}/>
         {best && <BestLine best={best} todayIso={todayIso}/>}
+        {/* Share lives with the trend it shares, so the row keeps its width
+            for the lift's name. */}
+        <div style={{display:"flex",justifyContent:"flex-end",marginTop:6}}>
+          <button
+            onClick={async ()=>{
+              const canvas = await renderShareCard({ lift, series });
+              await shareCanvas(canvas, `heatwayve-${lift.toLowerCase().replace(/[^a-z0-9]+/g,"-")}-1rm.png`);
+            }}
+            style={{...linkBtn,...HIT_44,justifyContent:"flex-end",color:T.ink2,fontSize:12}}
+            aria-label={`Share ${lift} trend`}>
+            Share trend <Glyph name="arrowRight" size={11} color={T.ink3}/>
+          </button>
+        </div>
       </div>
     )}
     </div>
@@ -783,8 +774,8 @@ function BandTerrain({ muscle, series, target, weeks, muted = false }) {
         {target && (
           <div aria-hidden="true">
             {target.mev > 0 && <div style={band(0, target.mev, T.under, 0.16)}/>}
-            <div style={band(target.mev, target.mav, T.heat[1], 0.20)}/>
-            <div style={band(target.mav, target.mrv, T.heat[2], 0.24)}/>
+            <div style={band(target.mev, target.mav, T.ink3, 0.14)}/>
+            <div style={band(target.mav, target.mrv, T.ink2, 0.18)}/>
             {top > target.mrv && <div style={band(target.mrv, top, T.heatOver, 0.30, true)}/>}
           </div>
         )}

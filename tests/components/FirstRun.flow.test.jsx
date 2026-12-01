@@ -449,24 +449,25 @@ describe("the first-run intro opens on the launch masthead's head", () => {
   const head = (root) => {
     const h1 = root.querySelector("h1");
     return {
-      kicker: h1.previousElementSibling.textContent,
-      kickerStyle: h1.previousElementSibling.getAttribute("style"),
+      kicker: h1.nextElementSibling?.textContent,
+      kickerStyle: h1.nextElementSibling?.getAttribute("style"),
       h1: h1.textContent.trim(),
       h1Style: h1.getAttribute("style"),
-      lede: h1.nextElementSibling?.textContent.replace(/\s+/g, " ").trim(),
-      ledeStyle: h1.nextElementSibling?.getAttribute("style"),
+      lede: h1.nextElementSibling?.nextElementSibling?.textContent.replace(/\s+/g, " ").trim(),
+      ledeStyle: h1.nextElementSibling?.nextElementSibling?.getAttribute("style"),
       column: (/** @type {HTMLElement} */ (h1.closest("[style*='max-width']"))).style,
     };
   };
 
-  it("same kicker, h1 and lede, styled the same, in the same top-aligned column", async () => {
+  it("same h1, promise and lede, styled the same, in the same top-aligned column", async () => {
     const { LaunchMasthead } = await import("@/components/client-shells");
     const masthead = head(render(<LaunchMasthead />).container);
     cleanup();
     localStorage.removeItem("forge:onboarded");
     const intro = head(render(<ForgeApp />).container);
     expect.soft(screen.queryByText("The programme")).toBeNull();
-    expect.soft(intro.h1).toBe("Train with intention");
+    expect.soft(intro.h1).toBe("Heatwayve");
+    expect.soft(intro.kicker).toBe("Train with intention.");
     expect.soft(intro.lede).toBe("Evidence-based strength training that adjusts to what you actually lifted and keeps every muscle’s weekly volume honest.");
     for (const k of ["kicker", "kickerStyle", "h1", "h1Style", "lede", "ledeStyle"]) expect.soft(intro[k], k).toBe(masthead[k]);
     expect.soft(intro.h1Style).toContain("font-size: 45px");

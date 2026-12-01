@@ -29,7 +29,7 @@ import { DAY_CONFIG, DAY_NAMES, bonusForDay, ROTATION_AUTO, ROTATION_OPTIONAL, S
 import { deloadCardCopy, deloadDayOf, liveDeload, repTargetRepairs } from "@/lib/progression";
 import { planStartWeight, isWorkingWeight, scheduledPlan, deloadSessionSets } from "@/lib/programme-resolve";
 import { getLoadType, parseTimedReps, usesOptionalChrome, plannedRpe } from "@/lib/lift-translations";
-import { formatTonnage, weeklyTonnage } from "@/lib/analytics";
+import { formatTonnage, weeklyTonnage, recentForExercise } from "@/lib/analytics";
 import { SO_FAR, splitWeekSoFar } from "@/lib/chart-style";
 import { fetchWithTimeout } from "@/lib/net";
 import { resetConfigFor } from "@/lib/profile-actions";
@@ -47,9 +47,25 @@ function formatAgo(ms) {
   return "a while ago";
 }
 
-// The planned proximity-to-failure per row (plannedRpe) drives the heat mark
-// on the session preview rows (colour + height + the printed number: the
-// redundancy law).
+// The planned proximity-to-failure per row (plannedRpe) is a prescription,
+// not a measurement, so its mark is an outline in ink: height + the printed
+// number carry it. Heat fills only marks for effort actually logged.
+function PlanMark({ rpe }) {
+  return <span aria-hidden="true" style={{width:24,height:heatMarkHeight(rpe),border:`1.5px solid ${T.ink3}`,boxSizing:"border-box",borderRadius:T.rMark,flexShrink:0,alignSelf:"center"}}/>;
+}
+
+// Effort logged on a lift's top set, oldest to newest: filled heat marks,
+// the one place Home shows measured effort.
+function EffortMarks({ recent }) {
+  const shown = [...recent].reverse();
+  return (
+    <span aria-hidden="true" style={{display:"inline-flex",alignItems:"flex-end",gap:4,height:16}}>
+      {shown.map((r,i)=>(
+        <span key={r.date+i} style={{width:14,height:heatMarkHeight(r.effort),background:heatForRpe(r.effort),borderRadius:T.rMark}}/>
+      ))}
+    </span>
+  );
+}
 
 // A row's numbers as the session will open them: the live rep target, and
 // the weight the session plans (W, else the planned start). `working` says
@@ -242,6 +258,8 @@ function HomeScreen({rhythm,profileName,userWeek,strengthDaySessions,onEditWeek,
   const plan = { reps: due.reps, weights: due.weights, bodyweight, anchors: muscleAnchors };
   // The set counts the session will open with (deloadSessionSets).
   const shownSession = deloadSessionSets(viewSession, due.sets);
+  // The headline lift gets the card; the rest of the session lists under Begin.
+  const mainBlock = shownSession?.blocks.find(b => b.type === "main" && b.ex) || null;
   // The session view's own tag, for the day in view; null outside a deload.
   const deloadNow = liveDeload(activeDeload, history);
   // Windowed on the day in view, as liveDeload reads that day.
@@ -468,59 +486,40 @@ function HomeScreen({rhythm,profileName,userWeek,strengthDaySessions,onEditWeek,
         );
       })()}
 
-      {/* Strength day — session stats + list, on the ground between
-          hairlines. No card: measured data gets no containers. */}
+      {/* Strength day — the main lift as the day's one card (what you are
+          about to lift, and how the last ones felt), Begin straight under
+          it, then the session stats + the rest of the list on the ground. */}
       {cfg.canBegin && viewSession && (
         <>
           <Fade d={160}>
-            {(()=>{
-              // Every paired block counts: a finisher is a superset too.
-              const supersets = viewSession.blocks.filter(b=>b.exA&&b.exB).length;
+            {mainBlock && (()=>{
+              const ex = mainBlock.ex;
+              const p = rowPlan(ex, plan);
+              const rpe = plannedRpe("main", ex.name);
+              const mainRecent = recentForExercise(history, ex.name, 3);
+              const last = mainRecent[0];
+              const lastW = last?.topSet?.weight;
               return (
-                <div style={{margin:"20px 0 0",borderTop:`1px solid ${T.rule}`,borderBottom:`1px solid ${T.rule}`,display:"flex"}}>
-                  {[[String(viewSession.blocks.length),"blocks"],["~65","minutes"],[String(supersets),"supersets"]].map(([v,l],i)=>(
-                    <div key={l} style={{flex:1,padding:i===0?"13px 0 13px 24px":i===2?"13px 24px 13px 18px":"13px 0 13px 18px",borderLeft:i>0?`1px solid ${T.rule}`:"none"}}>
-                      <div style={{fontFamily:T.measured,fontSize:26,color:T.ink,letterSpacing:"-0.04em",lineHeight:1}}>{v}</div>
-                      <div style={{fontSize:12,color:T.ink2,marginTop:3}}>{l}</div>
+                <Card style={{margin:"22px 24px 0",padding:"16px 18px 14px"}}>
+                  <div style={{fontSize:13,color:T.ink2,marginBottom:4}}>Main lift</div>
+                  <div style={{fontSize:19,fontWeight:500,color:T.ink,lineHeight:1.25}}>{ex.name}</div>
+                  <div style={{display:"flex",alignItems:"baseline",justifyContent:"space-between",gap:12,marginTop:8}}>
+                    <div style={{display:"flex",alignItems:"baseline",gap:5}}>
+                      {p.kg != null
+                        ? <>{(!p.working || p.prefix) && <span style={{fontSize:14,color:T.ink2,marginRight:2}}>{p.prefix}{!p.working && "from"}</span>}<span style={{fontFamily:T.measured,fontSize:40,letterSpacing:"-0.04em",color:T.ink,lineHeight:1}}>{p.kg}</span><span style={{fontSize:14,color:T.ink2}}>{p.unit}</span></>
+                        : <span style={{fontSize:17,color:T.ink}}>Bodyweight</span>}
                     </div>
-                  ))}
-                </div>
+                    <span style={{fontSize:15,color:T.ink2}}><span style={{fontFamily:T.measured}}>{mainBlock.sets} × {p.reps}</span> · rpe <span style={{fontFamily:T.measured}}>{rpe}</span></span>
+                  </div>
+                  <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,marginTop:12,paddingTop:10,borderTop:`1px solid ${T.ruleFaint}`,fontSize:13,color:T.ink2}}>
+                    {last?.topSet
+                      ? <span>Last time <span style={{fontFamily:T.measured,color:T.ink}}>{lastW ?? "—"} × {last.topSet.reps ?? "—"}{last.effort != null ? ` @ ${last.effort%1===0?last.effort:last.effort.toFixed(1)}` : ""}</span></span>
+                      : <span>First time on this lift</span>}
+                    {mainRecent.some(r => r.effort != null) && <EffortMarks recent={mainRecent.filter(r => r.effort != null)}/>}
+                  </div>
+                </Card>
               );
             })()}
-            {/* What the rows' rpe asks, until three sessions are logged. */}
-            {historyCount < 3 && (
-              <div style={{margin:"10px 24px 0",fontSize:13,color:T.ink2,lineHeight:1.45}}>
-                <MonoNums>rpe 8 means about two reps left in the tank.</MonoNums>
-              </div>
-            )}
-            {/* Session list — every row prints what the session will open
-                with (a superset reads its A lift), the heat mark encodes the
-                planned proximity to failure in colour AND height, and the
-                number is always printed. */}
-            <div style={{padding:"2px 24px 0"}}>
-              {shownSession.blocks.map((b)=>{
-                const rpe   = plannedRpe(b.type, b.type==="main" ? b.ex?.name : (b.exA||b.ex)?.name);
-                const name  = b.type==="main"
-                  ? b.ex.name
-                  : `${(b.exA||b.ex).name} ↔ ${(b.exB||b.ex).name}`;
-                const p     = rowPlan(b.type==="main" ? b.ex : (b.exA||b.exB||b.ex), plan);
-                return (
-                  <div key={b.id} style={{display:"flex",alignItems:"center",gap:13,padding:"11px 0",borderBottom:`1px solid ${T.ruleFaint}`}}>
-                    <div style={{flex:1,minWidth:0}}>
-                      <div style={{fontSize:16,color:T.ink,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{name}</div>
-                      <div style={{fontSize:13,color:T.ink2,marginTop:2}}>
-                        <span style={{fontFamily:T.measured}}>{b.sets} × {p.reps}</span>
-                        {p.kg != null && <> {p.working ? "at" : "from"} {p.prefix}<span style={{fontFamily:T.measured}}>{p.kg}</span> {p.unit}</>}
-                      </div>
-                    </div>
-                    <span aria-hidden="true" style={{width:24,height:heatMarkHeight(rpe),background:heatForRpe(rpe),borderRadius:T.rMark,flexShrink:0,alignSelf:"center"}}/>
-                    <span style={{width:42,textAlign:"right",fontSize:13,color:T.ink2,flexShrink:0}}>rpe <span style={{fontFamily:T.measured}}>{rpe}</span></span>
-                  </div>
-                );
-              })}
-            </div>
-          </Fade>
-          <Fade d={220}>
             {isViewingToday && weekDone[todayIdx] ? (
               <div style={{margin:"14px 24px 0",padding:"14px 0",borderTop:`1px solid ${T.rule}`,borderBottom:`1px solid ${T.rule}`,display:"flex",alignItems:"center",gap:12}}>
                 <span aria-hidden="true" style={{width:24,height:heatMarkHeight(8),background:heatForRpe(8),borderRadius:T.rMark,flexShrink:0}}/>
@@ -549,6 +548,54 @@ function HomeScreen({rhythm,profileName,userWeek,strengthDaySessions,onEditWeek,
                 <Tag color={dayKey}>{viewDate.toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"})}</Tag>
               </div>
             )}
+          </Fade>
+          <Fade d={220}>
+            {(()=>{
+              // Every paired block counts: a finisher is a superset too.
+              const supersets = viewSession.blocks.filter(b=>b.exA&&b.exB).length;
+              return (
+                <div style={{margin:"20px 0 0",borderTop:`1px solid ${T.rule}`,borderBottom:`1px solid ${T.rule}`,display:"flex"}}>
+                  {[[String(viewSession.blocks.length),"blocks"],["~65","minutes"],[String(supersets),"supersets"]].map(([v,l],i)=>(
+                    <div key={l} style={{flex:1,padding:i===0?"13px 0 13px 24px":i===2?"13px 24px 13px 18px":"13px 0 13px 18px",borderLeft:i>0?`1px solid ${T.rule}`:"none"}}>
+                      <div style={{fontFamily:T.measured,fontSize:26,color:T.ink,letterSpacing:"-0.04em",lineHeight:1}}>{v}</div>
+                      <div style={{fontSize:12,color:T.ink2,marginTop:3}}>{l}</div>
+                    </div>
+                  ))}
+                </div>
+              );
+            })()}
+            {/* What the rows' rpe asks, until three sessions are logged. */}
+            {historyCount < 3 && (
+              <div style={{margin:"10px 24px 0",fontSize:13,color:T.ink2,lineHeight:1.45}}>
+                <MonoNums>rpe 8 means about two reps left in the tank.</MonoNums>
+              </div>
+            )}
+            {/* Session list — every row prints what the session will open
+                with (a superset reads its A lift), the heat mark encodes the
+                planned proximity to failure in colour AND height, and the
+                number is always printed. */}
+            <div style={{padding:"2px 24px 0"}}>
+              {shownSession.blocks.filter(b => b !== mainBlock).map((b)=>{
+                const rpe   = plannedRpe(b.type, b.type==="main" ? b.ex?.name : (b.exA||b.ex)?.name);
+                const name  = b.type==="main"
+                  ? b.ex.name
+                  : `${(b.exA||b.ex).name} ↔ ${(b.exB||b.ex).name}`;
+                const p     = rowPlan(b.type==="main" ? b.ex : (b.exA||b.exB||b.ex), plan);
+                return (
+                  <div key={b.id} style={{display:"flex",alignItems:"center",gap:13,padding:"11px 0",borderBottom:`1px solid ${T.ruleFaint}`}}>
+                    <div style={{flex:1,minWidth:0}}>
+                      <div style={{fontSize:16,color:T.ink,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{name}</div>
+                      <div style={{fontSize:13,color:T.ink2,marginTop:2}}>
+                        <span style={{fontFamily:T.measured}}>{b.sets} × {p.reps}</span>
+                        {p.kg != null && <> {p.working ? "at" : "from"} {p.prefix}<span style={{fontFamily:T.measured}}>{p.kg}</span> {p.unit}</>}
+                      </div>
+                    </div>
+                    <PlanMark rpe={rpe}/>
+                    <span style={{width:42,textAlign:"right",fontSize:13,color:T.ink2,flexShrink:0}}>rpe <span style={{fontFamily:T.measured}}>{rpe}</span></span>
+                  </div>
+                );
+              })}
+            </div>
           </Fade>
         </>
       )}
@@ -631,30 +678,22 @@ function HomeScreen({rhythm,profileName,userWeek,strengthDaySessions,onEditWeek,
         </Fade>
       )}
 
-      {/* Tonnage wave — the week's work, six weeks deep. The stroke heats
-          along its own length as it climbs. First-run: hidden until real
+      {/* Tonnage wave — the week's work, six weeks deep. Work moved, not
+          effort felt, so it is drawn in ink. First-run: hidden until real
           work exists (never simulated data). */}
       {hasWave && (
         <Fade d={240}>
           <div style={{margin:"22px 0 0",padding:"12px 24px 12px",borderTop:`1px solid ${T.rule}`,borderBottom:`1px solid ${T.rule}`}}>
             <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",marginBottom:8}}>
               <span style={{fontSize:13,color:T.ink2}}>Tonnage, six weeks</span>
-              <span data-so-far-label="" style={{fontSize:12,color:T.ink2}}><span style={{fontFamily:T.measured,color:T.heat[3]}}>{formatTonnage(waveSplit.soFar ?? 0)}</span> {SO_FAR.label}</span>
+              <span data-so-far-label="" style={{fontSize:12,color:T.ink2}}><span style={{fontFamily:T.measured,color:T.ink}}>{formatTonnage(waveSplit.soFar ?? 0)}</span> {SO_FAR.label}</span>
             </div>
             <svg width="100%" height="30" viewBox="0 0 342 30" preserveAspectRatio="none" style={{display:"block",overflow:"visible"}} aria-hidden="true">
-              <defs>
-                <linearGradient id="hwHomeWave" x1="0" y1="0" x2="1" y2="0">
-                  <stop offset="0" stopColor="var(--heat-0)"/>
-                  <stop offset="0.35" stopColor="var(--heat-1)"/>
-                  <stop offset="0.65" stopColor="var(--heat-2)"/>
-                  <stop offset="1" stopColor="var(--heat-3)"/>
-                </linearGradient>
-              </defs>
               <path
                 d={waveSplit.done.map((kg,i)=>`${i===0?"M":"L"} ${waveX(i)} ${waveY(kg)}`).join(" ")}
-                fill="none" stroke="url(#hwHomeWave)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+                fill="none" stroke="var(--ink-2)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
                 strokeDasharray="400" style={{animation:`hwDraw 1.1s ${T.ease} both`}}/>
-              <circle cx={waveX(waveSplit.done.length-1)} cy={waveY(waveSplit.done[waveSplit.done.length-1])} r="3.2" fill="var(--heat-3)"/>
+              <circle cx={waveX(waveSplit.done.length-1)} cy={waveY(waveSplit.done[waveSplit.done.length-1])} r="3.2" fill="var(--ink)"/>
               <circle data-so-far="" cx={waveX(waveSplit.done.length)} cy={waveY(waveSplit.soFar ?? 0)} r="3.2" fill={T.ink3} opacity={SO_FAR.opacity}/>
             </svg>
           </div>
@@ -995,7 +1034,7 @@ function StreakLine({rhythm, resting=false}){
   const over = completed > expected;
   return (
     <div style={{fontSize:12,color:T.ink2,marginTop:3}}>
-      <span style={{fontFamily:T.measured,color:T.ink}}>{over ? `${expected}+` : completed}</span> of <span style={{fontFamily:T.measured}}>{expected}</span> sessions, past <span style={{fontFamily:T.measured}}>{window}</span> days{over ? " · strong" : ""}
+      <span style={{fontFamily:T.measured,color:T.ink}}>{completed}</span> {completed === 1 ? "session" : "sessions"}, past <span style={{fontFamily:T.measured}}>{window}</span> days{over ? " · strong" : ""}
     </div>
   );
 }

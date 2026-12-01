@@ -1369,7 +1369,9 @@ export function DoneScreen({session,profileName,workingWeights,sessionStartWeigh
         <div style={{fontSize:13,color:T.ink2,marginBottom:12}}>
           {profileName} · {session.name}
         </div>
-        <h1 style={{...DISPLAY,fontWeight:500,fontSize:46,color:T.ink,marginBottom:12}}>
+        {/* The display face takes nouns only; the headline is a sentence, so
+            it speaks in the text face at its heaviest. */}
+        <h1 style={{fontFamily:T.text,fontWeight:600,fontSize:38,lineHeight:1.08,letterSpacing:"-0.02em",color:T.ink,marginBottom:14}}>
           {hi[0]}<br/>{hi[1]}
         </h1>
         {summaryLine && (

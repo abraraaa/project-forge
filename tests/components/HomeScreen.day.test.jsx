@@ -121,11 +121,13 @@ describe("home day card — rows read the live prescription", () => {
   beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date(2026, 8, 25, 9, 0)); }); // Fri 25 Sep
 
   const rowFor = (name) => screen.getByText(name).nextSibling.textContent;
+  // The main lift leads Home as its own card: weight, then sets × reps.
+  const mainCard = () => screen.getByText("Main lift").parentElement.textContent.replace(/\s+/g, " ");
 
   // Today's session is A (Back Squat 3 × 5 from 55 kg in the template).
   it("a stored target and working weight print as the session shows them", () => {
     render(home({ workingReps: { "Barbell Back Squat": 7 }, workingWeights: { "Barbell Back Squat": 162.5 } }));
-    expect(rowFor("Barbell Back Squat")).toBe("3 × 7 at 162.5 kg");
+    expect(mainCard()).toContain("Barbell Back Squat162.5kg3 × 7 · rpe 8");
     expect(document.body.textContent).not.toMatch(/× 5 from 55 kg/);
   });
 
@@ -136,7 +138,7 @@ describe("home day card — rows read the live prescription", () => {
 
   it("a target the session would repair prints repaired", () => {
     render(home({ workingReps: { "Barbell Back Squat": 3 }, workingWeights: { "Barbell Back Squat": 140 } }));
-    expect(rowFor("Barbell Back Squat")).toBe("3 × 5 at 140 kg");
+    expect(mainCard()).toContain("Barbell Back Squat140kg3 × 5 · rpe 8");
   });
 
   // Day A pairs the lunge with the landmine press and the hip extension with

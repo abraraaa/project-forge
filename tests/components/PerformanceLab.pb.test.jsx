@@ -29,31 +29,20 @@ const squat = (weight, reps) => ({ name: "Barbell Back Squat", muscle: "Quads", 
 const rowFor = (lift) => screen.getByRole("button", { name: new RegExp(`^${lift}: estimated 1RM`) });
 const open = (lift) => fireEvent.click(rowFor(lift));
 
-describe("PerformanceLab — share glyph", () => {
+describe("PerformanceLab — share", () => {
   const history = [session(daysAgo(2), [squat(100, 5)]), session(daysAgo(6), [squat(95, 5)])];
 
-  it("shares without toggling the row", async () => {
+  it("lives in the opened trend and shares without closing it", async () => {
     render(<PerformanceLab history={history} onBack={() => {}} />);
     const row = rowFor("Barbell Back Squat");
-    expect(row.getAttribute("aria-expanded")).toBe("false");
-    fireEvent.click(screen.getByRole("button", { name: "Share Barbell Back Squat trend" }));
-    expect(row.getAttribute("aria-expanded")).toBe("false");
-    expect(renderShareCard).toHaveBeenCalledTimes(1);
-    expect(renderShareCard.mock.calls[0][0].lift).toBe("Barbell Back Squat");
-    await vi.waitFor(() => expect(shareCanvas).toHaveBeenCalledTimes(1));
-
+    expect(screen.queryByRole("button", { name: "Share Barbell Back Squat trend" })).toBeNull();
     open("Barbell Back Squat");
     expect(row.getAttribute("aria-expanded")).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: "Share Barbell Back Squat trend" }));
     expect(row.getAttribute("aria-expanded")).toBe("true");
-  });
-
-  it("keeps Enter and Space on the share glyph away from the row", () => {
-    render(<PerformanceLab history={history} onBack={() => {}} />);
-    const share = screen.getByRole("button", { name: "Share Barbell Back Squat trend" });
-    fireEvent.keyDown(share, { key: "Enter" });
-    fireEvent.keyDown(share, { key: " " });
-    expect(rowFor("Barbell Back Squat").getAttribute("aria-expanded")).toBe("false");
+    expect(renderShareCard).toHaveBeenCalledTimes(1);
+    expect(renderShareCard.mock.calls[0][0].lift).toBe("Barbell Back Squat");
+    await vi.waitFor(() => expect(shareCanvas).toHaveBeenCalledTimes(1));
   });
 });
 

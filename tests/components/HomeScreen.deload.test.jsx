@@ -51,7 +51,7 @@ describe("Home inside a deload", () => {
     // Numerals in the mono face; one line, no separate tag.
     expect(word.parentElement.querySelectorAll(`span[style*="font-family"]`).length).toBe(2);
     // The deload's two sets at the deload weight.
-    expect(rowOf(main)).toContain("2 × 5 at 65 kg");
+    expect(rowOf(main)).toContain(`${main}65kg2 × 5`);
   });
 
   it("the week names the deload days, and a day outside it carries no tag", () => {
@@ -84,8 +84,8 @@ describe("Home previewing a day after the deload", () => {
       activeDeload={{ startedAt: new Date(2026, 8, 23, 8, 0).toISOString(), plannedDays: 3, preDeloadWeights: { [sat]: 100 } }} />);
     fireEvent.click(screen.getByRole("button", { name: "Saturday" }));
     expect(flat(container.textContent)).not.toContain("deload, day");
-    expect(rowOf(sat)).toContain("at 100 kg");
-    expect(rowOf(sat)).not.toContain("65 kg");
+    expect(rowOf(sat)).toContain(`${sat}100kg3 × 5`);
+    expect(rowOf(sat)).not.toContain("65kg");
   });
 });
 
@@ -98,7 +98,7 @@ describe("Home with no deload", () => {
     expect(container.textContent.toLowerCase()).not.toContain("deload");
     expect(container.innerHTML.toLowerCase()).not.toContain("deload");
     expect(container.innerHTML).not.toContain("underline");
-    expect(rowOf(main)).toContain("at 100 kg");
+    expect(rowOf(main)).toContain(`${main}100kg3 × 5`);
   });
 });
 

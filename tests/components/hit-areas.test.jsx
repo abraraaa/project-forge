@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
-// Quit, the session overview button, the Lab's Home link and the share glyph
+// Quit, the session overview button, the Lab's Home link and the trend's share link
 // each take a 44px hit area, with negative margins that keep their pixels
 // where they were.
 import { describe, it, expect, afterEach } from "vitest";
-import { render, screen, cleanup } from "@testing-library/react";
+import { render, screen, cleanup, fireEvent } from "@testing-library/react";
 import { SessionScreen } from "../../components/SessionScreen.jsx";
 import PerformanceLab from "../../components/PerformanceLab.jsx";
 
@@ -50,13 +50,12 @@ describe("44px hit areas, same pixels", () => {
     expectHit44(screen.getByLabelText("Open session overview"));
   });
 
-  it("the Lab's Home link and the share glyph", () => {
+  it("the Lab's Home link and the trend's share link", () => {
     render(<PerformanceLab history={history()} onBack={() => {}} />);
     expectHit44(screen.getByText("Home").closest("button"));
-    const share = screen.getAllByLabelText(/^Share .* trend$/)[0];
-    expectHit44(share);
-    // The margins keep the glyph's right edge and centre.
-    expect(share.style.marginLeft).toBe("-29px");
-    expect(share.style.marginTop).toBe("-12.5px");
+    // Share sits in the trend a lift row opens.
+    expect(screen.queryAllByLabelText(/^Share .* trend$/)).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: /^Barbell Back Squat: estimated 1RM/ }));
+    expectHit44(screen.getAllByLabelText(/^Share .* trend$/)[0]);
   });
 });

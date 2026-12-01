@@ -39,13 +39,14 @@ describe("Home prints a power lift's target at RPE 7", () => {
       fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${day}`) }));
       const main = SESSIONS.flatMap((x) => x.blocks).filter((b) => b.type === "main").map((b) => b.ex.name)
         .find((n) => screen.queryByText(n));
-      seen[main] = rowOf(main);
+      // The main lift is Home's card: its target reads "sets × reps · rpe N".
+      seen[main] = flat(screen.getByText("Main lift").parentElement.textContent).match(/· rpe (\d+)/)?.[0];
     }
     void sessions;
-    expect(seen["Power Clean"], JSON.stringify(seen)).toMatch(/rpe 7$/);
+    expect(seen["Power Clean"], JSON.stringify(seen)).toBe("· rpe 7");
     const others = Object.keys(seen).filter((n) => n !== "Power Clean");
     expect(others.length).toBeGreaterThan(0);
-    for (const n of others) expect(seen[n], n).toMatch(/rpe 8$/);
+    for (const n of others) expect(seen[n], n).toBe("· rpe 8");
   });
 });
 
