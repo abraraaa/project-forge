@@ -1931,7 +1931,7 @@ describe("TrainerClientView: the house buttons", () => {
     openLift("Barbell Back Squat");
     expect(size(within(sheetEl()).getByRole("button", { name: "Add to changes" }))).toEqual(QUIET);
     const cancel = within(sheetEl()).getByRole("button", { name: "Cancel" });
-    expect([cancel.style.fontSize, cancel.style.color]).toEqual(["13px", "var(--ink-3)"]);
+    expect([cancel.style.fontSize, cancel.style.color]).toEqual(["13px", "var(--ink-2)"]);
     tap("More weight"); tap("Add to changes");
     expect(size(within(/** @type {HTMLElement} */ (tab("Plan").querySelector("[data-tray]"))).getByRole("button", { name: /Review/ }))).toEqual(QUIET);
     await review();
@@ -2011,10 +2011,10 @@ describe("TrainerClientView: the house buttons", () => {
     expect([tag.style.fontSize, tag.style.fontWeight]).toEqual(["12px", "500"]);
   });
 
-  it("Download CSV is a house link: 13 px in ink3 with the arrow, never underlined", () => {
+  it("Download CSV is a house link: 13 px in ink2 with the arrow, never underlined", () => {
     render(<TrainerClientView client={client} view={view()} clientRef="hwg_abc" onExport={vi.fn(async () => null)}/>);
     const btn = within(sharing()).getByRole("button", { name: "Download CSV" });
-    expect([btn.style.fontSize, btn.style.color, btn.style.textDecoration]).toEqual(["13px", "var(--ink-3)", ""]);
+    expect([btn.style.fontSize, btn.style.color, btn.style.textDecoration]).toEqual(["13px", "var(--ink-2)", ""]);
     expect(btn.lastElementChild?.outerHTML).toBe(glyphHtml({ name: "arrowRight", size: 11 }));
   });
 

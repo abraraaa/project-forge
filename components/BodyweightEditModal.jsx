@@ -178,7 +178,7 @@ function BodyweightEditModalInner({ kg, setKg, onClose, onSave, isFirstTime, pro
     </button>
   );
   const quiet = (label, onClick) => (
-    <button onClick={onClick} disabled={busy} style={{ width: "100%", padding: "12px", background: "none", border: "none", cursor: "pointer", fontSize: 13, color: T.ink3, fontFamily: T.text }}>{label}</button>
+    <button onClick={onClick} disabled={busy} style={{ width: "100%", padding: "12px", background: "none", border: "none", cursor: "pointer", fontSize: 13, color: T.ink2, fontFamily: T.text }}>{label}</button>
   );
   // Picker triggers are <label htmlFor> — native association opens the hidden
   // file input with no ref access (react-hooks/refs stays quiet, and it's
@@ -190,7 +190,7 @@ function BodyweightEditModalInner({ kg, setKg, onClose, onSave, isFirstTime, pro
     </label>
   );
   const quietLabel = (label) => (
-    <label htmlFor={PICKER_ID} role="button" style={{ display: "block", width: "100%", padding: "12px", textAlign: "center", cursor: "pointer", fontSize: 13, color: T.ink3, boxSizing: "border-box", fontFamily: T.text }}>{label}</label>
+    <label htmlFor={PICKER_ID} role="button" style={{ display: "block", width: "100%", padding: "12px", textAlign: "center", cursor: "pointer", fontSize: 13, color: T.ink2, boxSizing: "border-box", fontFamily: T.text }}>{label}</label>
   );
 
   const titles = { weight: "Bodyweight", offer: COPY.offerTitle, secure: COPY.secureTitle, camera: COPY.cameraTitle, done: COPY.doneTitle };

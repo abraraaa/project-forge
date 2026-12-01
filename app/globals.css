@@ -1,10 +1,10 @@
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-/* ─── Bone & Ember — the mode contract ──────────────────────────────────────
-   Light is the identity (ink on uncoated bone); dark is a derived mode.
+/* ─── Sand & Ember — the mode contract ──────────────────────────────────────
+   Light is the identity (ink on uncoated sand); dark is a derived mode.
    Only four things flip: ground, raised surface, ink, and the thermal
    ramp's direction (the ramp always runs AWAY from the ground — darker on
-   bone, brighter on ash). Both ramps keep an identical hue sequence and
+   sand, brighter on ash). Both ramps keep an identical hue sequence and
    monotonic L*, so the greyscale/CVD guarantees hold either way.
 
    color-scheme: light dark tells the UA we follow the system appearance.
@@ -18,7 +18,7 @@
 }
 
 /* ─── The mode contract, one axis ──────────────────────────────────────────
-   Every flipped token declares its bone and ash values ONCE via
+   Every flipped token declares its sand and ash values ONCE via
    light-dark(), resolved by the element's used color-scheme. Auto follows
    the system through `light dark` above; the Profile toggle (lib/theme.js)
    overrides by setting an inline color-scheme on <html> — inline beats
@@ -36,62 +36,66 @@
    consume these vars — its ground is the direct declaration below. */
 body {
 
-  --ground:  light-dark(#F2E9E3, #1A1512);
-  --surface: light-dark(#FBF6F2, #241D19);
-  --ink:     light-dark(#241C19, #F2E9E3);
-  --ink-2:   light-dark(#6A5B54, #B5A79E);
+  --ground:  light-dark(#DED5C5, #1A1512);
+  --surface: light-dark(#F5EFE4, #241D19);
+  --ink:     light-dark(#1F1915, #F2E9E3);
+  --ink-2:   light-dark(#4F453D, #B5A79E);
   /* Non-text in BOTH modes (§13): glyphs, hairlines, scale numerals,
      disabled labels — never sentences. Light value clears the 3:1 glyph
      floor; body/support copy floors at --ink-2. */
-  --ink-3:   light-dark(#8F7D74, #857870);
-  --rule:       light-dark(#E0D2C9, rgba(242, 233, 227, 0.1));
-  --rule-faint: light-dark(rgba(36, 28, 25, 0.07), rgba(242, 233, 227, 0.07));
+  --ink-3:   light-dark(#5E5349, #857870);
+  --rule:       light-dark(#C9BEAC, rgba(242, 233, 227, 0.1));
+  --rule-faint: light-dark(rgba(31, 25, 21, 0.08), rgba(242, 233, 227, 0.07));
 
-  /* Thermal ramp — ink density is intensity on bone (L* 84→71→58→45→32,
-     hatch 22); same hue sequence with lightness inverted on ash, where
+  /* Thermal ramp — ink density is intensity on sand (L* 74→60→45→35→20,
+     hatch 11); same hue sequence with lightness inverted on ash, where
      emission is intensity. The ramp always runs AWAY from the ground. */
-  --heat-0: light-dark(#E3CFC6, #6E625C);
-  --heat-1: light-dark(#D3A492, #9C6A56);
-  --heat-2: light-dark(#C07B63, #BE7E62);
-  --heat-3: light-dark(#A65340, #D69A7A);
-  --heat-4: light-dark(#82301F, #EBBEA0);
-  --heat-over: light-dark(#5A1C12, #F6DCC4);
-  --hatch-line: light-dark(rgba(242, 233, 227, 0.4), rgba(26, 21, 18, 0.45));
+  --heat-0: light-dark(#D3AE98, #6E625C);
+  --heat-1: light-dark(#C97C62, #9C6A56);
+  --heat-2: light-dark(#B44531, #BE7E62);
+  --heat-3: light-dark(#9A271A, #D69A7A);
+  --heat-4: light-dark(#5C1712, #EBBEA0);
+  --heat-over: light-dark(#3C0E0B, #F6DCC4);
+  --hatch-line: light-dark(rgba(222, 213, 197, 0.4), rgba(26, 21, 18, 0.45));
 
   /* The under-dosed outsider (below MEV) — the only non-thermal data colour. */
   --under: light-dark(#6F8189, #8FA6B5);
 
-  /* Day keys — categorical, costume-only. Session identifiers ONLY. */
-  --key-strength: light-dark(#A65340, #D69A7A);
-  --key-cardio:   light-dark(#4E6674, #9FB8C6);
-  --key-hiit:     light-dark(#5F5070, #B3A3CC);
+  /* Day keys — categorical, costume-only. Session identifiers ONLY. Hues
+     sit off the heat ramp so a day's type never reads as an effort:
+     bronze (strength), slate (cardio), dusk violet (HIIT). */
+  --key-strength: light-dark(#7A5A2E, #C9A472);
+  --key-cardio:   light-dark(#4A6676, #9FB8C6);
+  --key-hiit:     light-dark(#5E4E72, #B3A3CC);
 
   /* The appearance switch's lit glyphs — warm oxide sun, slate moon.
      State colour (it names the chosen mode), not data; own tokens so the
      day-key and under-MEV meanings stay unborrowed. */
-  --sun:  light-dark(#A65340, #BE7E62);
+  --sun:  light-dark(#9A271A, #BE7E62);
   --moon: light-dark(#4E6674, #9FB8C6);
 
-  /* Commit actions — the one coloured surface. */
-  --commit:     light-dark(#A65340, #BE7E62);
-  --commit-ink: light-dark(#F6EEE8, #1A1512);
+  /* Commit actions — ink, never a colour. A commit before the effort
+     (Begin, Start) claims nothing; heat arrives only where effort was
+     measured, so a commit that carries an effort takes that effort's
+     bloomed stop instead (see the RPE sheet's Log). */
+  --commit:     light-dark(#1F1915, #F2E9E3);
+  --commit-ink: light-dark(#F5EFE4, #1A1512);
 
   /* Ink-on-heat (§13) — mechanical, never a component judgement. The flip
-     point differs per mode (stop 3 on bone, stop 2 on ash — the inverted
-     ramp inverts the ink rule), so the per-stop aliases below carry the
-     mode split; components read the alias for their bloom stop.
+     point is stop 2 in both modes (the inverted ramp inverts which ink, not
+     where); the per-stop aliases below carry the mode split, and components
+     read the alias for their bloom stop.
      Heat-carrying fills QUANTIZE to that stop — a continuous gradient
      crosses the flip mid-slide and drives its label below the text floor.
      Dark stops 0–1 sit at the licensed 3:1 mark floor with light ink; the
      number and RIR words always print beside them. */
-  --on-heat-lo: light-dark(#241C19, #F2E9E3);
-  --on-heat-hi: light-dark(#F6EEE8, #241C19);
+  --on-heat-lo: light-dark(#1F1915, #F2E9E3);
+  --on-heat-hi: light-dark(#F5EFE4, #241C19);
   --on-heat-0: var(--on-heat-lo);
   --on-heat-1: var(--on-heat-lo);
-  /* The flip differential: light still reads lo here, dark already reads
-     hi — and the two values coincide at ink #241C19, so the stop is a
-     constant. If either palette moves, re-derive this from the §13 table. */
-  --on-heat-2: #241C19;
+  /* Both modes flip at stop 2 (sand ink 3.2:1 on it, light 4.8:1). If
+     either palette moves, re-derive this from the §13 table. */
+  --on-heat-2: var(--on-heat-hi);
   --on-heat-3: var(--on-heat-hi);
   --on-heat-4: var(--on-heat-hi);
   --on-heat-over: var(--on-heat-hi);
@@ -100,22 +104,22 @@ body {
      highlight on dark — light always comes from above. The offsets differ
      per mode, which light-dark() can't express alone, so each token
      stacks both edges and fades the wrong one to transparent. */
-  --elev:        inset 0 -1px 0 light-dark(rgba(36, 28, 25, 0.08), transparent),
+  --elev:        inset 0 -1px 0 light-dark(rgba(31, 25, 21, 0.1), transparent),
                  inset 0 1px 0 light-dark(transparent, rgba(242, 233, 227, 0.07));
-  --elev-strong: inset 0 -1px 0 light-dark(rgba(36, 28, 25, 0.18), transparent),
+  --elev-strong: inset 0 -1px 0 light-dark(rgba(31, 25, 21, 0.22), transparent),
                  inset 0 1px 0 light-dark(transparent, rgba(255, 255, 255, 0.14));
 
   /* Vellum (sheets, toasts, timer pill only) + scrim dim. No
      backdrop-filter anywhere — never-list. */
-  --vellum: light-dark(rgba(251, 246, 242, 0.94), rgba(36, 29, 25, 0.94));
-  --scrim:      light-dark(rgba(36, 28, 25, 0.38), rgba(0, 0, 0, 0.5));
-  --scrim-deep: light-dark(rgba(36, 28, 25, 0.52), rgba(0, 0, 0, 0.62));
+  --vellum: light-dark(rgba(245, 239, 228, 0.94), rgba(36, 29, 25, 0.94));
+  --scrim:      light-dark(rgba(31, 25, 21, 0.38), rgba(0, 0, 0, 0.5));
+  --scrim-deep: light-dark(rgba(31, 25, 21, 0.52), rgba(0, 0, 0, 0.62));
 
   /* Pressed-surface tint for quiet (non-commit) touchables. */
-  --press: light-dark(#F1E7DF, #2C241F);
+  --press: light-dark(#D6CCBB, #2C241F);
   /* Its warm centre, under the thumb. Dark lifts only a step off --press so
      the quiet press never reads as light. P3 raises the light half below. */
-  --press-quiet: light-dark(#F4E4D6, #3A2F28);
+  --press-quiet: light-dark(#D9C4AE, #3A2F28);
   /* Commit-surface press bloom. Derived from --commit rather than picked
      from the heat ramp: the ramp encodes effort, and --commit already sits
      on it (heat-3 light, heat-2 dark), so a bloom that TRAVELLED the ramp
@@ -127,7 +131,7 @@ body {
 
   /* Recessed well — the RPE track's unfilled bed, drum troughs. Slightly
      below the ground; the one "inset" tone. */
-  --well: light-dark(#E8DCD4, #241D19);
+  --well: light-dark(#D3C9B8, #241D19);
 }
 
 html, body {
@@ -147,7 +151,7 @@ html {
      (see the mode-contract note above), so html can't see them — and a
      direct declaration is exactly what resolves correctly on the root.
      Keep in sync with --ground and the parse-time <style> in layout.jsx. */
-  background: light-dark(#F2E9E3, #1A1512);
+  background: light-dark(#DED5C5, #1A1512);
 }
 body {
   /* Ground tone on html/body, deliberately: this is what Safari 26 SAMPLES
@@ -208,7 +212,7 @@ input, button, textarea, select { font: inherit; }
    surfaces — uncoated against coated. As the ground's own background it
    composites once; a fixed full-viewport overlay repaints every scroll
    frame (the old GrainOverlay). One desaturated turbulence asset serves
-   BOTH modes — the same noise darkens bone and scatters light on ash —
+   BOTH modes — the same noise darkens sand and scatters light on ash —
    two octaves: 120px tooth + 640px mottle, ~5% each. Never over type,
    never over a data mark.
 
@@ -249,7 +253,7 @@ input, button, textarea, select { font: inherit; }
   overflow-x: clip;
 }
 
-/* §14.3 — substrate drops at night. The tooth is tuned for bone (~5%);
+/* §14.3 — substrate drops at night. The tooth is tuned for sand (~5%);
    OLED blacks amplify the same asset into visible noise on ash, so dark
    runs its own cut at 2.5% + 1.5%. Keyed off data-mode, NOT a media query
    — the manual toggle must retune the substrate too, and background-image
@@ -634,9 +638,9 @@ body.forge-diag-no-pluslighter ::view-transition-new(root) {
 body { --trend-1: var(--heat-1); --trend-2: var(--heat-2); --trend-3: var(--heat-3); }
 @supports (color: color(display-p3 1 1 1)) {
   body {
-    --trend-1: light-dark(oklch(75% 0.11 40), var(--heat-1));
-    --trend-2: light-dark(oklch(64% 0.15 38), var(--heat-2));
-    --trend-3: light-dark(oklch(53% 0.18 34), var(--heat-3));
+    --trend-1: light-dark(oklch(62% 0.15 36), var(--heat-1));
+    --trend-2: light-dark(oklch(52% 0.19 31), var(--heat-2));
+    --trend-3: light-dark(oklch(45% 0.18 29), var(--heat-3));
   }
 }
 .forge-lift {
