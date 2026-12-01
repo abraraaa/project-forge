@@ -10,6 +10,9 @@ const LINKS = [
   ["/anatomy", "Anatomy"],
   ["/volume-landmarks", "Volume landmarks"],
   ["/progressive-overload", "Progressive overload"],
+  ["/compare/hevy", "vs Hevy"],
+  ["/compare/strong", "vs Strong"],
+  ["/compare/rp-hypertrophy", "vs RP Hypertrophy"],
   ["/privacy", "Privacy"],
 ];
 

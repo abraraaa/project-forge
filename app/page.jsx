@@ -48,6 +48,11 @@ export default function Page() {
               don&rsquo;t have to train to failure, and how the next session earns its weight.
             </li>
             <li style={{ marginTop: 12 }}>
+              Compared with <Link href="/compare/hevy" style={LINK}>Hevy</Link>,{" "}
+              <Link href="/compare/strong" style={LINK}>Strong</Link> and{" "}
+              <Link href="/compare/rp-hypertrophy" style={LINK}>RP Hypertrophy</Link> — who should pick which.
+            </li>
+            <li style={{ marginTop: 12 }}>
               <Link href="/privacy" style={LINK}>Privacy</Link> — what we hold, and how to delete it.
             </li>
           </ul>
