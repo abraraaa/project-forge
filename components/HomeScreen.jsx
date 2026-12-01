@@ -16,7 +16,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { useState, useEffect, useMemo, useRef } from "react";
-import { T, DISPLAY, heatForRpe, heatMarkHeight } from "@/lib/tokens";
+import { T, DISPLAY, heatForRpe, heatMarkHeight, rpeValue } from "@/lib/tokens";
 import { mondayIndex, addDaysIso, daysBetween, todayLocalIso } from "@/lib/dates";
 import { isStrengthRecord } from "@/lib/day-state";
 import { Fade, Card, Tag, MonoNums, DeloadWord } from "@/components/ui";
@@ -28,7 +28,7 @@ import { useModalA11y } from "@/lib/a11y";
 import { DAY_CONFIG, DAY_NAMES, bonusForDay, ROTATION_AUTO, ROTATION_OPTIONAL, SESSIONS, applyFocusToSession, applyRotationToSession, applyMainLiftsToSession } from "@/lib/programme";
 import { deloadCardCopy, deloadDayOf, liveDeload, repTargetRepairs } from "@/lib/progression";
 import { planStartWeight, isWorkingWeight, scheduledPlan, deloadSessionSets } from "@/lib/programme-resolve";
-import { getLoadType, parseTimedReps, usesOptionalChrome, plannedRpe } from "@/lib/lift-translations";
+import { getLoadType, parseTimedReps, usesOptionalChrome, acceptsOptionalWeight, loggedKgFor, plannedRpe } from "@/lib/lift-translations";
 import { formatTonnage, weeklyTonnage, recentForExercise } from "@/lib/analytics";
 import { SO_FAR, splitWeekSoFar } from "@/lib/chart-style";
 import { fetchWithTimeout } from "@/lib/net";
@@ -55,13 +55,14 @@ function PlanMark({ rpe }) {
 }
 
 // Effort logged on a lift's top set, oldest to newest: filled heat marks,
-// the one place Home shows measured effort.
+// the one place Home shows measured effort. Takes { date, rpe } with rpe
+// already a number (rpeValue), since older records store effort labels.
 function EffortMarks({ recent }) {
   const shown = [...recent].reverse();
   return (
     <span aria-hidden="true" style={{display:"inline-flex",alignItems:"flex-end",gap:4,height:16}}>
       {shown.map((r,i)=>(
-        <span key={r.date+i} style={{width:14,height:heatMarkHeight(r.effort),background:heatForRpe(r.effort),borderRadius:T.rMark}}/>
+        <span key={r.date+i} style={{width:14,height:heatMarkHeight(r.rpe),background:heatForRpe(r.rpe),borderRadius:T.rMark}}/>
       ))}
     </span>
   );
@@ -496,9 +497,15 @@ function HomeScreen({rhythm,profileName,userWeek,strengthDaySessions,onEditWeek,
               const ex = mainBlock.ex;
               const p = rowPlan(ex, plan);
               const rpe = plannedRpe("main", ex.name);
-              const mainRecent = recentForExercise(history, ex.name, 3);
+              // A travel session is body-loaded, so it is never this lift's
+              // last time (as the session's own last-time cell reads it).
+              const mainRecent = recentForExercise(history, ex.name, 3, { travel: false });
+              const efforts = mainRecent
+                .map(r => ({ date: r.date, rpe: rpeValue(r.topSet?.rpe) ?? rpeValue(r.effort) }))
+                .filter(r => r.rpe != null);
               const last = mainRecent[0];
-              const lastW = last?.topSet?.weight;
+              const lastW = loggedKgFor(last?.topSet ?? null, acceptsOptionalWeight(getLoadType(ex)));
+              const lastRpe = last ? (rpeValue(last.topSet?.rpe) ?? rpeValue(last.effort)) : null;
               return (
                 <Card style={{margin:"22px 24px 0",padding:"16px 18px 14px"}}>
                   <div style={{fontSize:13,color:T.ink2,marginBottom:4}}>Main lift</div>
@@ -513,9 +520,9 @@ function HomeScreen({rhythm,profileName,userWeek,strengthDaySessions,onEditWeek,
                   </div>
                   <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,marginTop:12,paddingTop:10,borderTop:`1px solid ${T.ruleFaint}`,fontSize:13,color:T.ink2}}>
                     {last?.topSet
-                      ? <span>Last time <span style={{fontFamily:T.measured,color:T.ink}}>{lastW ?? "—"} × {last.topSet.reps ?? "—"}{last.effort != null ? ` @ ${last.effort%1===0?last.effort:last.effort.toFixed(1)}` : ""}</span></span>
+                      ? <span>Last time <span style={{fontFamily:T.measured,color:T.ink}}>{lastW != null ? `${lastW} kg` : "—"} × {last.topSet.reps ?? "—"}{lastRpe != null ? ` @ ${lastRpe%1===0?lastRpe:lastRpe.toFixed(1)}` : ""}</span></span>
                       : <span>First time on this lift</span>}
-                    {mainRecent.some(r => r.effort != null) && <EffortMarks recent={mainRecent.filter(r => r.effort != null)}/>}
+                    {efforts.length > 0 && <EffortMarks recent={efforts}/>}
                   </div>
                 </Card>
               );

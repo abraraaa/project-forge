@@ -32,7 +32,7 @@ import { SyncStatus } from "@/lib/storage";
 import { recentForExercise, sessionSummaryLine, liftBests } from "@/lib/analytics";
 import BestSet from "@/components/BestSet";
 import { isCountedSet } from "@/lib/counted-set";
-import { getLoadType, swapLoadType, weightStepForLoadType, parseTimedReps, WEIGHT_CAPTIONS, nextRung, acceptsAddedWeight, isBodyweightMovement, acceptsOptionalWeight, usesOptionalChrome, addedLoadFor, loggedAddedKg, ADDED_LOAD_MAX_KG, plannedRpe } from "@/lib/lift-translations";
+import { getLoadType, swapLoadType, weightStepForLoadType, parseTimedReps, WEIGHT_CAPTIONS, nextRung, acceptsAddedWeight, isBodyweightMovement, acceptsOptionalWeight, usesOptionalChrome, addedLoadFor, loggedAddedKg, loggedKgFor, ADDED_LOAD_MAX_KG, plannedRpe } from "@/lib/lift-translations";
 import { getTempo, decodeTempo } from "@/lib/exercise-tempo";
 import { resolveVid } from "@/lib/exercise-videos";
 
@@ -261,16 +261,6 @@ export function SessionOverviewSheet({ session, currentBlockIdx, draftLog, onJum
   );
 }
 
-// A logged top set's kg, only where it means what this lift's kg means.
-// A pure bodyweight set's weight counts only as a proven added load
-// (loggedAddedKg), and only on a lift that takes one. A body-loaded set on a
-// loaded lift (a travel session) says nothing about its bar or dumbbell
-// weight. The last-time cell and the history sheet it opens both read this.
-function loggedKgFor(top, optionalWeight) {
-  if (!top) return null;
-  if (top.loadType === "bodyweight") return optionalWeight ? loggedAddedKg(top, "bodyweight") : null;
-  return top.weight ?? null;
-}
 
 // ─── Recent-history sanity-check sheet ──────────────────────────────────────
 // Shows the last N performances of the active exercise. Read-only; renders
