@@ -513,7 +513,7 @@ function HomeScreen({rhythm,profileName,userWeek,strengthDaySessions,onEditWeek,
                   <div style={{display:"flex",alignItems:"baseline",justifyContent:"space-between",gap:12,marginTop:8}}>
                     <div style={{display:"flex",alignItems:"baseline",gap:5}}>
                       {p.kg != null
-                        ? <>{(!p.working || p.prefix) && <span style={{fontSize:14,color:T.ink2,marginRight:2}}>{p.prefix}{!p.working && "from"}</span>}<span style={{fontFamily:T.measured,fontSize:40,letterSpacing:"-0.04em",color:T.ink,lineHeight:1}}>{p.kg}</span><span style={{fontSize:14,color:T.ink2}}>{p.unit}</span></>
+                        ? <>{(!p.working || p.prefix) && <span style={{fontSize:14,color:T.ink2,marginRight:2}}>{[!p.working && "from", p.prefix.trimEnd()].filter(Boolean).join(" ")}</span>}<span style={{fontFamily:T.measured,fontSize:40,letterSpacing:"-0.04em",color:T.ink,lineHeight:1}}>{p.kg}</span><span style={{fontSize:14,color:T.ink2}}>{p.unit}</span></>
                         : <span style={{fontSize:17,color:T.ink}}>Bodyweight</span>}
                     </div>
                     <span style={{fontSize:15,color:T.ink2}}><span style={{fontFamily:T.measured}}>{mainBlock.sets} × {p.reps}</span> · rpe <span style={{fontFamily:T.measured}}>{rpe}</span></span>
