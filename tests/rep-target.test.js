@@ -83,7 +83,7 @@ describe("wiring", () => {
   it("the reps drum carries the tone", () => {
     expect(read("components/SessionScreen.jsx")).toContain("tone={target.timed?null:(v)=>repTone(v,rec)}");
   });
-  it("the press lift is P3 where supported", () => {
-    expect(read("app/globals.css")).toMatch(/@supports \(color: color\(display-p3 1 1 1\)\) \{\s*:root \{ --press-lift: color\(display-p3/);
+  it("the press lift carries no wide-gamut literal: it derives from the ink commit", () => {
+    expect(read("app/globals.css")).not.toMatch(/--press-lift:\s*color\(display-p3/);
   });
 });

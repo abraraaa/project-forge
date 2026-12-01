@@ -30,10 +30,10 @@ describe("--press-lift stays off the heat ramp", () => {
     expect(decl, "a hex literal can drift onto a ramp step").not.toMatch(/#[0-9a-f]{3,8}/i);
   });
 
-  it("lifts toward white rather than toward another token", () => {
-    // Mixing toward --commit-ink would darken in dark mode, where ink is near
-    // black; the lift has to read as light in both.
-    expect(css).toMatch(/--press-lift:\s*color-mix\(in oklab, var\(--commit\) \d+%, white\)/);
+  it("moves away from the ink commit in each mode: toward white on light, toward black on dark", () => {
+    // The commit is ink in both modes (near-black on sand, near-white on
+    // ash), so a lift toward white alone vanishes on the dark-mode commit.
+    expect(css).toMatch(/--press-lift:\s*light-dark\(color-mix\(in oklab, var\(--commit\) \d+%, white\),\s*color-mix\(in oklab, var\(--commit\) \d+%, black\)\)/);
   });
 });
 

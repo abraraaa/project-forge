@@ -59,7 +59,7 @@ body {
   --hatch-line: light-dark(rgba(222, 213, 197, 0.4), rgba(26, 21, 18, 0.45));
 
   /* The under-dosed outsider (below MEV) — the only non-thermal data colour. */
-  --under: light-dark(#6F8189, #8FA6B5);
+  --under: light-dark(#566870, #8FA6B5);
 
   /* Day keys — categorical, costume-only. Session identifiers ONLY. Hues
      sit off the heat ramp so a day's type never reads as an effort:
@@ -120,14 +120,12 @@ body {
   /* Its warm centre, under the thumb. Dark lifts only a step off --press so
      the quiet press never reads as light. P3 raises the light half below. */
   --press-quiet: light-dark(#D9C4AE, #3A2F28);
-  /* Commit-surface press bloom. Derived from --commit rather than picked
-     from the heat ramp: the ramp encodes effort, and --commit already sits
-     on it (heat-3 light, heat-2 dark), so a bloom that TRAVELLED the ramp
-     would animate through positions that mean something elsewhere. 12% is
-     the lift that stays furthest from any ramp step in both modes. */
-  --press-lift: color-mix(in oklab, var(--commit) 88%, white);
-  /* Wide gamut where the panel has it — chosen on device over oklch as the
-     more intentional of the two. The sRGB lift above is the fallback. */
+  /* Commit-surface press lift. Derived from --commit, never the heat ramp:
+     the ramp encodes effort, and a press is not one. The commit is ink, so
+     the lift moves AWAY from it — toward white on the dark light-mode
+     commit, toward black on the pale dark-mode one. */
+  --press-lift: light-dark(color-mix(in oklab, var(--commit) 88%, white),
+                           color-mix(in oklab, var(--commit) 85%, black));
 
   /* Recessed well — the RPE track's unfilled bed, drum troughs. Slightly
      below the ground; the one "inset" tone. */
@@ -616,8 +614,8 @@ body.forge-diag-no-pluslighter ::view-transition-new(root) {
   .forge-press.forge-tint::before { transition: none; }
 }
 
-/* Commit-surface press LIFT — light under the thumb, on the ONE coloured
-   surface. Not called a bloom: that word already means the effort-ramp colour
+/* Commit-surface press LIFT — light under the thumb, on commit surfaces
+   only. Not called a bloom: that word already means the effort-ramp colour
    transition (§13).
    Opt-in via .forge-lift, and NEVER on a bottom-anchored sheet: those get
    haptics only (see the give rule above).
@@ -625,9 +623,6 @@ body.forge-diag-no-pluslighter ::view-transition-new(root) {
    surface itself stays matte and nothing composites that did not before.
    --x/--y come from lib/press-lift.js; without them it centres, which is a
    degraded but correct default. */
-@supports (color: color(display-p3 1 1 1)) {
-  :root { --press-lift: color(display-p3 0.98 0.60 0.44); }
-}
 
 /* Lab trend ramp — the drill-down's heat gradient. Declared on body like
    the heat tokens it reads (a :root declaration cannot see them and the
