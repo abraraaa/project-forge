@@ -9,7 +9,7 @@
 import Link from "next/link";
 import {
   OVERLOAD_TITLE, OVERLOAD_DESCRIPTION, OVERLOAD_SOCIAL_TITLE, OVERLOAD_SOCIAL_DESCRIPTION,
-  OVERLOAD_EYEBROW, OVERLOAD_H1, OVERLOAD_INTRO, OVERLOAD_SECTIONS, OVERLOAD_TABLE,
+  OVERLOAD_EYEBROW, OVERLOAD_AUTHOR, OVERLOAD_H1, OVERLOAD_INTRO, OVERLOAD_SECTIONS, OVERLOAD_TABLE,
   OVERLOAD_FAQS, OVERLOAD_SOURCES, OVERLOAD_CLOSING, OVERLOAD_PUBLISHED, linkParts,
 } from "@/lib/overload-copy";
 import {
@@ -87,6 +87,7 @@ export default function ProgressiveOverloadPage() {
     url: URL,
     published: OVERLOAD_PUBLISHED,
     modified: OVERLOAD_MODIFIED,
+    author: OVERLOAD_AUTHOR,
     citations: OVERLOAD_SOURCES,
   });
   const faqLd = faqPageJsonLd(URL, OVERLOAD_FAQS);
@@ -103,7 +104,7 @@ export default function ProgressiveOverloadPage() {
 
       <div style={{ marginTop: 32 }}>
         <div style={{ fontSize: 13, color: T.ink2, marginBottom: 8 }}>
-          {OVERLOAD_EYEBROW}{OVERLOAD_MODIFIED ? ` · Last reviewed ${reviewedLabel(OVERLOAD_MODIFIED)}` : ""}
+          {OVERLOAD_EYEBROW} · {OVERLOAD_AUTHOR}{OVERLOAD_MODIFIED ? ` · Last reviewed ${reviewedLabel(OVERLOAD_MODIFIED)}` : ""}
         </div>
         <h1 style={{ ...DISPLAY, fontSize: 38, color: T.ink, margin: 0 }}>{OVERLOAD_H1}</h1>
         {OVERLOAD_INTRO.map((p, i) => (
