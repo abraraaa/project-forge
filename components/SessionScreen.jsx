@@ -32,6 +32,7 @@ import { SyncStatus } from "@/lib/storage";
 import { recentForExercise, sessionSummaryLine, liftBests } from "@/lib/analytics";
 import BestSet from "@/components/BestSet";
 import { isCountedSet } from "@/lib/counted-set";
+import { loggedOnBlock } from "@/lib/session-progress";
 import { getLoadType, swapLoadType, weightStepForLoadType, parseTimedReps, WEIGHT_CAPTIONS, nextRung, acceptsAddedWeight, isBodyweightMovement, acceptsOptionalWeight, usesOptionalChrome, addedLoadFor, loggedAddedKg, loggedKgFor, ADDED_LOAD_MAX_KG, plannedRpe } from "@/lib/lift-translations";
 import { getTempo, decodeTempo } from "@/lib/exercise-tempo";
 import { resolveVid } from "@/lib/exercise-videos";
@@ -180,10 +181,8 @@ export function SessionOverviewSheet({ session, currentBlockIdx, draftLog, onJum
   const titleId = "session-overview-title";
 
   const blockState = session.blocks.map((b, i) => {
-    const saved = draftLog?.blocks?.[b.id];
-    const pairs = saved?.exercises
-      ? Math.max(0, ...Object.values(saved.exercises).map(ex => (ex.sets || []).length))
-      : 0;
+    // Logged or skipped, as the host counts a block (lib/session-progress.js).
+    const pairs = loggedOnBlock(draftLog, b.id);
     const total = b.sets || 0;
     let state = "upcoming";
     if (i === currentBlockIdx) state = "current";
@@ -546,7 +545,7 @@ function RoundRecap({ round, of, label, sides, onEdit }) {
 }
 
 // ─── Session ──────────────────────────────────────────────────────────────────
-export function SessionScreen({session,block,blockIdx,totalBlocks,setNum,phase,isSS,blockSets,nextExName=null,onNext,backTo=null,onJumpToBlock,activeEx,resolvedExA,resolvedExB,resolvedEx,swapKey,onSwap,showVid,setShowVid,getW,getR,editTarget,setEditTarget,planWeights={},setPlanWeights,planReps={},setPlanReps,prescribedReps={},coachLine=null,travel=false,history=[],loggedSets=[],awaitRpe,ssRoundDone,restActive,restRemain,setRestActive,setRestRemain,onCommit,onLog,onQuit,onShowOverview,bodyweight,addedLoads={},setAddedLoad,canReach=false,reachStep=2.5,reachArmed=false,onTakeReach,onDeclineReach,deloadDay=null,deloadBase=null,maxSets=null}){
+export function SessionScreen({session,block,blockIdx,totalBlocks,setNum,phase,isSS,blockSets,nextExName=null,onNext,backTo=null,onJumpToBlock,activeEx,resolvedExA,resolvedExB,resolvedEx,swapKey,onSwap,showVid,setShowVid,getW,getR,editTarget,setEditTarget,planWeights={},setPlanWeights,planReps={},setPlanReps,prescribedReps={},coachLine=null,travel=false,history=[],loggedSets=[],awaitRpe,ssRoundDone,restActive,restRemain,setRestActive,setRestRemain,onCommit,onLog,onSkip,roundSkips=[],onQuit,onShowOverview,bodyweight,addedLoads={},setAddedLoad,canReach=false,reachStep=2.5,reachArmed=false,onTakeReach,onDeclineReach,deloadDay=null,deloadBase=null,maxSets=null}){
   const [swapEx,setSwapEx]=useState(null);
   const partnerEx=isSS?(phase==="A"?resolvedExB:resolvedExA):null;
   const vidEx    =isSS?(phase==="A"?resolvedExA:resolvedExB):resolvedEx;
@@ -687,14 +686,14 @@ export function SessionScreen({session,block,blockIdx,totalBlocks,setNum,phase,i
 
       {rating ? (
         <RoundRecap round={setNum} of={setsDue} label={block.label}
-          sides={[roundSide("A", resolvedExA), roundSide("B", resolvedExB)].filter((s) => s.name)}
+          sides={[roundSide("A", resolvedExA), roundSide("B", resolvedExB)].filter((s) => s.name && !roundSkips.includes(s.side))}
           onEdit={setEditTarget}/>
       ) : <>
       <div style={{padding:"18px 20px 0"}}>
         {/* Kicker — the room's live state: set count + slot. Never a sentence. */}
         <div style={{fontSize:13,color:T.ink2,marginBottom:8}}>
           {blockDone
-            ? <>All <span style={{fontFamily:T.measured}}>{setsDue}</span> {isSS?"rounds":"sets"} logged · {block.label}</>
+            ? <>All <span style={{fontFamily:T.measured}}>{setsDue}</span> {isSS?"rounds":"sets"} {loggedSets.some((r)=>r.skipped)?"done":"logged"} · {block.label}</>
             : lastSet
             ? <>{isSS?"Last round":"Last set"} · {block.label}{isSS?` ${phase}`:""}</>
             : <>{isSS?"Round":"Set"} <span style={{fontFamily:T.measured}}>{setNum}</span> of <span style={{fontFamily:T.measured}}>{setsDue}</span> · {block.label}{isSS?` ${phase}`:""}</>}
@@ -923,6 +922,10 @@ export function SessionScreen({session,block,blockIdx,totalBlocks,setNum,phase,i
           }).reverse().map(({ s, rpe, n }, idx) => (
             <div key={n} style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"11px 0",borderBottom:`1px solid ${T.ruleFaint}`,animation:idx===0?`hwSettle 480ms ${T.ease} both`:undefined}}>
               <span style={{fontSize:13,color:T.ink2}}>{isSS?"Round":"Set"} <span style={{fontFamily:T.measured}}>{n}</span></span>
+              {s.skipped ? (
+                /* Nothing was lifted, so nothing is measured: no figures, no heat. */
+                <span style={{fontSize:13,color:T.ink3}}>Skipped</span>
+              ) : (
               <span style={{display:"flex",alignItems:"center",gap:12}}>
                 <span style={{fontSize:13,color:T.ink}}>
                   {s.weight!=null && <><span style={{fontFamily:T.measured,fontSize:14}}>{s.weight}</span> kg <span style={{fontFamily:T.measured,fontSize:14}}>×</span> </>}
@@ -933,6 +936,7 @@ export function SessionScreen({session,block,blockIdx,totalBlocks,setNum,phase,i
                 {rpe!=null && <span aria-hidden="true" className={idx===0?"hw-heat-arrive":undefined}
                   style={/** @type {any} */ ({width:24,height:heatMarkHeight(rpe),background:heatForRpe(rpe),borderRadius:T.rMark,"--heat-to":heatForRpe(rpe),"--t-bloom":T.tBloom})}/>}
               </span>
+              )}
             </div>
           ))}
         </div>
@@ -948,6 +952,11 @@ export function SessionScreen({session,block,blockIdx,totalBlocks,setNum,phase,i
         <>
           {/* The partner reads before the action it explains. Nothing during
               B: the counter and the button already say it. */}
+          {isSS&&!fork&&phase==="B"&&roundSkips.includes("A")&&partnerEx&&(
+            <div style={{margin:"14px 20px 0",fontSize:13,color:T.ink2}}>
+              {partnerEx.name} skipped this round
+            </div>
+          )}
           {isSS&&!fork&&phase==="A"&&partnerEx&&(
             <div style={{margin:"14px 20px 0",fontSize:13,color:T.ink2}}>
               Then {partnerEx.name} · <MonoNums>{partnerFigures}</MonoNums>, no rest
@@ -1066,6 +1075,17 @@ export function SessionScreen({session,block,blockIdx,totalBlocks,setNum,phase,i
           {showRestHint&&restActive&&(
             <div style={{padding:"0 20px"}}>
               <RestProgressLine active={restActive} remain={restRemain} total={block.rest} />
+            </div>
+          )}
+          {/* Skip — one set (a superset: one side, this round) at a time, so
+              letting a set go is easy and wiping a block never is. Quiet
+              text, never the commit's black, never heat: nothing is measured. */}
+          {!fork&&onSkip&&(
+            <div style={{margin:"6px 20px 0",display:"flex",justifyContent:"flex-end"}}>
+              <button onClick={()=>{haptic.tap();onSkip();}}
+                style={{...linkBtn,minHeight:44,padding:"0 4px",fontSize:13,color:T.ink2}}>
+                {isSS?<>Skip {activeEx?.name} this round</>:"Skip this set"}
+              </button>
             </div>
           )}
           {/* Ramp sets logged as working sets read as misses to the engine.

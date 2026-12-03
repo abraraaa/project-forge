@@ -1,0 +1,144 @@
+// @vitest-environment jsdom
+// ─────────────────────────────────────────────────────────────────────────────
+// Skipping a set, through the real host and the real store: one set (a
+// superset: one side, one round) at a time. A skip is recorded as skipped,
+// never as a set; it counts toward the block, so the fork never points back
+// at it; a superset side skipped leaves its partner logged and rated alone;
+// both sides skipped is a round with nothing to rate; and the record carries
+// the count. Only the router and analytics are stubbed.
+//
+// Text queries, not getByRole: see SessionScreen.surface.test.jsx.
+// ─────────────────────────────────────────────────────────────────────────────
+
+import { describe, it, expect, afterEach, vi } from "vitest";
+import { render, screen, cleanup, fireEvent } from "@testing-library/react";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: () => {}, push: () => {} }) }));
+vi.mock("@vercel/analytics", () => ({ track: () => {} }));
+
+import SessionHost from "../../components/SessionHost.jsx";
+import { P, D, H, BW, SessionIntent } from "../../lib/storage.js";
+
+afterEach(() => { cleanup(); vi.useRealTimers(); });
+
+const WHO = "Sky";
+const flat = (s) => s.replace(/\s+/g, " ").trim();
+const tap = (re) => fireEvent.click(screen.getByText(re).closest("button"));
+const kicker = (re) => screen.queryAllByText((_, el) => !!el && re.test(flat(el.textContent))).at(-1) ?? null;
+
+function start() {
+  vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout", "setInterval", "clearInterval"] });
+  vi.setSystemTime(Date.parse("2026-10-07T09:00:00.000Z"));
+  P.setActive(WHO);
+  P.saveWeights(WHO, { "Barbell Back Squat": 100, "Barbell Bench Press": 60 });
+  BW.set(WHO, 78);
+  SessionIntent.stash(WHO, { sessionIdx: 0 });   // Strength A: two mains, two supersets, a finisher
+  render(<SessionHost />);
+  fireEvent.click(screen.getByText("Normal"));
+  fireEvent.click(screen.getByText(/Start session/));
+}
+const logSet = () => { tap("Log set"); tap(/Log at/); };
+const logRound = () => { tap("Log A — into B"); tap("Log B — round done"); tap(/Log at/); };
+const mainsDone = () => { for (let b = 0; b < 2; b++) { for (let s = 0; s < 3; s++) logSet(); tap(/^Next: /); } };
+const draft = () => D.load(WHO).draft;
+const nameA = () => document.querySelector("h1").textContent;
+
+describe("skipping a set on a straight block", () => {
+  it("records it as skipped, never as a set, and the block counts it done", () => {
+    start();
+    logSet();
+    tap("Skip this set");
+    expect(kicker(/^Last set · /)).toBeTruthy();
+    const squat = draft().blocks.a1.exercises["Barbell Back Squat"];
+    expect(squat.sets).toHaveLength(1);
+    expect(draft().skips).toEqual({ a1: { "Barbell Back Squat": [2] } });
+    // The ledger shows it in its own place, with no figures.
+    expect(screen.getByText("Skipped")).toBeTruthy();
+    logSet();
+    // Three of three done: the fork moves on, not back.
+    expect(kicker(/^All 3 sets done · /)).toBeTruthy();
+    expect(screen.getByText(/^Next: /)).toBeTruthy();
+    expect(screen.queryByText(/^Back to /)).toBeNull();
+  });
+
+  it("starts no rest: nothing was lifted", () => {
+    start();
+    tap("Skip this set");
+    expect(screen.queryByLabelText(/^Resting, /)).toBeNull();
+  });
+});
+
+describe("skipping a side of a superset", () => {
+  it("B carries on alone: logged and rated by itself, A recorded as skipped", () => {
+    start();
+    mainsDone();
+    const a = nameA();
+    tap(`Skip ${a} this round`);
+    expect(kicker(/^Round 1 of 3 · Superset B$/)).toBeTruthy();
+    expect(screen.getByText(`${a} skipped this round`)).toBeTruthy();
+    const b = nameA();
+    tap("Log B — round done");
+    // The round recap holds B only.
+    expect(screen.queryByText(a)).toBeNull();
+    expect(screen.getByText(b)).toBeTruthy();
+    tap(/Log at/);
+    const saved = draft().blocks.ass1.exercises;
+    expect(Object.keys(saved)).toEqual([b]);
+    expect(saved[b].sets).toHaveLength(1);
+    expect(draft().skips.ass1).toEqual({ [a]: [1] });
+    expect(kicker(/^Round 2 of 3 · Superset A$/)).toBeTruthy();
+  });
+
+  it("A done, B skipped: the round is rated on A", () => {
+    start();
+    mainsDone();
+    const a = nameA();
+    tap("Log A — into B");
+    const b = nameA();
+    tap(`Skip ${b} this round`);
+    expect(screen.getByText("How hard was that round?")).toBeTruthy();
+    tap(/Log at/);
+    expect(Object.keys(draft().blocks.ass1.exercises)).toEqual([a]);
+    expect(draft().skips.ass1).toEqual({ [b]: [1] });
+  });
+
+  it("both sides skipped: the round is behind you, with nothing to rate", () => {
+    start();
+    mainsDone();
+    const a = nameA();
+    tap(`Skip ${a} this round`);
+    const b = nameA();
+    tap(`Skip ${b} this round`);
+    expect(screen.queryByText("How hard was that round?")).toBeNull();
+    expect(kicker(/^Round 2 of 3 · Superset A$/)).toBeTruthy();
+    expect(draft().blocks.ass1).toBeUndefined();
+    expect(draft().skips.ass1).toEqual({ [a]: [1], [b]: [1] });
+  });
+});
+
+describe("the finished record", () => {
+  it("carries the skips as a count per lift; the sets are only those lifted", () => {
+    start();
+    logSet();
+    tap("Skip this set");
+    tap("Skip this set");
+    tap(/^Next: /);
+    for (let s = 0; s < 3; s++) logSet();
+    tap(/^Next: /);
+    const a = nameA();
+    for (let r = 0; r < 3; r++) { tap(`Skip ${a} this round`); tap("Log B — round done"); tap(/Log at/); }
+    tap(/^Next: /);
+    for (let r = 0; r < 3; r++) logRound();
+    tap(/^Next: /);
+    for (let r = 0; r < 4; r++) logRound();
+    tap("Finish session");
+    const rec = H.get(WHO).at(-1);
+    expect(rec.skips).toEqual([
+      { block: "a1", name: "Barbell Back Squat", sets: 2 },
+      { block: "ass1", name: a, sets: 3 },
+    ]);
+    const squat = rec.blocks.find((bl) => bl.id === "a1").exercises[0];
+    expect(squat.sets).toHaveLength(1);
+    expect(rec.blocks.find((bl) => bl.id === "ass1").exercises.map((e) => e.name)).not.toContain(a);
+  });
+});

@@ -39,7 +39,7 @@ import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { track } from "@vercel/analytics";
 import {
-  P, newDraftLog, logSet, finaliseDraft, scaleForReadiness, planStartWeight, rpeToRir,
+  P, newDraftLog, logSet, skipSet, skippedOn, finaliseDraft, scaleForReadiness, planStartWeight, rpeToRir,
 } from "@/lib/storage";
 import {
   localSource, localSinks, coachedSource, coachedSinks, sessionDrum, recordOnDay, mintSessionSetId, capDraftSets,
@@ -202,6 +202,8 @@ export default function SessionHost({ mode = null } = {}) {
   const [editTarget, setEditTarget] = useState(null);
   const [awaitRpe, setAwaitRpe]     = useState(false);
   const [ssRoundDone, setSsRoundDone] = useState(false);
+  // Superset sides skipped this round (handleSkip), until the round is done.
+  const [roundSkips, setRoundSkips] = useState(/** @type {string[]} */ ([]));
   const [restActive, setRestActive]   = useState(false);
   const [restRemain, setRestRemain]   = useState(180);
   const draftLogRef = useRef(null);
@@ -316,15 +318,11 @@ export default function SessionHost({ mode = null } = {}) {
       let resumeBlockIdx = 0;
       let setsOnCurrent = 0;
       for (let i = 0; i < session.blocks.length; i++) {
-        const saved = draft.blocks[session.blocks[i].id];
-        if (!saved) continue;
-        const setsHere = Object.values(saved.exercises || {})
-          .reduce((n, ex) => n + (ex.sets || []).length, 0);
+        // Logged or skipped: a skipped set is behind the lifter too.
+        const setsHere = loggedOnBlock(draft, session.blocks[i].id);
         if (setsHere > 0) {
           resumeBlockIdx = i;
-          setsOnCurrent = Math.max(
-            ...Object.values(saved.exercises || {}).map(ex => (ex.sets || []).length)
-          );
+          setsOnCurrent = setsHere;
         }
       }
       draftLogRef.current = draft;
@@ -682,7 +680,9 @@ export default function SessionHost({ mode = null } = {}) {
   const maybeFlash = (rpe) => {
     // A superset's rating covers both sides of the round, so every claim the
     // line makes has to hold for both.
-    const lifts = (isSS ? [resolvedExA, resolvedExB] : [activeEx]).filter((ex) => ex?.name);
+    const lifts = (isSS
+      ? [["A", resolvedExA], ["B", resolvedExB]].filter(([side]) => !roundSkips.includes(side)).map(([, ex]) => ex)
+      : [activeEx]).filter((ex) => ex?.name);
     if (lifts.length === 0) return;
     // Measured against the prescription, not the template: the drum moves
     // today's plan, and a climbed target is still the target.
@@ -744,10 +744,15 @@ export default function SessionHost({ mode = null } = {}) {
 
   const commitLog = (rpe) => {
     maybeFlash(rpe);
+    // A superset side skipped this round is recorded as skipped, never as a
+    // set at the round's rating.
     const exes = isSS
-      ? [resolveExFn(block.id, "A", block.exA), resolveExFn(block.id, "B", block.exB)]
+      ? [["A", resolveExFn(block.id, "A", block.exA)], ["B", resolveExFn(block.id, "B", block.exB)]]
+        .filter(([side]) => !roundSkips.includes(side)).map(([, ex]) => ex)
       : [resolveExFn(block.id, null, block.ex)];
+    if (isSS) writeRoundSkips(roundSkips);
     exes.forEach(ex => pushSetToDraft(ex, rpe));
+    setRoundSkips([]);
     setReachArmed(false);            // a reach is one set, never a mode
     // Past the last set the block stays put: the screen forks into "Add
     // another set" or Next (handleNext). Never advances on its own.
@@ -777,6 +782,45 @@ export default function SessionHost({ mode = null } = {}) {
     setAwaitRpe(true);
   };
 
+  // ─── Skipping a set ───────────────────────────────────────────────────────
+  // One set at a time, never a whole block: the lifter who isn't feeling it
+  // halfway in can let a set go, and each one is a choice of its own. A
+  // skipped set is recorded as skipped (lib/storage.js skipSet), never as a
+  // zero-rep set, so the engine reads it as absent evidence (no miss, no
+  // deload) and the trainer sees it for what it was. In a superset the side
+  // goes for this round only: the partner is logged and rated alone, and a
+  // round with both sides skipped is skipped whole, with no rating.
+  const writeRoundSkips = (sides) => {
+    if (!draftLogRef.current) return;
+    for (const side of sides) {
+      const ex = resolveExFn(block.id, side, side === "A" ? block.exA : block.exB);
+      if (ex?.name) skipSet(draftLogRef.current, { blockId: block.id, exerciseName: ex.name, setNum });
+    }
+  };
+  const handleSkip = () => {
+    if (!draftLogRef.current || !activeEx?.name) return;
+    if (isSS) {
+      const skipped = [...roundSkips, phase];
+      if (phase === "A") { setRoundSkips(skipped); setPhase("B"); return; }
+      setPhase("A");
+      if (!skipped.includes("A")) {
+        // A was done: the round is rated on A alone.
+        setRoundSkips(skipped);
+        setSsRoundDone(true);
+        return;
+      }
+      // Both sides let go: the round is behind the lifter, with nothing to rate.
+      writeRoundSkips(skipped);
+      setRoundSkips([]);
+    } else {
+      skipSet(draftLogRef.current, { blockId: block.id, exerciseName: activeEx.name, setNum });
+    }
+    setReachArmed(false);
+    sinks.draft.save(draftLogRef.current, { swaps: sessionSwaps, sessionWeights, sessionReps });
+    // No rest is started: nothing was lifted.
+    setSetNum(p => p + 1);
+  };
+
   // The fork's primary: move on to the next block still to do, or finish.
   const handleNext = () => {
     const target = nextUnfinishedIdx(activeSession, draftLogRef.current, blockIdx);
@@ -784,6 +828,7 @@ export default function SessionHost({ mode = null } = {}) {
     setBlockIdx(target);
     setSetNum(loggedOnBlock(draftLogRef.current, activeSession.blocks[target].id) + 1);
     setPhase("A");
+    setRoundSkips([]);
     // Rest carried over from the last block runs no longer than this one's
     // own. The deadline moves with it, or the next tick would undo the cap.
     const cap = activeSession.blocks[target].rest;
@@ -797,11 +842,9 @@ export default function SessionHost({ mode = null } = {}) {
     if (typeof targetIdx !== "number" || targetIdx < 0) return;
     if (!activeSession?.blocks?.[targetIdx]) return;
     const targetBlock = activeSession.blocks[targetIdx];
-    const saved = draftLogRef.current?.blocks?.[targetBlock.id];
-    const pairs = saved?.exercises
-      ? Math.max(0, ...Object.values(saved.exercises).map(ex => (ex.sets || []).length))
-      : 0;
+    const pairs = loggedOnBlock(draftLogRef.current, targetBlock.id);
     setBlockIdx(targetIdx);
+    setRoundSkips([]);
     // Unclamped: clamping landed you on the last set of a finished block,
     // reading as "one still to do" while the overview called it Done.
     setSetNum(pairs + 1);
@@ -958,10 +1001,17 @@ export default function SessionHost({ mode = null } = {}) {
     // A fresh wrapper each time, so readers re-derive from the mutated draft.
     setDraftView(draftLogRef.current ? { ...draftLogRef.current } : null);
     const saved = draftLogRef.current?.blocks?.[block?.id];
-    if (!saved?.exercises) { setLoggedSets([]); return; }
-    const ex = saved.exercises[activeEx?.name]
-      ?? Object.values(saved.exercises)[0];
-    setLoggedSets((ex?.sets || []).map(s => ({ weight: s.weight ?? null, reps: s.reps ?? null, rpe: s.rpe ?? null })));
+    const own = activeEx?.name && (saved?.exercises?.[activeEx.name] || skippedOn(draftLogRef.current, block?.id, activeEx.name).length);
+    const name = own || !saved?.exercises ? activeEx?.name : Object.values(saved.exercises)[0]?.name;
+    const logged = (saved?.exercises?.[name]?.sets || []).map(s => ({ weight: s.weight ?? null, reps: s.reps ?? null, rpe: s.rpe ?? null }));
+    // Skipped sets take their own places in the ledger, between the logged ones.
+    const skipped = new Set(skippedOn(draftLogRef.current, block?.id, name));
+    const rows = [];
+    for (let n = 1, li = 0; n <= logged.length + skipped.size; n++) {
+      if (skipped.has(n)) rows.push({ skipped: true });
+      else if (li < logged.length) rows.push(logged[li++]);
+    }
+    setLoggedSets(rows);
   }, [flow, blockIdx, setNum, phase, block?.id, activeEx?.name]);
 
   // ─── Render ────────────────────────────────────────────────────────────────
@@ -983,7 +1033,7 @@ export default function SessionHost({ mode = null } = {}) {
     history, loggedSets,
     awaitRpe, ssRoundDone,
     restActive, restRemain, setRestActive, setRestRemain,
-    onCommit: commitLog, onLog: handleLog, onQuit: handleQuit,
+    onCommit: commitLog, onLog: handleLog, onSkip: handleSkip, roundSkips, onQuit: handleQuit,
     onShowOverview: () => {
       setOverviewDraftSnapshot(draftLogRef.current);
       setSessionOverviewOpen(true);

@@ -1003,16 +1003,25 @@ function NoteLine({ label, note }) {
   );
 }
 
+/** "1 set skipped", "3 sets skipped". */
+export const skippedWords = (n) => `${n} ${n === 1 ? "set" : "sets"} skipped`;
+
 function SessionRow({ session, note = null, onNote }) {
   const head = [isoDayLabel(session.date), session.scheduledLetter, BAND[session.readiness] || "Readiness not logged"]
     .filter(Boolean).join(" · ");
+  // Sets the client skipped (lib/trainer-view.js): beside the lift's logged
+  // sets, or on a row of its own when none of its sets were done.
+  const skipped = new Map((session.skips || []).map((k) => [k.name, k.sets]));
   const rows = [];
   for (const b of session.blocks || []) {
     for (const ex of b?.exercises || []) {
       const parts = setsParts(ex);
-      if (parts) rows.push({ name: ex.name || "Exercise", ...parts });
+      if (!parts) continue;
+      rows.push({ name: ex.name || "Exercise", ...parts, skipped: skipped.get(ex.name) ?? null });
+      skipped.delete(ex.name);
     }
   }
+  for (const [name, sets] of skipped) rows.push({ name, work: null, feel: null, skipped: sets });
   return (
     <div data-session={session.date} style={{ borderTop: `1px solid ${T.ruleFaint}`, padding: "12px 0" }}>
       <div style={{ fontSize: 15, fontWeight: 500, color: T.ink }}><Nums text={head}/></div>
@@ -1023,10 +1032,13 @@ function SessionRow({ session, note = null, onNote }) {
         // Load and reps lead at reading size; effort follows, quieter.
         <div key={i} style={{ marginTop: 8, lineHeight: 1.45 }}>
           <div style={{ fontSize: 14, color: T.ink2 }}>{r.name}</div>
-          <div style={{ fontSize: 15, color: T.ink }}>
-            <Nums text={r.work}/>
-            {r.feel && <span style={{ fontSize: 13, color: T.ink2, marginLeft: 8 }}><Nums text={r.feel}/></span>}
-          </div>
+          {r.work && (
+            <div style={{ fontSize: 15, color: T.ink }}>
+              <Nums text={r.work}/>
+              {r.feel && <span style={{ fontSize: 13, color: T.ink2, marginLeft: 8 }}><Nums text={r.feel}/></span>}
+            </div>
+          )}
+          {r.skipped && <div data-skipped="" style={{ fontSize: 13, color: T.ink2 }}><Nums text={skippedWords(r.skipped)}/></div>}
         </div>
       ))}
       {note && <NoteLine label="Your note" note={note}/>}

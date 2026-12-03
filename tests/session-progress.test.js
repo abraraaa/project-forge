@@ -42,6 +42,20 @@ describe("nextUnfinishedIdx", () => {
   });
 });
 
+describe("skipped sets count toward a block", () => {
+  it("a skipped set is done: logged plus skipped, per lift, the most of any", () => {
+    const d = { blocks: { main: { exercises: { Squat: { sets: sets(1) } } } }, skips: { main: { Squat: [2, 3] } } };
+    expect(loggedOnBlock(d, "main")).toBe(3);
+    expect(nextUnfinishedIdx(session, d, -1)).toBe(1);
+  });
+  it("a superset round with one side skipped is a round; both skipped, with nothing logged, too", () => {
+    const one = { blocks: { ss1: { exercises: { Row: { sets: sets(1) } } } }, skips: { ss1: { Bench: [1] } } };
+    expect(loggedOnBlock(one, "ss1")).toBe(1);
+    const none = { blocks: {}, skips: { ss1: { Bench: [1], Row: [1] } } };
+    expect(loggedOnBlock(none, "ss1")).toBe(1);
+  });
+});
+
 describe("unfinishedBlocks", () => {
   it("straight sets: short and skipped blocks count, in order", () => {
     const d = draft({ main: { exercises: { Squat: { sets: sets(2) } } } });
