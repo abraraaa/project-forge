@@ -314,7 +314,7 @@ export default function TrainerView() {
       setPhase("error");
     }
   };
-  const loadRoster = async () => { const r = await fetchRoster(); applyRoster(r); return r; };
+  const loadRoster = async () => applyRoster(await fetchRoster());
   const onFirstRoster = useEffectEvent(applyRoster);
   // The first roster's answer, which the way back from a session reads too (below).
   const firstRoster = useRef(/** @type {Promise<{ status: number, body: any }> | null} */ (null));
@@ -355,7 +355,7 @@ export default function TrainerView() {
     if (r.status === 200) {
       ceremony.current = null;
       if (typeof r.body.name === "string") setMe(r.body.name);
-      if ((await loadRoster()).status === 200) openDesk();
+      await loadRoster();
       return;
     }
     // The panels name the trainer as clients see them: the server's name.
@@ -424,7 +424,7 @@ export default function TrainerView() {
     });
     ceremony.current = null;
     setBusy(false);
-    if (r.status === 200) { if ((await loadRoster()).status === 200) openDesk(); return; }
+    if (r.status === 200) { await loadRoster(); return; }
     // Setting up directly is the admin's (and a trainer who never accepted); anyone else applies.
     if (r.status === 403 && r.body.apply) { setPhase("apply"); return; }
     if (r.status === 409 && r.body.needsNativePasskey) { setLegacy(true); return; }
@@ -473,11 +473,6 @@ export default function TrainerView() {
   };
   const openClient = (i) => openRow(i, clients[i]);
   const openSelf = () => openRow(-1, SELF_ROW);
-  // On a desk the pane never starts empty: once a roster is in, your own
-  // training opens in place, with no history entry, so Back still leaves the
-  // roster. Never a client's: opening one logs a look in their access log,
-  // and a look is only ever the trainer's own choice.
-  const openDesk = () => { if (window.matchMedia?.(WIDE_QUERY).matches) showClient(-1, SELF_ROW, { quiet: true }); };
   // Back from a session with a client (the coach page's Send, or its back
   // row): /trainer mounts again, and their pane opens once the first roster
   // is in, where the new row shows.
@@ -486,13 +481,28 @@ export default function TrainerView() {
     const list = r?.status === 200 && Array.isArray(r.body?.clients) ? r.body.clients : [];
     const i = ref ? list.findIndex((c) => c?.ref === ref) : -1;
     if (i >= 0) openRow(i, list[i]);
-    else if (r?.status === 200) openDesk();
   });
   useEffect(() => {
     let off = false;
     firstRoster.current?.then((r) => { if (!off) onBack(r); });
     return () => { off = true; };
   }, []);
+
+  // On a desk the pane never starts empty: the first time a roster is in
+  // (on load, or after signing in) with nothing open, your own training
+  // opens in place, with no history entry, so Back still leaves the roster.
+  // Never a client's: opening one logs a look in their access log, and a
+  // look is only ever the trainer's own choice.
+  const deskOpened = useRef(false);
+  const openDesk = useEffectEvent(() => {
+    if (!open && window.matchMedia?.(WIDE_QUERY).matches) showClient(-1, SELF_ROW, { quiet: true });
+  });
+  useEffect(() => {
+    if (phase === "signedOut") deskOpened.current = false;
+    if (phase !== "roster" || deskOpened.current) return;
+    deskOpened.current = true;
+    openDesk();
+  }, [phase]);
 
   const closeClient = () => {
     if (window.history.state?.view === "client") window.history.back();
