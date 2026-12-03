@@ -47,7 +47,7 @@ describe("skipping a set on a straight block", () => {
   it("records it as skipped, never as a set, and the block counts it done", () => {
     start();
     logSet();
-    tap("Skip this set");
+    tap("Skip set");
     expect(kicker(/^Last set · /)).toBeTruthy();
     const squat = draft().blocks.a1.exercises["Barbell Back Squat"];
     expect(squat.sets).toHaveLength(1);
@@ -63,7 +63,7 @@ describe("skipping a set on a straight block", () => {
 
   it("starts no rest: nothing was lifted", () => {
     start();
-    tap("Skip this set");
+    tap("Skip set");
     expect(screen.queryByLabelText(/^Resting, /)).toBeNull();
   });
 });
@@ -73,13 +73,14 @@ describe("skipping a side of a superset", () => {
     start();
     mainsDone();
     const a = nameA();
-    tap(`Skip ${a} this round`);
+    tap("Skip A this round");
     expect(kicker(/^Round 1 of 3 · Superset B$/)).toBeTruthy();
     expect(screen.getByText(`${a} skipped this round`)).toBeTruthy();
     const b = nameA();
     tap("Log B — round done");
-    // The round recap holds B only.
-    expect(screen.queryByText(a)).toBeNull();
+    // The recap rates B; A is named as skipped, with no figures to edit.
+    expect(screen.getByText(a).closest("button")).toBeNull();
+    expect(screen.getByText("Skipped")).toBeTruthy();
     expect(screen.getByText(b)).toBeTruthy();
     tap(/Log at/);
     const saved = draft().blocks.ass1.exercises;
@@ -95,7 +96,7 @@ describe("skipping a side of a superset", () => {
     const a = nameA();
     tap("Log A — into B");
     const b = nameA();
-    tap(`Skip ${b} this round`);
+    tap("Skip B this round");
     expect(screen.getByText("How hard was that round?")).toBeTruthy();
     tap(/Log at/);
     expect(Object.keys(draft().blocks.ass1.exercises)).toEqual([a]);
@@ -106,9 +107,9 @@ describe("skipping a side of a superset", () => {
     start();
     mainsDone();
     const a = nameA();
-    tap(`Skip ${a} this round`);
+    tap("Skip A this round");
     const b = nameA();
-    tap(`Skip ${b} this round`);
+    tap("Skip B this round");
     expect(screen.queryByText("How hard was that round?")).toBeNull();
     expect(kicker(/^Round 2 of 3 · Superset A$/)).toBeTruthy();
     expect(draft().blocks.ass1).toBeUndefined();
@@ -116,17 +117,75 @@ describe("skipping a side of a superset", () => {
   });
 });
 
+describe("undo, for a mis-tap", () => {
+  it("brings the last skipped set back to do", () => {
+    start();
+    logSet();
+    tap("Skip set");
+    expect(kicker(/^Last set · /)).toBeTruthy();
+    tap("Undo");
+    expect(kicker(/^Set 2 of 3 · /)).toBeTruthy();
+    expect(draft().skips).toEqual({});
+    expect(screen.queryByText("Skipped")).toBeNull();
+    expect(screen.queryByText("Undo")).toBeNull();
+  });
+
+  it("is gone once a set is logged after the skip", () => {
+    start();
+    tap("Skip set");
+    logSet();
+    expect(screen.getByText("Skipped")).toBeTruthy();
+    expect(screen.queryByText("Undo")).toBeNull();
+  });
+
+  it("superset: A skipped, then Undo before B, puts A back in front of you", () => {
+    start();
+    mainsDone();
+    const a = nameA();
+    tap("Skip A this round");
+    tap("Undo");
+    expect(nameA()).toBe(a);
+    expect(kicker(/^Round 1 of 3 · Superset A$/)).toBeTruthy();
+    logRound();
+    expect(Object.keys(draft().blocks.ass1.exercises)).toHaveLength(2);
+    expect(draft().skips?.ass1).toBeUndefined();
+  });
+
+  it("superset: B skipped at the rating, Undo takes you back to B", () => {
+    start();
+    mainsDone();
+    tap("Log A — into B");
+    const b = nameA();
+    tap("Skip B this round");
+    expect(screen.getByText("How hard was that round?")).toBeTruthy();
+    tap("Undo");
+    expect(nameA()).toBe(b);
+    expect(screen.queryByText("How hard was that round?")).toBeNull();
+  });
+
+  it("superset: a whole round skipped comes back whole", () => {
+    start();
+    mainsDone();
+    tap("Skip A this round");
+    tap("Skip B this round");
+    expect(kicker(/^Round 2 of 3 · Superset A$/)).toBeTruthy();
+    tap("Undo");
+    expect(kicker(/^Round 1 of 3 · Superset A$/)).toBeTruthy();
+    expect(draft().skips).toEqual({});
+  });
+});
+
 describe("the finished record", () => {
   it("carries the skips as a count per lift; the sets are only those lifted", () => {
     start();
     logSet();
-    tap("Skip this set");
-    tap("Skip this set");
+    tap("Skip set");
+    tap("Skip set");
     tap(/^Next: /);
     for (let s = 0; s < 3; s++) logSet();
     tap(/^Next: /);
     const a = nameA();
-    for (let r = 0; r < 3; r++) { tap(`Skip ${a} this round`); tap("Log B — round done"); tap(/Log at/); }
+    for (let r = 0; r < 3; r++) { tap("Skip A this round"); tap("Log B — round done"); tap(/Log at/); }
     tap(/^Next: /);
     for (let r = 0; r < 3; r++) logRound();
     tap(/^Next: /);

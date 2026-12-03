@@ -39,7 +39,7 @@ import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { track } from "@vercel/analytics";
 import {
-  P, newDraftLog, logSet, skipSet, skippedOn, finaliseDraft, scaleForReadiness, planStartWeight, rpeToRir,
+  P, newDraftLog, logSet, skipSet, unskipSet, skippedOn, finaliseDraft, scaleForReadiness, planStartWeight, rpeToRir,
 } from "@/lib/storage";
 import {
   localSource, localSinks, coachedSource, coachedSinks, sessionDrum, recordOnDay, mintSessionSetId, capDraftSets,
@@ -587,6 +587,12 @@ export default function SessionHost({ mode = null } = {}) {
     </>
   );
 
+  // Undo after a skip (handleUndoSkip): read here, above resolveExFn, for
+  // the compiler (see the ORDERING NOTE above).
+  const undoNames = (isSS ? [resolvedExA?.name, resolvedExB?.name] : [activeEx?.name]).filter(Boolean);
+  const canUndoSkip = !awaitRpe && !ssRoundDone && phase === "A" && roundSkips.length === 0 && setNum > 1
+    && undoNames.length > 0 && undoNames.every((n) => skippedOn(draftView, block.id, n).includes(setNum - 1));
+
   const resolveExFn = useCallback((blockId, ph, defaultEx) => {
     const b = activeSession.blocks.find(x => x.id === blockId);
     if (!b) return defaultEx;
@@ -821,6 +827,23 @@ export default function SessionHost({ mode = null } = {}) {
     setSetNum(p => p + 1);
   };
 
+  // Undo, for a skip tapped by mistake. The last set (a superset: the last
+  // round, when both sides went) comes back to do; a side skipped mid-round
+  // comes back before the round is rated. Offered only while the skip is the
+  // last thing that happened.
+  const handleUndoSkip = () => {
+    if (!draftLogRef.current || !canUndoSkip) return;
+    for (const n of undoNames) unskipSet(draftLogRef.current, { blockId: block.id, exerciseName: n, setNum: setNum - 1 });
+    sinks.draft.save(draftLogRef.current, { swaps: sessionSwaps, sessionWeights, sessionReps });
+    setSetNum((p) => p - 1);
+  };
+  const handleUndoRoundSkip = (side) => {
+    if (!roundSkips.includes(side)) return;
+    setRoundSkips((p) => p.filter((x) => x !== side));
+    setSsRoundDone(false);
+    setPhase(side);
+  };
+
   // The fork's primary: move on to the next block still to do, or finish.
   const handleNext = () => {
     const target = nextUnfinishedIdx(activeSession, draftLogRef.current, blockIdx);
@@ -1033,7 +1056,7 @@ export default function SessionHost({ mode = null } = {}) {
     history, loggedSets,
     awaitRpe, ssRoundDone,
     restActive, restRemain, setRestActive, setRestRemain,
-    onCommit: commitLog, onLog: handleLog, onSkip: handleSkip, roundSkips, onQuit: handleQuit,
+    onCommit: commitLog, onLog: handleLog, onSkip: handleSkip, roundSkips, canUndoSkip, onUndoSkip: handleUndoSkip, onUndoRoundSkip: handleUndoRoundSkip, onQuit: handleQuit,
     onShowOverview: () => {
       setOverviewDraftSnapshot(draftLogRef.current);
       setSessionOverviewOpen(true);
