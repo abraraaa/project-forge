@@ -21,6 +21,11 @@ export const metadata = pageMeta({
   path: "/library",
 });
 
+/** A group's anchor: "Upper Back" → "upper-back". */
+function groupId(muscle) {
+  return muscle.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+
 export default function LibraryIndexPage() {
   const groups = libraryByMuscle();
   return (
@@ -34,8 +39,21 @@ export default function LibraryIndexPage() {
           v4-review nit: the masthead never displaces). */}
       <LibraryMasthead count={LIBRARY.length} />
 
+      {/* Jump strip: every group one tap away, one line that scrolls
+          sideways. Not sticky: no fixed/sticky layer may touch a viewport
+          edge (WebKit 301756, see app/layout.jsx). */}
+      <nav aria-label="Jump to a muscle" className="lib-jump"
+        style={{ margin: "28px -24px 0", padding: "0 24px", borderBottom: `1px solid ${T.rule}`, overflowX: "auto", whiteSpace: "nowrap", scrollbarWidth: "none" }}>
+        {groups.map(({ muscle }, i) => (
+          <a key={muscle} href={`#${groupId(muscle)}`}
+            style={{ display: "inline-flex", alignItems: "center", minHeight: 44, padding: "0 10px", marginLeft: i === 0 ? -10 : 0, fontSize: 14, color: T.ink2, textDecoration: "none", fontFamily: T.text }}>
+            {muscle}
+          </a>
+        ))}
+      </nav>
+
       {groups.map(({ muscle, exercises }) => (
-        <section key={muscle} style={{ marginTop: 40 }}>
+        <section key={muscle} id={groupId(muscle)} style={{ marginTop: 40, scrollMarginTop: "calc(16px + env(safe-area-inset-top, 0px))" }}>
           <h2 style={{ fontSize: 13, fontWeight: 400, color: T.ink2, margin: "0 0 4px", paddingBottom: 6, borderBottom: `1px solid ${T.rule}` }}>
             {muscle} · <span style={{ fontFamily: T.measured }}>{exercises.length}</span>
           </h2>

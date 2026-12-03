@@ -299,23 +299,23 @@ describe("TrainerView: the roster", () => {
     expect(screen.getByText("Signed in as Coach Kim")).toBeTruthy();
   });
 
-  it("each client is a card: the name at 17/500, a 24 px rhythm mark with its number printed in the measured face", async () => {
+  it("each client is a ruled row: the name at 17/500, a 24 px rhythm mark in ink density with its number printed in the measured face", async () => {
     signedIn();
     await mount();
     const card = (name) => screen.getByText(name, { selector: "span" }).closest("li");
     const name = screen.getByText("Alex", { selector: "span" });
     expect([name.style.fontSize, name.style.fontWeight]).toEqual(["17px", "500"]);
-    const surface = card("Alex").firstElementChild;
-    expect(surface.style.background).toBe("var(--surface)");
-    expect(surface.style.boxShadow).toBe("var(--elev)");
-    expect(surface.style.overflow).toBe("hidden");
+    const rowBox = card("Alex").firstElementChild;
+    expect(rowBox.style.background).toBe("");
+    expect(rowBox.style.boxShadow).toBe("");
+    expect(rowBox.style.borderBottom).toBe("1px solid var(--rule)");
     const markOf = (n) => card(n).querySelector("[data-rhythm-mark]");
     const bar = (n) => markOf(n).firstElementChild;
     const printed = (n) => markOf(n).lastElementChild;
     for (const [n, pct, height, heat] of [["Alex", "86", "8px", 2], ["Bea", "100", "11px", 3], ["Cal", "50", "8px", 2]]) {
       expect(bar(n).style.width, n).toBe("24px");
       expect(bar(n).style.height, n).toBe(height);
-      expect(bar(n).style.background, n).toBe(`var(--heat-${heat})`);
+      expect(bar(n).style.background, n).toBe(`var(--tint-${heat})`);
       expect(bar(n).getAttribute("aria-hidden"), n).toBe("true");
       // Never colour alone: the number prints in the measured face, the unit beside it.
       expect(printed(n).style.fontFamily, n).toBe(T.measured);
@@ -372,13 +372,13 @@ describe("TrainerView: the roster", () => {
     expect(src).not.toMatch(/lib\/storage|getActive\(|localStorage|sessionStorage|indexedDB|dangerouslySetInnerHTML/);
   });
 
-  it("your row is a hairline, clients are cards; none has a resting fill, the open one carries aria-current and a 3 px ink bar", async () => {
+  it("your row and the clients are hairline rows; none has a resting fill, the open one carries aria-current and a 3 px ink bar", async () => {
     signedIn();
     await mount();
     const row = (name) => screen.getByText(name, { selector: "span" }).closest("button");
     const mark = (btn) => [...btn.children].find((c) => c.style.width === "3px") ?? null;
     expect(row("Your training").style.borderRadius).toBe("");
-    for (const name of ["Alex", "Bea"]) expect(row(name).style.borderRadius, name).toBe("12px");
+    for (const name of ["Alex", "Bea"]) expect(row(name).style.borderRadius, name).toBe("");
     for (const name of ["Your training", "Alex", "Bea"]) {
       const btn = row(name);
       expect(btn.style.background, name).toBe("none");

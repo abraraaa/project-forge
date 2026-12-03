@@ -99,21 +99,25 @@ export function rhythmCellText(w) {
   return `${w.done}/${w.planned}`;
 }
 
-const isBodyweight = (s, ex) => (s?.loadType ?? ex?.loadType) === "bodyweight";
+const loadTypeOf = (s, ex) => s?.loadType ?? ex?.loadType;
 const counted = (s) => s && (s.weight != null || (s.reps != null && s.reps !== ""));
 
 /**
- * One exercise's sets: "100 × 5, 5, 5 · RPE 8, 8, 8.5". Bodyweight sets
- * read as reps, or "+10 kg × 8, 8" when added kg is proven (the projection
- * ships 0 otherwise). A set with no RPE but a RIR reads "RIR 2".
+ * One exercise's sets as { work, feel }: "100 × 5, 5, 5" and "RPE 8, 8, 8.5"
+ * (feel is "" when no effort was logged), or null with no sets. Bodyweight sets
+ * (loaded or not) read as reps, or "+10 kg × 8, 8" when added kg is proven
+ * (the projection ships 0 otherwise); assisted ones as "20 kg help × 8".
+ * A set with no RPE but a RIR reads "RIR 2".
  */
-export function setsLine(ex) {
+export function setsParts(ex) {
   const sets = (Array.isArray(ex?.sets) ? ex.sets : []).filter(counted);
   if (!sets.length) return null;
   const reps = sets.map((s) => (s.reps == null || s.reps === "" ? "–" : String(s.reps)));
   const load = sets.map((s) => {
     const w = typeof s.weight === "number" ? s.weight : null;
-    if (isBodyweight(s, ex)) return w && w > 0 ? `+${w} kg` : null;
+    const lt = loadTypeOf(s, ex);
+    if (lt === "assisted_bodyweight") return w && w > 0 ? `${w} kg help` : null;
+    if (isBodyweightMovement(lt)) return w && w > 0 ? `+${w} kg` : null;
     return w;
   });
   let work;
@@ -130,7 +134,17 @@ export function setsLine(ex) {
       ? `${known[0].k} ${known.map((e) => e.v).join(", ")}`
       : effort.map((e) => (e ? `${e.k} ${e.v}` : "–")).join(", ");
   }
-  return feel ? `${work} · ${feel}` : work;
+  return { work, feel };
+}
+
+/**
+ * One exercise's sets as one line: "100 × 5, 5, 5 · RPE 8, 8, 8.5".
+ * @param {any} ex
+ */
+export function setsLine(ex) {
+  const p = setsParts(ex);
+  if (!p) return null;
+  return p.feel ? `${p.work} · ${p.feel}` : p.work;
 }
 
 /** The point with the highest e1RM, first on ties. */
@@ -400,7 +414,7 @@ export default function TrainerClientView({ client, view, lastLooked = null, now
           </div>
         )}
 
-        {/* Rhythm: the screen's one heat system, all 24 weeks */}
+        {/* Rhythm: all 24 weeks, in ink density */}
         <div style={tabTop} data-section="rhythm">
           <div style={kicker}>Rhythm, last <Nums text="24"/> weeks</div>
           <ol className="forge-wide-rhythm" aria-label="Weekly sessions against plan, oldest first">
@@ -533,7 +547,8 @@ export default function TrainerClientView({ client, view, lastLooked = null, now
   );
 }
 
-// One week. Filled on the thermal ramp by the share of the plan done; a
+// One week. Filled in ink density by the share of the plan done (adherence
+// isn't effort, so it stays off the heat ramp); a
 // week a breather took entirely reads as rest. The words are printed, so the
 // colour carries nothing on its own.
 function RhythmCell({ week }) {
@@ -554,9 +569,9 @@ function RhythmCell({ week }) {
       style={{
         position: "relative", boxSizing: "border-box", minWidth: 0, padding: paused ? "8px 0" : "8px 2px", borderRadius: T.rMark,
         textAlign: "center", lineHeight: 1.2,
-        background: paused ? "transparent" : step ? T.heat[step] : "transparent",
+        background: paused ? "transparent" : step ? T.tint[step] : "transparent",
         border: `1px solid ${step ? "transparent" : T.rule}`,
-        color: step ? `var(--on-heat-${step})` : paused ? T.ink3 : T.ink2,
+        color: step ? `var(--on-tint-${step})` : paused ? T.ink3 : T.ink2,
       }}>
       <span style={SR_ONLY}>Week of {isoDayMonth(week.mondayIso)}: {text}</span>
       <span aria-hidden="true" style={{ display: "block" }}>
@@ -870,7 +885,7 @@ function LiftLedger({ lift, rows, from }) {
                       <div style={{ fontSize: 12, color: T.ink2, marginBottom: 2 }}><Nums text={`Prescribed ${ledgerRepsText(r.prescribed)}`}/></div>
                     )}
                     {r.sets.map((s) => (
-                      <div key={s.n} data-ledger-set={s.n} style={{ fontSize: 13, color: T.ink2, lineHeight: 1.6 }}>
+                      <div key={s.n} data-ledger-set={s.n} style={{ fontSize: 14, color: T.ink2, lineHeight: 1.6 }}>
                         <Nums text={`Set ${s.n} · ${ledgerSetText(s)}`}/>
                         {s.top && <span style={{ color: T.ink }}> · Top</span>}
                       </div>
@@ -994,8 +1009,8 @@ function SessionRow({ session, note = null, onNote }) {
   const rows = [];
   for (const b of session.blocks || []) {
     for (const ex of b?.exercises || []) {
-      const text = setsLine(ex);
-      if (text) rows.push({ name: ex.name || "Exercise", text });
+      const parts = setsParts(ex);
+      if (parts) rows.push({ name: ex.name || "Exercise", ...parts });
     }
   }
   return (
@@ -1005,8 +1020,13 @@ function SessionRow({ session, note = null, onNote }) {
       {/* A trainer logged it with them: the flag only, never who. */}
       {session.coached === true && <div data-coached="" style={{ fontSize: 12, color: T.ink2, marginTop: 2 }}>Coached</div>}
       {rows.map((r, i) => (
-        <div key={i} style={{ fontSize: 13, color: T.ink2, lineHeight: 1.5, marginTop: 4 }}>
-          <span style={{ color: T.ink }}>{r.name}</span> · <Nums text={r.text}/>
+        // Load and reps lead at reading size; effort follows, quieter.
+        <div key={i} style={{ marginTop: 8, lineHeight: 1.45 }}>
+          <div style={{ fontSize: 14, color: T.ink2 }}>{r.name}</div>
+          <div style={{ fontSize: 15, color: T.ink }}>
+            <Nums text={r.work}/>
+            {r.feel && <span style={{ fontSize: 13, color: T.ink2, marginLeft: 8 }}><Nums text={r.feel}/></span>}
+          </div>
         </div>
       ))}
       {note && <NoteLine label="Your note" note={note}/>}

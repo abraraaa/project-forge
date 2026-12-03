@@ -61,6 +61,17 @@ body {
   --heat-over: light-dark(#3C0E0B, #F6DCC4);
   --hatch-line: light-dark(rgba(222, 213, 197, 0.4), rgba(26, 21, 18, 0.45));
 
+  /* Ink density — magnitudes that are NOT effort (adherence, a set's
+     credit to a muscle). Ink mixed into the ground, so it runs away from
+     the ground in both modes and never reads as heat. Text on 1–2 is ink,
+     on 3 the commit ink (each 5:1 or better in both modes). */
+  --tint-1: color-mix(in oklab, var(--ink) 18%, var(--ground));
+  --tint-2: color-mix(in oklab, var(--ink) 36%, var(--ground));
+  --tint-3: color-mix(in oklab, var(--ink) 80%, var(--ground));
+  --on-tint-1: var(--ink);
+  --on-tint-2: var(--ink);
+  --on-tint-3: var(--commit-ink);
+
   /* The under-dosed outsider (below MEV) — the only non-thermal data colour. */
   --under: light-dark(#566870, #8FA6B5);
 
@@ -839,3 +850,13 @@ body { --trend-1: var(--heat-1); --trend-2: var(--heat-2); --trend-3: var(--heat
   outline: 2px solid var(--commit);
   outline-offset: 2px;
 }
+
+/* Compare pages: the three-column table above 600px, label-over-pair below. */
+.cmp-narrow { display: none; }
+@media (max-width: 599.98px) {
+  .cmp-wide { display: none; }
+  .cmp-narrow { display: table; }
+}
+
+/* Library jump strip: scrolls sideways without a bar. */
+.lib-jump::-webkit-scrollbar { display: none; }

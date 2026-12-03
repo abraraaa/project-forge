@@ -13,9 +13,8 @@ import { notFound } from "next/navigation";
 import { LIBRARY, getExercise, exerciseDescription, muscleSlug, getMuscleBySlug } from "@/lib/library";
 import { getTempo, decodeTempo, TEMPO_SOURCES } from "@/lib/exercise-tempo";
 import { pageMeta } from "@/lib/site";
-import { T, DISPLAY } from "@/lib/tokens";
+import { T, DISPLAY, READ } from "@/lib/tokens";
 import Glyph from "@/components/Glyph";
-import { MonoNums } from "@/components/ui";
 import ContentFooter from "@/components/ContentFooter";
 import LibraryVideo from "@/components/LibraryVideo";
 
@@ -52,10 +51,10 @@ function MuscleRef({ name, lead = false }) {
 
 // Contribution bar — weight is 0..1 of a full set's volume.
 function MuscleBar({ muscle, weight, primary = false }) {
-  // Contribution is a magnitude → it rides the thermal ramp: a full set's
-  // worth of stimulus runs hot, fractional contributions cool. Height and
-  // the printed number carry the value too (redundancy law).
-  const heat = weight >= 0.95 ? T.heat[3] : weight >= 0.5 ? T.heat[2] : weight >= 0.25 ? T.heat[1] : T.heat[0];
+  // Contribution is a magnitude but not an effort, so it takes ink density,
+  // never heat: a full set's credit runs darkest. Length and the printed
+  // number carry the value too (redundancy law).
+  const fill = weight >= 0.95 ? T.tint[3] : weight >= 0.5 ? T.tint[2] : T.tint[1];
   const slug = muscleSlug(muscle);
   const href = getMuscleBySlug(slug) ? `/anatomy/${slug}` : null;
   const nameStyle = {
@@ -74,7 +73,7 @@ function MuscleBar({ muscle, weight, primary = false }) {
         ? <Link href={href} style={{ ...nameStyle, alignSelf: "stretch", display: "flex", alignItems: "center" }}>{muscle}</Link>
         : <span style={nameStyle}>{muscle}</span>}
       <span style={{ height: primary ? 8 : 6, background: T.well, overflow: "hidden", display: "block" }} aria-hidden="true">
-        <span style={{ display: "block", height: "100%", width: `${weight * 100}%`, background: heat }} />
+        <span style={{ display: "block", height: "100%", width: `${weight * 100}%`, background: fill }} />
       </span>
       <span style={{ fontSize: 12, color: T.ink2, fontFamily: T.measured, textAlign: "right" }}>
         {weight.toFixed(weight === 1 ? 0 : 2).replace(/^0/, "")}
@@ -109,8 +108,8 @@ function TempoSection({ name }) {
           Hold, don&rsquo;t count reps.
         </p>
       )}
-      <p style={{ fontSize: 13, color: T.ink2, marginTop: 12, lineHeight: 1.6 }}>{t.principle}</p>
-      {t.note && <p style={{ fontSize: 13, color: T.ink2, marginTop: 8, lineHeight: 1.6 }}>{t.note}</p>}
+      <p style={{ fontSize: READ, color: T.ink2, marginTop: 12, lineHeight: 1.6 }}>{t.principle}</p>
+      {t.note && <p style={{ fontSize: 15, color: T.ink2, marginTop: 8, lineHeight: 1.6 }}>{t.note}</p>}
       {/* The evidence, in full and reachable. This used to print the first
           sentence of each citation — authors only, no title, no journal, no
           year, and no way to check it. A claim you can't follow is decoration;
@@ -211,7 +210,7 @@ export default async function ExercisePage({ params }) {
           {entry.categoryLabel}
         </div>
         <h1 style={{ ...DISPLAY, fontSize: 38, color: T.ink, margin: 0 }}>{entry.name}</h1>
-        <p style={{ fontSize: 15, color: T.ink2, marginTop: 12, lineHeight: 1.6 }}>
+        <p style={{ fontSize: READ, color: T.ink2, marginTop: 12, lineHeight: 1.6 }}>
           Trains <MuscleRef name={entry.primary} lead /> first
           {entry.secondary.length > 0
             ? <>, with real work landing on {entry.secondary.slice(0, 3).map((s, i) => (
@@ -229,9 +228,9 @@ export default async function ExercisePage({ params }) {
         {entry.secondary.map((s) => (
           <MuscleBar key={s.muscle} muscle={s.muscle} weight={s.weight} />
         ))}
-        <p style={{ fontSize: 13, color: T.ink2, marginTop: 12, lineHeight: 1.6 }}>
+        <p style={{ fontSize: READ, color: T.ink2, marginTop: 12, lineHeight: 1.6 }}>
           These are the weights Heatwayve&rsquo;s volume audit actually computes with — deliberately
-          conservative, so compounds don&rsquo;t masquerade as full coverage. A <span style={{ fontFamily: T.measured }}>0.5</span> means a set
+          conservative, so compounds don&rsquo;t masquerade as full coverage. A 0.5 means a set
           counts as half a set for that muscle. Isolation adds direct sets where compounds credit only a share.
           How many of those sets a week each muscle wants is on the{" "}
           <Link href="/volume-landmarks" style={LINK}>volume landmarks</Link>.
@@ -253,8 +252,8 @@ export default async function ExercisePage({ params }) {
         <h2 style={{ fontSize: 13, fontWeight: 400, color: T.ink2, margin: "0 0 6px" }}>
           How Heatwayve progresses it
         </h2>
-        <p style={{ fontSize: 14, color: T.ink2, lineHeight: 1.6, margin: 0 }}><MonoNums>{entry.progression}</MonoNums></p>
-        <p style={{ fontSize: 13, color: T.ink2, marginTop: 12, lineHeight: 1.6 }}>
+        <p style={{ fontSize: 14, color: T.ink2, lineHeight: 1.6, margin: 0 }}>{entry.progression}</p>
+        <p style={{ fontSize: READ, color: T.ink2, marginTop: 12, lineHeight: 1.6 }}>
           Why the weight waits for reps in reserve, and not for failure:{" "}
           <Link href="/progressive-overload" style={LINK}>progressive overload</Link>.
         </p>
@@ -279,7 +278,7 @@ export default async function ExercisePage({ params }) {
               </li>
             ))}
           </ul>
-          <p style={{ fontSize: 13, color: T.ink2, marginTop: 12, lineHeight: 1.6 }}>
+          <p style={{ fontSize: READ, color: T.ink2, marginTop: 12, lineHeight: 1.6 }}>
             Same movement pattern, same progression continuity — these are the alternatives the
             app offers mid-session when a rack is taken or equipment isn&rsquo;t there.
           </p>

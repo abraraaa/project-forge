@@ -7,7 +7,7 @@ import { notFound } from "next/navigation";
 import { COMPARISONS, getComparison, COMPARE_AUTHOR, factsLine } from "@/lib/compare";
 import { linkParts } from "@/lib/overload-copy";
 import { canonicalUrl, pageMeta, faqPageJsonLd, compareArticleJsonLd, compareModified, reviewedLabel } from "@/lib/site";
-import { T, DISPLAY } from "@/lib/tokens";
+import { T, DISPLAY, READ } from "@/lib/tokens";
 import Glyph from "@/components/Glyph";
 import ContentFooter from "@/components/ContentFooter";
 
@@ -35,7 +35,7 @@ export async function generateMetadata({ params }) {
 
 const LINK = { color: T.ink, textDecoration: "underline", textUnderlineOffset: 3 };
 const H2 = { fontSize: 13, fontWeight: 400, color: T.ink2, margin: "0 0 12px", paddingBottom: 6, borderBottom: `1px solid ${T.rule}` };
-const P = { fontSize: 15, color: T.ink2, lineHeight: 1.65, margin: "0 0 12px" };
+const P = { fontSize: READ, color: T.ink2, lineHeight: 1.65, margin: "0 0 12px" };
 const CELL = { padding: "9px 12px 9px 0", verticalAlign: "top", borderBottom: `1px solid ${T.ruleFaint}`, lineHeight: 1.5 };
 
 /** @param {{ text: string }} props */
@@ -94,7 +94,7 @@ export default async function ComparePage({ params }) {
       <section style={{ marginTop: 36 }}>
         <h2 style={H2}>Side by side</h2>
         <div style={{ overflowX: "auto" }}>
-          <table style={{ borderCollapse: "collapse", width: "100%", fontSize: 14 }}>
+          <table className="cmp-wide" style={{ borderCollapse: "collapse", width: "100%", fontSize: 14 }}>
             <thead>
               <tr>
                 <th style={{ ...CELL, borderBottom: `1px solid ${T.rule}` }}></th>
@@ -113,6 +113,28 @@ export default async function ComparePage({ params }) {
               ))}
             </tbody>
           </table>
+          {/* Under 600px the label takes its own line, so the two products keep
+              half the width each instead of a third. Same rows, CSS picks one. */}
+          <table className="cmp-narrow" style={{ borderCollapse: "collapse", width: "100%", fontSize: 14, tableLayout: "fixed" }}>
+            <thead>
+              <tr>
+                {["Heatwayve", c.competitor].map((h) => (
+                  <th key={h} scope="col" style={{ ...CELL, textAlign: "left", color: T.ink, fontWeight: 500, fontSize: 13, borderBottom: `1px solid ${T.rule}` }}>{h}</th>
+                ))}
+              </tr>
+            </thead>
+            {c.table.rows.map(([label, a, b]) => (
+              <tbody key={label}>
+                <tr>
+                  <th scope="rowgroup" colSpan={2} style={{ ...CELL, borderBottom: "none", paddingBottom: 2, textAlign: "left", color: T.ink, fontWeight: 500, fontSize: 13 }}>{label}</th>
+                </tr>
+                <tr>
+                  <td style={{ ...CELL, color: T.ink2 }}>{a}</td>
+                  <td style={{ ...CELL, color: T.ink2 }}>{b}</td>
+                </tr>
+              </tbody>
+            ))}
+          </table>
         </div>
       </section>
 
@@ -126,7 +148,7 @@ export default async function ComparePage({ params }) {
                 {b.lead && <p style={{ ...P, color: T.ink, margin: "0 0 6px" }}>{b.lead}</p>}
                 <ul style={{ margin: 0, paddingLeft: 18 }}>
                   {b.items.map((it, j) => (
-                    <li key={j} style={{ fontSize: 15, color: T.ink2, lineHeight: 1.65, marginBottom: 6 }}><Rich text={it} /></li>
+                    <li key={j} style={{ fontSize: READ, color: T.ink2, lineHeight: 1.65, marginBottom: 6 }}><Rich text={it} /></li>
                   ))}
                 </ul>
               </div>
@@ -140,7 +162,7 @@ export default async function ComparePage({ params }) {
         {c.faqs.map((f) => (
           <div key={f.q} style={{ marginBottom: 22 }}>
             <h3 style={{ fontFamily: T.text, fontWeight: 500, fontSize: 17, color: T.ink, margin: "0 0 5px" }}>{f.q}</h3>
-            <p style={{ fontSize: 15, color: T.ink2, lineHeight: 1.65, margin: 0 }}>{f.a}</p>
+            <p style={{ fontSize: READ, color: T.ink2, lineHeight: 1.65, margin: 0 }}>{f.a}</p>
           </div>
         ))}
       </section>
