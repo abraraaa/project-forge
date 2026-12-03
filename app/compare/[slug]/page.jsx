@@ -126,7 +126,7 @@ export default async function ComparePage({ params }) {
             {c.table.rows.map(([label, a, b]) => (
               <tbody key={label}>
                 <tr>
-                  <th scope="colgroup" colSpan={2} style={{ ...CELL, borderBottom: "none", paddingBottom: 2, textAlign: "left", color: T.ink, fontWeight: 500, fontSize: 13 }}>{label}</th>
+                  <th scope="rowgroup" colSpan={2} style={{ ...CELL, borderBottom: "none", paddingBottom: 2, textAlign: "left", color: T.ink, fontWeight: 500, fontSize: 13 }}>{label}</th>
                 </tr>
                 <tr>
                   <td style={{ ...CELL, color: T.ink2 }}>{a}</td>
