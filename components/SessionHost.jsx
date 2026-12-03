@@ -39,7 +39,7 @@ import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { track } from "@vercel/analytics";
 import {
-  P, newDraftLog, logSet, skipSet, unskipSet, skippedOn, finaliseDraft, scaleForReadiness, planStartWeight, rpeToRir,
+  P, newDraftLog, logSet, skipSet, unskipSet, skippedOn, skipsOf, finaliseDraft, scaleForReadiness, planStartWeight, rpeToRir,
 } from "@/lib/storage";
 import {
   localSource, localSinks, coachedSource, coachedSinks, sessionDrum, recordOnDay, mintSessionSetId, capDraftSets,
@@ -204,6 +204,8 @@ export default function SessionHost({ mode = null } = {}) {
   const [ssRoundDone, setSsRoundDone] = useState(false);
   // Superset sides skipped this round (handleSkip), until the round is done.
   const [roundSkips, setRoundSkips] = useState(/** @type {string[]} */ ([]));
+  // Whether the last skipped set was an armed reach, for its Undo.
+  const reachAtSkipRef = useRef(false);
   const [restActive, setRestActive]   = useState(false);
   const [restRemain, setRestRemain]   = useState(180);
   const draftLogRef = useRef(null);
@@ -828,6 +830,8 @@ export default function SessionHost({ mode = null } = {}) {
     } else {
       skipSet(draftLogRef.current, { blockId: block.id, exerciseName: activeEx.name, setNum });
     }
+    // A reach is one set: a skipped one is spent, but Undo gives it back.
+    reachAtSkipRef.current = reachArmed;
     setReachArmed(false);
     sinks.draft.save(draftLogRef.current, { swaps: sessionSwaps, sessionWeights, sessionReps });
     // No rest is started: nothing was lifted.
@@ -842,6 +846,8 @@ export default function SessionHost({ mode = null } = {}) {
     if (!draftLogRef.current || !canUndoSkip) return;
     for (const n of undoNames) unskipSet(draftLogRef.current, { blockId: block.id, exerciseName: n, setNum: setNum - 1 });
     sinks.draft.save(draftLogRef.current, { swaps: sessionSwaps, sessionWeights, sessionReps });
+    if (reachAtSkipRef.current) setReachArmed(true);
+    reachAtSkipRef.current = false;
     setSetNum((p) => p - 1);
   };
   const handleUndoRoundSkip = (side) => {
@@ -1040,15 +1046,13 @@ export default function SessionHost({ mode = null } = {}) {
     const own = activeEx?.name && (saved?.exercises?.[activeEx.name] || skippedOn(draftLogRef.current, block?.id, activeEx.name).length);
     const name = own || !saved?.exercises ? activeEx?.name : Object.values(saved.exercises)[0]?.name;
     const logged = (saved?.exercises?.[name]?.sets || []).map(s => ({ weight: s.weight ?? null, reps: s.reps ?? null, rpe: s.rpe ?? null }));
-    // Skipped sets take their own places in the ledger, between the logged ones.
-    const skipped = new Set(skippedOn(draftLogRef.current, block?.id, name));
+    // Skipped sets take their places in the ledger in the order they
+    // happened: each after the logged sets that came before it.
+    const skips = skipsOf(draftLogRef.current, block?.id, name);
     const rows = [];
-    // Up to the highest skip too: a lift swapped in mid-block can carry a
-    // skip numbered past its own logged sets.
-    const last = Math.max(logged.length + skipped.size, ...skipped);
-    for (let n = 1, li = 0; n <= last; n++) {
-      if (skipped.has(n)) rows.push({ skipped: true });
-      else if (li < logged.length) rows.push(logged[li++]);
+    for (let li = 0; li <= logged.length; li++) {
+      for (const k of skips) if (k.after === li) rows.push({ skipped: true });
+      if (li < logged.length) rows.push(logged[li]);
     }
     setLoggedSets(rows);
   }, [flow, blockIdx, setNum, phase, block?.id, activeEx?.name]);

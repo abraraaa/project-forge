@@ -26,7 +26,7 @@ const flat = (s) => s.replace(/\s+/g, " ").trim();
 const tap = (re) => fireEvent.click(screen.getByText(re).closest("button"));
 const kicker = (re) => screen.queryAllByText((_, el) => !!el && re.test(flat(el.textContent))).at(-1) ?? null;
 
-function start() {
+function start(band = "Normal") {
   vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout", "setInterval", "clearInterval"] });
   vi.setSystemTime(Date.parse("2026-10-07T09:00:00.000Z"));
   P.setActive(WHO);
@@ -34,7 +34,7 @@ function start() {
   BW.set(WHO, 78);
   SessionIntent.stash(WHO, { sessionIdx: 0 });   // Strength A: two mains, two supersets, a finisher
   render(<SessionHost />);
-  fireEvent.click(screen.getByText("Normal"));
+  fireEvent.click(screen.getByText(band));
   fireEvent.click(screen.getByText(/Start session/));
 }
 const logSet = () => { tap("Log set"); tap(/Log at/); };
@@ -51,7 +51,7 @@ describe("skipping a set on a straight block", () => {
     expect(kicker(/^Last set · /)).toBeTruthy();
     const squat = draft().blocks.a1.exercises["Barbell Back Squat"];
     expect(squat.sets).toHaveLength(1);
-    expect(draft().skips).toEqual({ a1: { "Barbell Back Squat": [2] } });
+    expect(draft().skips).toEqual({ a1: { "Barbell Back Squat": [{ n: 2, after: 1 }] } });
     // The ledger shows it in its own place, with no figures.
     expect(screen.getByText("Skipped")).toBeTruthy();
     logSet();
@@ -86,7 +86,7 @@ describe("skipping a side of a superset", () => {
     const saved = draft().blocks.ass1.exercises;
     expect(Object.keys(saved)).toEqual([b]);
     expect(saved[b].sets).toHaveLength(1);
-    expect(draft().skips.ass1).toEqual({ [a]: [1] });
+    expect(draft().skips.ass1).toEqual({ [a]: [{ n: 1, after: 0 }] });
     expect(kicker(/^Round 2 of 3 · Superset A$/)).toBeTruthy();
   });
 
@@ -117,7 +117,7 @@ describe("skipping a side of a superset", () => {
     expect(screen.getByText("How hard was that round?")).toBeTruthy();
     tap(/Log at/);
     expect(Object.keys(draft().blocks.ass1.exercises)).toEqual([a]);
-    expect(draft().skips.ass1).toEqual({ [b]: [1] });
+    expect(draft().skips.ass1).toEqual({ [b]: [{ n: 1, after: 0 }] });
   });
 
   it("both sides skipped: the round is behind you, with nothing to rate", () => {
@@ -130,7 +130,7 @@ describe("skipping a side of a superset", () => {
     expect(screen.queryByText("How hard was that round?")).toBeNull();
     expect(kicker(/^Round 2 of 3 · Superset A$/)).toBeTruthy();
     expect(draft().blocks.ass1).toBeUndefined();
-    expect(draft().skips.ass1).toEqual({ [a]: [1], [b]: [1] });
+    expect(draft().skips.ass1).toEqual({ [a]: [{ n: 1, after: 0 }], [b]: [{ n: 1, after: 0 }] });
   });
 });
 
@@ -145,6 +145,30 @@ describe("undo, for a mis-tap", () => {
     expect(draft().skips).toEqual({});
     expect(screen.queryByText("Skipped")).toBeNull();
     expect(screen.queryByText("Undo")).toBeNull();
+  });
+
+  it("a reach skipped and brought back is still a reach", () => {
+    start("Fresh");
+    logSet();
+    logSet();
+    tap(/^Take it up/);
+    tap("Skip set");
+    tap("Undo");
+    logSet();
+    const sets = draft().blocks.a1.exercises["Barbell Back Squat"].sets;
+    expect(sets).toHaveLength(3);
+    expect(sets[2].reach).toBe(true);
+  });
+
+  it("the ledger keeps the order things happened in", () => {
+    start();
+    tap("Skip set");
+    logSet();
+    tap("Skip set");
+    const rows = [...document.querySelectorAll("span")].filter((el) => /^Set \d+$/.test(flat(el.textContent)))
+      .map((el) => `${flat(el.textContent)}:${el.parentElement.textContent.includes("Skipped") ? "skip" : "set"}`);
+    // Newest first: skip, the logged set, skip.
+    expect(rows).toEqual(["Set 3:skip", "Set 2:set", "Set 1:skip"]);
   });
 
   it("is gone once a set is logged after the skip", () => {
