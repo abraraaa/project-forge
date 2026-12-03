@@ -394,7 +394,7 @@ export default function TrainerClientView({ client, view, lastLooked = null, now
 
       <TabPanel idBase={idBase} tabKey="lifts" selected={tab === "lifts"}>
         {/* Main lifts: the 12-month line, the bests and the ledger, one open at a time */}
-        <div style={{ ...tabTop, "--lift-rows": Math.max(1, lifts.length) }} data-section="lifts" className="forge-cv-lifts">
+        <div style={/** @type {any} */ ({ ...tabTop, "--lift-rows": Math.max(1, lifts.length) })} data-section="lifts" className="forge-cv-lifts">
           {lifts.length === 0 && (
             <div style={{ fontSize: 13, color: T.ink2 }}>No main-lift sessions in the last 12 months.</div>
           )}
