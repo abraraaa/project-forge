@@ -39,10 +39,11 @@ export default function LibraryIndexPage() {
           v4-review nit: the masthead never displaces). */}
       <LibraryMasthead count={LIBRARY.length} />
 
-      {/* Jump strip: every group one tap away. Sticky, scrolls sideways, so
-          it never pushes the list down more than one line. */}
+      {/* Jump strip: every group one tap away. Sticky below the status bar
+          (viewport-fit=cover), scrolls sideways, so it never pushes the list
+          down more than one line. */}
       <nav aria-label="Jump to a muscle" className="lib-jump"
-        style={{ position: "sticky", top: 0, zIndex: 1, background: T.ground, margin: "28px -24px 0", padding: "env(safe-area-inset-top, 0px) 24px 0", borderBottom: `1px solid ${T.rule}`, overflowX: "auto", whiteSpace: "nowrap", scrollbarWidth: "none" }}>
+        style={{ position: "sticky", top: "env(safe-area-inset-top, 0px)", zIndex: 1, background: T.ground, margin: "28px -24px 0", padding: "0 24px", borderBottom: `1px solid ${T.rule}`, overflowX: "auto", whiteSpace: "nowrap", scrollbarWidth: "none" }}>
         {groups.map(({ muscle }, i) => (
           <a key={muscle} href={`#${groupId(muscle)}`}
             style={{ display: "inline-flex", alignItems: "center", minHeight: 44, padding: "0 10px", marginLeft: i === 0 ? -10 : 0, fontSize: 14, color: T.ink2, textDecoration: "none", fontFamily: T.text }}>
@@ -52,7 +53,7 @@ export default function LibraryIndexPage() {
       </nav>
 
       {groups.map(({ muscle, exercises }) => (
-        <section key={muscle} id={groupId(muscle)} style={{ marginTop: 40, scrollMarginTop: 56 }}>
+        <section key={muscle} id={groupId(muscle)} style={{ marginTop: 40, scrollMarginTop: "calc(56px + env(safe-area-inset-top, 0px))" }}>
           <h2 style={{ fontSize: 13, fontWeight: 400, color: T.ink2, margin: "0 0 4px", paddingBottom: 6, borderBottom: `1px solid ${T.rule}` }}>
             {muscle} · <span style={{ fontFamily: T.measured }}>{exercises.length}</span>
           </h2>
