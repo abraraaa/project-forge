@@ -1011,7 +1011,9 @@ function SessionRow({ session, note = null, onNote }) {
     .filter(Boolean).join(" · ");
   // Sets the client skipped (lib/trainer-view.js): beside the lift's logged
   // sets, or on a row of its own when none of its sets were done.
-  const skipped = new Map((session.skips || []).map((k) => [k.name, k.sets]));
+  // Summed by lift: the view carries no block, and a lift can sit in two.
+  const skipped = new Map();
+  for (const k of session.skips || []) skipped.set(k.name, (skipped.get(k.name) ?? 0) + k.sets);
   const rows = [];
   for (const b of session.blocks || []) {
     for (const ex of b?.exercises || []) {

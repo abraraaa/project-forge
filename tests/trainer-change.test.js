@@ -1489,6 +1489,8 @@ describe("coached session: validateSessionSet, S1-S14", () => {
     expect(vs(edit(record, (r) => { r.skips[0].at = [2]; }))).toBe("S3:record_shape");
     expect(vs(edit(record, (r) => { r.skips.push({ ...r.skips[0] }); }))).toBe("S3:record_shape");
     expect(vs(edit(record, (r) => { r.skips[0].block = "nowhere"; }))).toBe("S6:block");
+    // A lift of that block, never any name.
+    expect(vs(edit(record, (r) => { r.skips[0].name = "Barbell Back Squat"; }))).toBe("S7:exercise");
   });
   it("S4: today and yesterday on the trainer's clock, never two days back or tomorrow", () => {
     const record = base();

@@ -90,6 +90,23 @@ describe("skipping a side of a superset", () => {
     expect(kicker(/^Round 2 of 3 · Superset A$/)).toBeTruthy();
   });
 
+  it("skipping A mid-rest stops the clock, as Log A does", () => {
+    start();
+    mainsDone();
+    logRound();
+    expect(screen.getByLabelText(/^Resting, /)).toBeTruthy();
+    tap("Skip A this round");
+    tap("Undo");
+    expect(screen.queryByLabelText(/^Resting, /)).toBeNull();
+  });
+
+  it("B skipped every round: the finished block says done, not logged", () => {
+    start();
+    mainsDone();
+    for (let r = 0; r < 3; r++) { tap("Log A — into B"); tap("Skip B this round"); tap(/Log at/); }
+    expect(kicker(/^All 3 rounds done · /)).toBeTruthy();
+  });
+
   it("A done, B skipped: the round is rated on A", () => {
     start();
     mainsDone();
@@ -172,6 +189,23 @@ describe("undo, for a mis-tap", () => {
     tap("Undo");
     expect(kicker(/^Round 1 of 3 · Superset A$/)).toBeTruthy();
     expect(draft().skips).toEqual({});
+  });
+});
+
+describe("a session with every set skipped", () => {
+  it("records nothing: finishing ends it as a Quit does", () => {
+    start();
+    const before = H.get(WHO).length;
+    for (let s = 0; s < 3; s++) tap("Skip set");
+    tap(/^Next: /);
+    for (let s = 0; s < 3; s++) tap("Skip set");
+    tap(/^Next: /);
+    for (let b = 0; b < 3; b++) {
+      for (let r = 0; r < (b === 2 ? 4 : 3); r++) { tap("Skip A this round"); tap("Skip B this round"); }
+      tap(b === 2 ? "Finish session" : /^Next: /);
+    }
+    expect(H.get(WHO).length).toBe(before);
+    expect(D.load(WHO)).toBeNull();
   });
 });
 

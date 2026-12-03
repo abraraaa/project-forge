@@ -589,6 +589,8 @@ export default function SessionHost({ mode = null } = {}) {
 
   // Undo after a skip (handleUndoSkip): read here, above resolveExFn, for
   // the compiler (see the ORDERING NOTE above).
+  // Any set on this block skipped, either side: the kicker says "done", not "logged".
+  const blockSkipped = Object.keys(draftView?.skips?.[block.id] ?? {}).length > 0;
   const undoNames = (isSS ? [resolvedExA?.name, resolvedExB?.name] : [activeEx?.name]).filter(Boolean);
   const canUndoSkip = !awaitRpe && !ssRoundDone && phase === "A" && roundSkips.length === 0 && setNum > 1
     && undoNames.length > 0 && undoNames.every((n) => skippedOn(draftView, block.id, n).includes(setNum - 1));
@@ -807,7 +809,12 @@ export default function SessionHost({ mode = null } = {}) {
     if (!draftLogRef.current || !activeEx?.name) return;
     if (isSS) {
       const skipped = [...roundSkips, phase];
-      if (phase === "A") { setRoundSkips(skipped); setPhase("B"); return; }
+      if (phase === "A") {
+        // As Log A does: rest is between rounds, so the clock stops here
+        // rather than running out unseen during B.
+        setRestActive(false);
+        setRoundSkips(skipped); setPhase("B"); return;
+      }
       setPhase("A");
       if (!skipped.includes("A")) {
         // A was done: the round is rated on A alone.
@@ -923,6 +930,12 @@ export default function SessionHost({ mode = null } = {}) {
   // screen state mirrors (weekDone / streak / history / deloadOffer) are
   // dropped — those projections re-derive from LS when home remounts.
   const finishSession = () => {
+    // Every set skipped, nothing lifted: there is no session to record (and a
+    // record with no blocks is one the coached route refuses). It ends as a
+    // Quit does: no history, no day marked.
+    const lifted = Object.values(draftLogRef.current?.blocks ?? {})
+      .some((b) => Object.values(b?.exercises ?? {}).some((e) => (e?.sets || []).length > 0));
+    if (draftLogRef.current && !lifted) { handleQuit(); return; }
     // Coached: no writes here. The record goes to Review; Back returns to the
     // session with the draft as it was (finaliseDraft is pure).
     if (coached) {
@@ -1030,7 +1043,10 @@ export default function SessionHost({ mode = null } = {}) {
     // Skipped sets take their own places in the ledger, between the logged ones.
     const skipped = new Set(skippedOn(draftLogRef.current, block?.id, name));
     const rows = [];
-    for (let n = 1, li = 0; n <= logged.length + skipped.size; n++) {
+    // Up to the highest skip too: a lift swapped in mid-block can carry a
+    // skip numbered past its own logged sets.
+    const last = Math.max(logged.length + skipped.size, ...skipped);
+    for (let n = 1, li = 0; n <= last; n++) {
       if (skipped.has(n)) rows.push({ skipped: true });
       else if (li < logged.length) rows.push(logged[li++]);
     }
@@ -1056,7 +1072,7 @@ export default function SessionHost({ mode = null } = {}) {
     history, loggedSets,
     awaitRpe, ssRoundDone,
     restActive, restRemain, setRestActive, setRestRemain,
-    onCommit: commitLog, onLog: handleLog, onSkip: handleSkip, roundSkips, canUndoSkip, onUndoSkip: handleUndoSkip, onUndoRoundSkip: handleUndoRoundSkip, onQuit: handleQuit,
+    onCommit: commitLog, onLog: handleLog, onSkip: handleSkip, roundSkips, blockSkipped: blockSkipped, canUndoSkip, onUndoSkip: handleUndoSkip, onUndoRoundSkip: handleUndoRoundSkip, onQuit: handleQuit,
     onShowOverview: () => {
       setOverviewDraftSnapshot(draftLogRef.current);
       setSessionOverviewOpen(true);
