@@ -153,6 +153,8 @@ describe("undo, for a mis-tap", () => {
     logSet();
     tap(/^Take it up/);
     tap("Skip set");
+    // The skip carries the reach in the draft, so a reload can't lose it.
+    expect(draft().skips.a1["Barbell Back Squat"]).toEqual([{ n: 3, after: 2, reach: true }]);
     tap("Undo");
     logSet();
     const sets = draft().blocks.a1.exercises["Barbell Back Squat"].sets;

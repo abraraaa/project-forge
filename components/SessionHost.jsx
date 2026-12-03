@@ -204,8 +204,6 @@ export default function SessionHost({ mode = null } = {}) {
   const [ssRoundDone, setSsRoundDone] = useState(false);
   // Superset sides skipped this round (handleSkip), until the round is done.
   const [roundSkips, setRoundSkips] = useState(/** @type {string[]} */ ([]));
-  // Whether the last skipped set was an armed reach, for its Undo.
-  const reachAtSkipRef = useRef(false);
   const [restActive, setRestActive]   = useState(false);
   const [restRemain, setRestRemain]   = useState(180);
   const draftLogRef = useRef(null);
@@ -828,10 +826,10 @@ export default function SessionHost({ mode = null } = {}) {
       writeRoundSkips(skipped);
       setRoundSkips([]);
     } else {
-      skipSet(draftLogRef.current, { blockId: block.id, exerciseName: activeEx.name, setNum });
+      skipSet(draftLogRef.current, { blockId: block.id, exerciseName: activeEx.name, setNum, reach: reachArmed });
     }
-    // A reach is one set: a skipped one is spent, but Undo gives it back.
-    reachAtSkipRef.current = reachArmed;
+    // A reach is one set: a skipped one is spent, but Undo gives it back
+    // (the skip carries it, so a reload keeps it too).
     setReachArmed(false);
     sinks.draft.save(draftLogRef.current, { swaps: sessionSwaps, sessionWeights, sessionReps });
     // No rest is started: nothing was lifted.
@@ -844,10 +842,10 @@ export default function SessionHost({ mode = null } = {}) {
   // last thing that happened.
   const handleUndoSkip = () => {
     if (!draftLogRef.current || !canUndoSkip) return;
+    const wasReach = undoNames.some((n) => skipsOf(draftLogRef.current, block.id, n).some((k) => k.n === setNum - 1 && k.reach === true));
     for (const n of undoNames) unskipSet(draftLogRef.current, { blockId: block.id, exerciseName: n, setNum: setNum - 1 });
     sinks.draft.save(draftLogRef.current, { swaps: sessionSwaps, sessionWeights, sessionReps });
-    if (reachAtSkipRef.current) setReachArmed(true);
-    reachAtSkipRef.current = false;
+    if (wasReach) setReachArmed(true);
     setSetNum((p) => p - 1);
   };
   const handleUndoRoundSkip = (side) => {
