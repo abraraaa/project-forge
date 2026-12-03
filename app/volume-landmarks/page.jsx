@@ -20,7 +20,7 @@ import {
   volumeArticleJsonLd, faqPageJsonLd, reviewedLabel,
   VOLUME_LANDMARKS_PUBLISHED, VOLUME_LANDMARKS_MODIFIED,
 } from "@/lib/site";
-import { T, DISPLAY } from "@/lib/tokens";
+import { T, DISPLAY, READ } from "@/lib/tokens";
 import Glyph from "@/components/Glyph";
 import ContentFooter from "@/components/ContentFooter";
 
@@ -114,7 +114,7 @@ export default function VolumeLandmarksPage() {
               <span style={{ fontFamily: T.text, fontWeight: 500, fontSize: 17, color: T.ink }}>{t.abbr}</span>
               <span style={{ fontSize: 14, color: T.ink2 }}>{t.name}</span>
             </div>
-            <p style={{ fontSize: 15, color: T.ink2, lineHeight: 1.65, margin: 0 }}>{t.body}</p>
+            <p style={{ fontSize: READ, color: T.ink2, lineHeight: 1.65, margin: 0 }}>{t.body}</p>
           </div>
         ))}
       </section>
@@ -123,7 +123,7 @@ export default function VolumeLandmarksPage() {
         <h2 style={{ fontSize: 13, fontWeight: 400, color: T.ink2, margin: "0 0 12px", paddingBottom: 6, borderBottom: `1px solid ${T.rule}` }}>
           Junk volume
         </h2>
-        <p style={{ fontSize: 15, color: T.ink2, lineHeight: 1.65 }}>
+        <p style={{ fontSize: READ, color: T.ink2, lineHeight: 1.65 }}>
           No hard set is junk. Every one adds to the week, and work below MEV
           still builds, just more slowly: the 2026 ACSM position stand,
           listed below, finds one set beats none and two beat one. What matters
@@ -138,12 +138,12 @@ export default function VolumeLandmarksPage() {
         <h2 style={{ fontSize: 13, fontWeight: 400, color: T.ink2, margin: "0 0 12px", paddingBottom: 6, borderBottom: `1px solid ${T.rule}` }}>
           The unit: weighted sets per week
         </h2>
-        <p style={{ fontSize: 15, color: T.ink2, lineHeight: 1.65 }}>
+        <p style={{ fontSize: READ, color: T.ink2, lineHeight: 1.65 }}>
           Not sessions, not exercises, not hours. Sets, counted per muscle,
           across the whole week. Three chest sets on Monday and three on
           Thursday is six, and six is the number that matters.
         </p>
-        <p style={{ fontSize: 15, color: T.ink2, lineHeight: 1.65, marginTop: 12 }}>
+        <p style={{ fontSize: READ, color: T.ink2, lineHeight: 1.65, marginTop: 12 }}>
           <strong style={{ color: T.ink, fontWeight: 500 }}>Weighted</strong> is
           the part that usually gets skipped. A barbell row is not one set of
           &ldquo;back&rdquo;. It is a full set for your lats, most of a set for
@@ -152,7 +152,7 @@ export default function VolumeLandmarksPage() {
           will under-count your arms every week of your life, then wonder why
           they never catch up.
         </p>
-        <p style={{ fontSize: 15, color: T.ink2, lineHeight: 1.65, marginTop: 12 }}>
+        <p style={{ fontSize: READ, color: T.ink2, lineHeight: 1.65, marginTop: 12 }}>
           Heatwayve apportions every logged set across the muscles that did the
           work, using a per-exercise contribution table — and then holds the
           weekly total against the landmarks below. The same numbers drive both.
@@ -167,20 +167,20 @@ export default function VolumeLandmarksPage() {
         <h2 style={{ fontSize: 13, fontWeight: 400, color: T.ink2, margin: "0 0 12px", paddingBottom: 6, borderBottom: `1px solid ${T.rule}` }}>
           The dose is weekly
         </h2>
-        <p style={{ fontSize: 15, color: T.ink2, lineHeight: 1.65 }}>
+        <p style={{ fontSize: READ, color: T.ink2, lineHeight: 1.65 }}>
           For growth, the dose is{" "}
           <strong style={{ color: T.ink, fontWeight: 500 }}>weekly sets</strong>.
           Once the weekly total is the same, how you spread it makes little
           difference to muscle size. Where frequency does help is strength,
           which responds to training at least twice a week.
         </p>
-        <p style={{ fontSize: 15, color: T.ink2, lineHeight: 1.65, marginTop: 12 }}>
+        <p style={{ fontSize: READ, color: T.ink2, lineHeight: 1.65, marginTop: 12 }}>
           So hit your weekly number in whatever spread suits your week. The
           three-day A/B/C rotation is there for strength and for session
           length: each muscle comes around more than once, and no single
           session has to carry the whole week.
         </p>
-        <p style={{ fontSize: 15, color: T.ink2, lineHeight: 1.65, marginTop: 12 }}>
+        <p style={{ fontSize: READ, color: T.ink2, lineHeight: 1.65, marginTop: 12 }}>
           How hard each of those sets should be is its own question:{" "}
           <Link href="/progressive-overload" style={LINK}>you don&rsquo;t have to go to failure</Link>.
         </p>
@@ -190,7 +190,7 @@ export default function VolumeLandmarksPage() {
         <h2 style={{ fontSize: 13, fontWeight: 400, color: T.ink2, margin: "0 0 4px", paddingBottom: 6, borderBottom: `1px solid ${T.rule}` }}>
           The landmarks, per muscle
         </h2>
-        <p style={{ fontSize: 13, color: T.ink2, lineHeight: 1.6, margin: "10px 0 14px" }}>
+        <p style={{ fontSize: 15, color: T.ink2, lineHeight: 1.6, margin: "10px 0 14px" }}>
           Weighted sets per week. These are the exact values Heatwayve audits
           against — this table is generated from them, so it cannot drift.
         </p>
@@ -222,7 +222,7 @@ export default function VolumeLandmarksPage() {
             </tbody>
           </table>
         </div>
-        <p style={{ fontSize: 13, color: T.ink2, lineHeight: 1.6, marginTop: 14 }}>
+        <p style={{ fontSize: 15, color: T.ink2, lineHeight: 1.6, marginTop: 14 }}>
           Two entries deserve a note. <strong style={{ color: T.ink2, fontWeight: 500 }}>Traps</strong> and{" "}
           <strong style={{ color: T.ink2, fontWeight: 500 }}>Core</strong> carry an
           MEV of zero — not because they do not matter, but because deadlifts,
@@ -231,7 +231,7 @@ export default function VolumeLandmarksPage() {
           are the same idea, sharper: that row is a fatigue budget, there to
           warn you when a deadlift-heavy stretch is quietly stacking axial load.
         </p>
-        <p style={{ fontSize: 13, color: T.ink2, lineHeight: 1.6, marginTop: 10 }}>
+        <p style={{ fontSize: 15, color: T.ink2, lineHeight: 1.6, marginTop: 10 }}>
           Each deltoid head is judged on its own. Lumping them together is how
           side delts end up permanently under-trained behind a pile of pressing.
         </p>
@@ -241,13 +241,13 @@ export default function VolumeLandmarksPage() {
         <h2 style={{ fontSize: 13, fontWeight: 400, color: T.ink2, margin: "0 0 12px", paddingBottom: 6, borderBottom: `1px solid ${T.rule}` }}>
           What these numbers are not
         </h2>
-        <p style={{ fontSize: 15, color: T.ink2, lineHeight: 1.65 }}>
+        <p style={{ fontSize: READ, color: T.ink2, lineHeight: 1.65 }}>
           They are not a measurement of you. Volume tolerance moves with
           training age, sleep, stress, how much food you are eating and what
           else is in the week. Two people with identical numbers can differ
           widely on what they can actually recover from.
         </p>
-        <p style={{ fontSize: 15, color: T.ink2, lineHeight: 1.65, marginTop: 12 }}>
+        <p style={{ fontSize: READ, color: T.ink2, lineHeight: 1.65, marginTop: 12 }}>
           Treat them as a well-reasoned starting point and let your own
           evidence correct them. A band you sit inside comfortably and keep
           progressing on is right for you, whatever the table says. The honest
@@ -280,7 +280,7 @@ export default function VolumeLandmarksPage() {
         {faqs.map((f) => (
           <div key={f.q} style={{ marginBottom: 22 }}>
             <h3 style={{ fontFamily: T.text, fontWeight: 500, fontSize: 17, color: T.ink, margin: "0 0 5px" }}>{f.q}</h3>
-            <p style={{ fontSize: 15, color: T.ink2, lineHeight: 1.65, margin: 0 }}>{f.a}</p>
+            <p style={{ fontSize: READ, color: T.ink2, lineHeight: 1.65, margin: 0 }}>{f.a}</p>
           </div>
         ))}
       </section>

@@ -29,7 +29,10 @@ describe.each(COMPARISONS.map((c) => [c.slug, c]))("/compare/%s", (slug, c) => {
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(c.h1);
     expect(document.body.textContent).toContain(`${c.eyebrow} · Maya D.`);
     expect(document.body.textContent).toContain(factsLine(c));
-    expect(screen.getAllByRole("row")).toHaveLength(c.table.rows.length + 1);
+    // Two renderings of one table; CSS shows one. Wide: a row per line plus
+    // the head. Narrow: the head, then a label row and a pair row per line.
+    expect(document.querySelectorAll("table.cmp-wide tr")).toHaveLength(c.table.rows.length + 1);
+    expect(document.querySelectorAll("table.cmp-narrow tr")).toHaveLength(c.table.rows.length * 2 + 1);
     for (const s of c.sections) expect(screen.getByRole("heading", { level: 2, name: s.heading })).toBeTruthy();
     for (const f of c.faqs) expect(screen.getByRole("heading", { level: 3, name: f.q })).toBeTruthy();
     const hrefs = screen.getAllByRole("link").map((a) => a.getAttribute("href"));

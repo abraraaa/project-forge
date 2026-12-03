@@ -15,7 +15,7 @@ import {
 import {
   canonicalUrl, pageMeta, faqPageJsonLd, overloadArticleJsonLd, reviewedLabel, OVERLOAD_MODIFIED,
 } from "@/lib/site";
-import { T, DISPLAY } from "@/lib/tokens";
+import { T, DISPLAY, READ } from "@/lib/tokens";
 import Glyph from "@/components/Glyph";
 import ContentFooter from "@/components/ContentFooter";
 
@@ -35,7 +35,7 @@ export const metadata = pageMeta({
 
 const LINK = { color: T.ink, textDecoration: "underline", textUnderlineOffset: 3 };
 const H2 = { fontSize: 13, fontWeight: 400, color: T.ink2, margin: "0 0 12px", paddingBottom: 6, borderBottom: `1px solid ${T.rule}` };
-const P = { fontSize: 15, color: T.ink2, lineHeight: 1.65, margin: "0 0 12px" };
+const P = { fontSize: READ, color: T.ink2, lineHeight: 1.65, margin: "0 0 12px" };
 const CELL = { padding: "9px 12px 9px 0", verticalAlign: "top", borderBottom: `1px solid ${T.ruleFaint}`, lineHeight: 1.5 };
 
 /** @param {{ text: string }} props */
@@ -123,7 +123,7 @@ export default function ProgressiveOverloadPage() {
                 {b.lead && <p style={{ ...P, color: T.ink, margin: "0 0 6px" }}>{b.lead}</p>}
                 <ul style={{ margin: 0, paddingLeft: 18 }}>
                   {b.items.map((it, j) => (
-                    <li key={j} style={{ fontSize: 15, color: T.ink2, lineHeight: 1.65, marginBottom: 6 }}><Rich text={it} /></li>
+                    <li key={j} style={{ fontSize: READ, color: T.ink2, lineHeight: 1.65, marginBottom: 6 }}><Rich text={it} /></li>
                   ))}
                 </ul>
               </div>
@@ -137,7 +137,7 @@ export default function ProgressiveOverloadPage() {
         {OVERLOAD_FAQS.map((f) => (
           <div key={f.q} style={{ marginBottom: 22 }}>
             <h3 style={{ fontFamily: T.text, fontWeight: 500, fontSize: 17, color: T.ink, margin: "0 0 5px" }}>{f.q}</h3>
-            <p style={{ fontSize: 15, color: T.ink2, lineHeight: 1.65, margin: 0 }}>{f.a}</p>
+            <p style={{ fontSize: READ, color: T.ink2, lineHeight: 1.65, margin: 0 }}>{f.a}</p>
           </div>
         ))}
       </section>

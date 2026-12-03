@@ -188,6 +188,12 @@ describe("TrainerClientView", () => {
       .toBe("12, 10, 9");
     expect(setsLine({ name: "Dip", loadType: "bodyweight", sets: [{ weight: 10, reps: 8 }, { weight: 10, reps: 8 }] }))
       .toBe("+10 kg × 8, 8");
+    expect(setsLine({ name: "Pull-Up", loadType: "loaded_bodyweight", sets: [8, 8, 7].map((r) => ({ weight: 0, reps: r })) }))
+      .toBe("8, 8, 7");
+    expect(setsLine({ name: "Pull-Up", loadType: "loaded_bodyweight", sets: [{ weight: 5, reps: 6 }] }))
+      .toBe("+5 kg × 6");
+    expect(setsLine({ name: "Assisted Dip", loadType: "assisted_bodyweight", sets: [{ weight: 20, reps: 8 }] }))
+      .toBe("20 kg help × 8");
 
     // Through the projection: a stale working weight on a bodyweight set
     // ships as 0 and reads as reps; proven added kg reads as "+10 kg".
@@ -199,10 +205,11 @@ describe("TrainerClientView", () => {
     ] };
     render(<TrainerClientView client={client} view={view(hist)}/>);
     const newest = tab("Sessions").querySelector("[data-session]");
-    expect(newest.textContent).toContain("Barbell Back Squat · 100 × 5, 5, 5 · RPE 8, 8, 8.5");
-    expect(newest.textContent).toContain("Push-up · 12, 10, 9");
-    expect(newest.textContent).toContain("Dip · +10 kg × 8, 8");
-    expect(newest.textContent).toContain("Romanian Deadlift · 80 × 10 · RIR 2");
+    // Name on its line, then load and reps, then effort.
+    expect(newest.textContent).toContain("Barbell Back Squat100 × 5, 5, 5RPE 8, 8, 8.5");
+    expect(newest.textContent).toContain("Push-up12, 10, 9");
+    expect(newest.textContent).toContain("Dip+10 kg × 8, 8");
+    expect(newest.textContent).toContain("Romanian Deadlift80 × 10RIR 2");
   });
 
   it("the Sessions tab shows all 24 rhythm cells, with no disclosure and no hint line", () => {

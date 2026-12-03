@@ -28,7 +28,7 @@ import { withNavTransition } from "@/lib/nav-transitions";
 import { pressLiftHandlers } from "@/lib/press-lift";
 import { useInlineModalA11y } from "@/lib/a11y";
 import Glyph from "@/components/Glyph";
-import { BTN, Card, Fade, prefersReducedMotion } from "@/components/ui";
+import { BTN, Fade, prefersReducedMotion } from "@/components/ui";
 import { authenticatePasskey } from "@/lib/webauthn";
 import { fetchWithTimeout } from "@/lib/net";
 import { todayLocalIso, localDateStr } from "@/lib/dates";
@@ -183,7 +183,7 @@ export function rosterLine({ signal = null, since = null, waiting = null, kept =
 }
 
 /**
- * The card's rhythm mark: 24 px wide, on the rhythm cells' heat steps (a full
+ * The card's rhythm mark: 24 px wide, on the rhythm cells' ink steps (a full
  * 28 days, half or more, some, none), its height paired to the step, and the
  * percentage printed beside it. None is a hairline outline.
  * @param {{ pct: number }} props
@@ -194,7 +194,7 @@ function RhythmMark({ pct }) {
     <span data-rhythm-mark="" style={{ display: "inline-flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
       <span aria-hidden="true" style={{
         width: 24, height: step ? heatMarkHeight(6 + step) : 3, boxSizing: "border-box", borderRadius: T.rMark, flexShrink: 0,
-        background: step ? T.heat[step] : "transparent", border: step ? "none" : `1px solid ${T.rule}`,
+        background: step ? T.tint[step] : "transparent", border: step ? "none" : `1px solid ${T.rule}`,
       }}/>
       {/* A fixed width for "100%", so every card's mark stands at one place. */}
       <span style={{ fontFamily: T.measured, fontSize: 15, color: T.ink, minWidth: 40, textAlign: "right" }}>
@@ -229,8 +229,8 @@ const openMark = { position: "absolute", left: 0, top: 0, bottom: 0, width: 3, b
 const rowTitle = { display: "block", fontSize: 15, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" };
 /** @type {import("react").CSSProperties} */
 const rowLine = { display: "block", fontSize: 12, color: T.ink2, marginTop: 3, lineHeight: 1.45 };
-/** A client's card: the row's button filling the surface, its tint and open mark clipped to the radius. @type {import("react").CSSProperties} */
-const cardButton = { ...rowStyle, minHeight: 64, padding: "14px 16px", borderRadius: T.r };
+/** A client's row: a hairline row like the library's lists, a little taller than the self row. @type {import("react").CSSProperties} */
+const cardButton = { ...rowStyle, minHeight: 64, padding: "14px 8px" };
 /** @type {import("react").CSSProperties} */
 const cardTitle = { ...rowTitle, fontSize: 17 };
 /** @type {import("react").CSSProperties} */
@@ -738,14 +738,14 @@ export default function TrainerView() {
         {clients.length === 0 ? (
           <p className="forge-wide-n-only" style={{ fontSize: 14, color: T.ink2, lineHeight: 1.6, margin: "14px 0 0" }}>{EMPTY_ROSTER}</p>
         ) : (
-          <ul aria-label="Clients" style={{ listStyle: "none", margin: "16px 0 0", padding: 0, display: "flex", flexDirection: "column", gap: 8 }}>
+          <ul aria-label="Clients" style={{ listStyle: "none", margin: "16px 0 0", padding: 0, borderTop: `1px solid ${T.rule}` }}>
             {clients.map((c, i) => {
               const line = rosterLine(c, todayIso);
               const pct = rosterRhythm(c.signal);
               const current = i === selected;
               const arrived = !!known && !known.has(c.ref);
               const card = (
-                <Card style={{ overflow: "hidden" }}>
+                <div style={{ borderBottom: `1px solid ${T.rule}` }}>
                   <button type="button" onClick={() => openClient(i)} aria-current={current ? "true" : undefined}
                     className="forge-press forge-tint" style={cardButton}>
                     {current && <span aria-hidden="true" style={openMark}/>}
@@ -760,7 +760,7 @@ export default function TrainerView() {
                       <Glyph name="arrowRight" size={12} color={T.ink3}/>
                     </span>
                   </button>
-                </Card>
+                </div>
               );
               // Reduced motion: it appears.
               return (
@@ -771,9 +771,9 @@ export default function TrainerView() {
             })}
           </ul>
         )}
-        {/* A quiet text row under the cards: the clients lead. */}
+        {/* A quiet text row under the rows: the clients lead. */}
         <button type="button" onClick={issue} data-add-client=""
-          style={{ ...BTN.text, color: T.ink2, fontSize: 14, minHeight: 44, marginTop: 8, padding: clients.length ? "0 16px" : 0 }}>
+          style={{ ...BTN.text, color: T.ink2, fontSize: 14, minHeight: 44, marginTop: 8, padding: clients.length ? "0 8px" : 0 }}>
           <Glyph name="plus" size={12} color={T.ink3}/> Add a client
         </button>
         <div style={{ marginTop: 28, fontSize: 12, color: T.ink2 }}>

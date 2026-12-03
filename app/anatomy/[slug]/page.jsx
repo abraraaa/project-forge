@@ -18,7 +18,7 @@ import { notFound } from "next/navigation";
 import { allTrainedMuscles, contributorsFor, getMuscleBySlug, muscleSlug } from "@/lib/library";
 import { VOLUME_TARGETS } from "@/lib/volume-audit";
 import { pageMeta } from "@/lib/site";
-import { T, DISPLAY } from "@/lib/tokens";
+import { T, DISPLAY, READ } from "@/lib/tokens";
 import Glyph from "@/components/Glyph";
 import ContentFooter from "@/components/ContentFooter";
 
@@ -95,9 +95,12 @@ export default async function MusclePage({ params }) {
       <Link href={`/library/${c.entry.slug}`}
         style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, padding: "12px 0", textDecoration: "none" }}>
         <span style={{ fontSize: 16, color: T.ink, fontFamily: T.text }}>{c.entry.name}</span>
-        <span style={{ fontFamily: T.measured, fontSize: 14, color: T.ink2, flexShrink: 0 }}>
-          {c.share.toFixed(2)}
-        </span>
+        {/* A full set is said once in the section's words; a number only where it differs. */}
+        {c.share.toFixed(2) !== "1.00" && (
+          <span style={{ fontFamily: T.measured, fontSize: 14, color: T.ink2, flexShrink: 0 }}>
+            {c.share.toFixed(2)}
+          </span>
+        )}
       </Link>
     </li>
   );
@@ -127,7 +130,7 @@ export default async function MusclePage({ params }) {
         <h2 style={{ fontSize: 13, fontWeight: 400, color: T.ink2, margin: "0 0 4px", paddingBottom: 6, borderBottom: `1px solid ${T.rule}` }}>
           Trains it directly &middot; <span style={{ fontFamily: T.measured }}>{primaries.length}</span>
         </h2>
-        <p style={{ fontSize: 13, color: T.ink2, lineHeight: 1.6, margin: "10px 0 4px" }}>
+        <p style={{ fontSize: 15, color: T.ink2, lineHeight: 1.6, margin: "10px 0 4px" }}>
           A full set each. This is where the volume comes from when you are
           short.
         </p>
@@ -141,7 +144,7 @@ export default async function MusclePage({ params }) {
           <h2 style={{ fontSize: 13, fontWeight: 400, color: T.ink2, margin: "0 0 4px", paddingBottom: 6, borderBottom: `1px solid ${T.rule}` }}>
             Trains it on the way past &middot; <span style={{ fontFamily: T.measured }}>{assistors.length}</span>
           </h2>
-          <p style={{ fontSize: 13, color: T.ink2, lineHeight: 1.6, margin: "10px 0 4px" }}>
+          <p style={{ fontSize: 15, color: T.ink2, lineHeight: 1.6, margin: "10px 0 4px" }}>
             Partial credit, and the reason most people&rsquo;s totals are higher
             than they think. The number is the share of one set.
           </p>
@@ -164,7 +167,7 @@ export default async function MusclePage({ params }) {
               </div>
             ))}
           </div>
-          <p style={{ fontSize: 15, color: T.ink2, lineHeight: 1.65 }}>
+          <p style={{ fontSize: READ, color: T.ink2, lineHeight: 1.65 }}>
             Weighted sets per week: the least we plan for steady growth, the productive
             window, and the ceiling. Add the shares above until you land inside
             the band —{" "}
