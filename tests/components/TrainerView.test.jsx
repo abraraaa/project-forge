@@ -524,6 +524,26 @@ describe("TrainerView: a client", () => {
     push.mockRestore(); replace.mockRestore();
   });
 
+  it("on a desk your own training opens by default: no client is posted (no look logged), no history entry", async () => {
+    const mm = vi.spyOn(window, "matchMedia").mockImplementation((q) => ({ matches: q === "(min-width: 1024px)", media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }));
+    signedIn();
+    const push = vi.spyOn(window.history, "pushState");
+    const { container } = await mount();
+    expect(posts("/api/trainer/client").map((c) => c.body)).toEqual([{ ref: "me", today }]);
+    expect(push).not.toHaveBeenCalled();
+    expect(container.firstChild.getAttribute("data-view")).toBe("client");
+    expect(screen.getByText("You", { selector: "h1" })).toBeTruthy();
+    mm.mockRestore();
+  });
+
+  it("below a desk nothing opens by default", async () => {
+    const mm = vi.spyOn(window, "matchMedia").mockImplementation((q) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }));
+    signedIn();
+    await mount();
+    expect(posts("/api/trainer/client")).toEqual([]);
+    mm.mockRestore();
+  });
+
   it("your own row opens your training: ref me, a self history entry, a pane titled You with nothing to stop", async () => {
     signedIn();
     const { container } = await mount();

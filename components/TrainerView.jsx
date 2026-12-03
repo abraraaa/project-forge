@@ -481,9 +481,11 @@ export default function TrainerView() {
     const list = r?.status === 200 && Array.isArray(r.body?.clients) ? r.body.clients : [];
     const i = ref ? list.findIndex((c) => c?.ref === ref) : -1;
     if (i >= 0) openRow(i, list[i]);
-    // On a desk the pane never starts empty: the first client opens in
-    // place, with no history entry, so Back still leaves the roster.
-    else if (list.length > 0 && window.matchMedia?.(WIDE_QUERY).matches) showClient(0, list[0], { quiet: true });
+    // On a desk the pane never starts empty: your own training opens in
+    // place, with no history entry, so Back still leaves the roster. Never a
+    // client's: opening one logs a look in their access log, and a look is
+    // only ever the trainer's own choice.
+    else if (window.matchMedia?.(WIDE_QUERY).matches) showClient(-1, SELF_ROW, { quiet: true });
   });
   useEffect(() => {
     let off = false;
