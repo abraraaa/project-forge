@@ -21,10 +21,10 @@ const LINKS = [
 export default function ContentFooter() {
   // Each link is a 44px row-height target with its dot in front. The row is
   // pulled left by one dot's width and the footer clips it, so a dot that
-  // lands at the start of a wrapped line is hidden. The 4px padding keeps
-  // focus rings on the first link inside the clip.
+  // lands at the start of a wrapped line is hidden. 4px of padding on every
+  // side (cancelled by the margin) keeps focus rings inside the clip.
   return (
-    <footer style={{ marginTop: 40, marginLeft: -4, paddingLeft: 4, overflow: "hidden", fontSize: 13, color: T.ink2, fontFamily: T.text }}>
+    <footer style={{ margin: "36px -4px -4px", padding: 4, overflow: "hidden", fontSize: 13, color: T.ink2, fontFamily: T.text }}>
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", marginLeft: -DOT }}>
         {LINKS.map(([href, label]) => (
           <span key={href} style={{ display: "inline-flex", alignItems: "center" }}>
