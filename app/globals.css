@@ -335,7 +335,7 @@ html[data-mode="dark"] .forge-page {
    It sets no height and no top inset, and nothing in it is sticky: the page
    scrolls as one document at every width.
    < 640 stacked, centred at 560 · 640-1023 roster 248 + pane ·
-   1024+ roster 304 + pane. The pane is one column at every width. */
+   1024+ roster 340 + pane, which splits in two (below). */
 .forge-wide {
   display: grid;
   gap: 32px;
@@ -350,7 +350,38 @@ html[data-mode="dark"] .forge-page {
   .forge-wide-roster { border-right: 1px solid var(--rule); }
 }
 @media (min-width: 1024px) {
-  .forge-wide { grid-template-columns: 304px minmax(0, 1fr); max-width: 1360px; }
+  .forge-wide { grid-template-columns: 340px minmax(0, 1fr); max-width: 1360px; }
+}
+
+/* The client pane at a desk (1024+). The header's 8 weeks stop stretching;
+   Sessions sets the rhythm beside the sessions; Lifts is a list with the
+   chosen lift beside it. Under 1024 each is the phone's one column. */
+@media (min-width: 1024px) {
+  .forge-summary-rhythm { max-width: 440px; }
+  .forge-cv-split {
+    display: grid;
+    grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
+    column-gap: 48px;
+    align-items: start;
+  }
+  /* Level with the rhythm, not stacked under it. */
+  .forge-cv-main { margin-top: 24px !important; }
+  /* One row per lift, then a 1fr row that soaks up the open lift's height
+     so the list rows stay their own size. --lift-rows comes from the JSX. */
+  .forge-cv-lifts {
+    display: grid;
+    grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+    grid-template-rows: repeat(var(--lift-rows, 1), min-content) 1fr;
+    column-gap: 48px;
+    align-items: start;
+  }
+  .forge-cv-lift { display: contents; }
+  .forge-cv-lift > button { grid-column: 1; border-top: 1px solid var(--rule-faint); position: relative; padding-left: 12px !important; }
+  .forge-cv-lift[data-open] > button { box-shadow: inset 3px 0 0 var(--ink); }
+  .forge-cv-lift > [data-lift-detail] { grid-column: 2; grid-row: 1 / -1; padding-top: 0 !important; }
+}
+@media (min-width: 1280px) {
+  .forge-cv-sessions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 40px; }
 }
 
 /* What the wide shape folds at each tier. Under 640 one column shows at a

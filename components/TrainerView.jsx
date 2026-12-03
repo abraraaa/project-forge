@@ -212,6 +212,9 @@ function clockTime(ms) {
 
 /** @type {import("react").CSSProperties} */
 const kickerStyle = { fontSize: 13, color: T.ink2, marginBottom: 8 };
+/** The two-column desk layout (app/globals.css, .forge-wide at 1024+). */
+const WIDE_QUERY = "(min-width: 1024px)";
+
 /** @type {import("react").CSSProperties} */
 const h1Style = { ...DISPLAY, fontSize: 38, color: T.ink, margin: "0 0 10px", overflowWrap: "anywhere" };
 /** A roster row's button: a hairline row. --press is the press itself, never a resting fill. @type {import("react").CSSProperties} */
@@ -443,12 +446,12 @@ export default function TrainerView() {
 
   const clearPane = () => { setOpen(null); setPane(null); };
 
-  const showClient = async (i, c) => {
+  const showClient = async (i, c, { quiet = false } = {}) => {
     const seq = ++paneSeq.current;
     setOpen({ i, ref: c.ref, name: c.name, lastLooked: c.lastLooked });
     setPane({ ref: c.ref, state: "loading" });
     // The pane's top into view once it renders (under 640 it replaces the roster).
-    window.requestAnimationFrame?.(() => mainRef.current?.scrollIntoView?.({ block: "start", behavior: "smooth" }));
+    if (!quiet) window.requestAnimationFrame?.(() => mainRef.current?.scrollIntoView?.({ block: "start", behavior: "smooth" }));
     const r = await call("/api/trainer/client", { ref: c.ref, today: todayLocalIso() });
     if (seq !== paneSeq.current) return;
     if (r.status === 200 && r.body.view) setPane({ ref: c.ref, state: "ready", client: r.body.client, view: r.body.view, notes: r.body.notes ?? null, self: r.body.self === true });
@@ -478,6 +481,9 @@ export default function TrainerView() {
     const list = r?.status === 200 && Array.isArray(r.body?.clients) ? r.body.clients : [];
     const i = ref ? list.findIndex((c) => c?.ref === ref) : -1;
     if (i >= 0) openRow(i, list[i]);
+    // On a desk the pane never starts empty: the first client opens in
+    // place, with no history entry, so Back still leaves the roster.
+    else if (list.length > 0 && window.matchMedia?.(WIDE_QUERY).matches) showClient(0, list[0], { quiet: true });
   });
   useEffect(() => {
     let off = false;
