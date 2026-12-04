@@ -31,11 +31,18 @@ describe("LiftCharts", () => {
   });
 });
 
-describe("the trend ramp can see the heat tokens", () => {
-  it("--trend-* is declared on body, where --heat-* lives, never on :root", () => {
+describe("the e1RM line wears the progress hue", () => {
+  it("--progress is a body token, off :root, and the chart no longer borrows heat for its line", () => {
     const css = read("app/globals.css");
-    expect(css).toMatch(/\nbody \{ --trend-1: var\(--heat-1\);/);
-    expect(css).not.toMatch(/:root \{[^}]*--trend-/);
-    expect(css).not.toMatch(/:root \{\n\s*--trend-1/);
+    expect(css).toMatch(/\n\s+--progress:\s+light-dark\(/);
+    expect(css).not.toMatch(/--trend-/);
+    const chart = read("components/LiftCharts.jsx");
+    expect(chart).not.toMatch(/--trend-/);
+    expect(chart).toMatch(/gradientUnits="userSpaceOnUse"/);
+  });
+
+  it("every @keyframes name is declared once, so the line's draw-in can't be overridden by another", () => {
+    const names = [...read("app/globals.css").matchAll(/@keyframes\s+([\w-]+)/g)].map((m) => m[1]);
+    expect(names.filter((n, i) => names.indexOf(n) !== i)).toEqual([]);
   });
 });

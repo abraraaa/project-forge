@@ -492,16 +492,22 @@ export default function TrainerView() {
   // (on load, or after signing in) with nothing open, your own training
   // opens in place, with no history entry, so Back still leaves the roster.
   // Never a client's: opening one logs a look in their access log, and a
-  // look is only ever the trainer's own choice.
+  // look is only ever the trainer's own choice. A narrow window doesn't use
+  // up the default: widening to a desk later still opens it, once.
   const deskOpened = useRef(false);
   const openDesk = useEffectEvent(() => {
-    if (!open && window.matchMedia?.(WIDE_QUERY).matches) showClient(-1, SELF_ROW, { quiet: true });
+    if (deskOpened.current || !window.matchMedia?.(WIDE_QUERY).matches) return;
+    deskOpened.current = true;
+    if (!open) showClient(-1, SELF_ROW, { quiet: true });
   });
   useEffect(() => {
     if (phase === "signedOut") deskOpened.current = false;
-    if (phase !== "roster" || deskOpened.current) return;
-    deskOpened.current = true;
-    openDesk();
+    if (phase !== "roster") return;
+    const mq = window.matchMedia?.(WIDE_QUERY);
+    const onChange = () => openDesk();
+    onChange();
+    mq?.addEventListener?.("change", onChange);
+    return () => mq?.removeEventListener?.("change", onChange);
   }, [phase]);
 
   const closeClient = () => {

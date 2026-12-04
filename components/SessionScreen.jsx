@@ -200,10 +200,10 @@ export function SessionOverviewSheet({ session, currentBlockIdx, draftLog, onJum
     return { i, b, pairs, total, state, exNames };
   });
 
-  // Progress is a session identifier → the day key (strength = oxide) may
-  // colour it. Done/partial print their state; nothing relies on colour.
+  // Where you are in the session is progress → the progress hue. Done/partial
+  // print their state; nothing relies on colour.
   const stateStyle = {
-    current:  { mark: T.dayKey.strength, label: "Current" },
+    current:  { mark: T.progress, label: "Current" },
     done:     { mark: T.ink2,            label: "Done" },
     partial:  { mark: T.ink3,            label: "Partial" },
     upcoming: { mark: T.rule,            label: "Up next" },
@@ -697,7 +697,7 @@ export function SessionScreen({session,block,blockIdx,totalBlocks,setNum,phase,i
       {/* Session progress — an identifier, so the day key (oxide) may
           colour it. Inset hairline, no glow. */}
       <div style={{margin:"10px 20px 0",height:2,background:T.rule,overflow:"hidden",position:"relative"}}>
-        <div style={{height:"100%",width:`${progress}%`,background:T.dayKey.strength,transition:`width 600ms ${T.ease}`}}/>
+        <div style={{height:"100%",width:`${progress}%`,background:T.progress,transition:`width 600ms ${T.ease}`}}/>
       </div>
       <div style={{padding:"14px 20px 0",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
         <button onClick={onQuit} style={{...linkBtn,...HIT_44,fontSize:13,color:T.ink2}}><Glyph name="arrowLeft" size={12} color={T.ink3}/> Quit</button>
@@ -944,7 +944,7 @@ export function SessionScreen({session,block,blockIdx,totalBlocks,setNum,phase,i
       <div style={{padding:"14px 20px 0",display:"flex",gap:6}}>
         {/* The last set's tick shows the day key faintly before it is logged. */}
         {Array.from({length:block.sets}).map((_,i)=>(
-          <div key={i} data-tick={i} style={{flex:1,height:3,background:i<setNum-1||(lastSet&&i===setNum-1)?T.dayKey.strength:T.rule,
+          <div key={i} data-tick={i} style={{flex:1,height:3,background:i<setNum-1||(lastSet&&i===setNum-1)?T.progress:T.rule,
             opacity:lastSet&&i===setNum-1?0.45:1,transition:`background 300ms ${T.ease}`}}/>
         ))}
       </div>
@@ -1084,7 +1084,7 @@ export function SessionScreen({session,block,blockIdx,totalBlocks,setNum,phase,i
                 className={restActive?"hw-rest-ring hw-breathe":"hw-rest-ring"}
                 style={{width:58,height:58,flexShrink:0,borderRadius:"50%",
                   // The last ten seconds step the border from the day key to ink.
-                  border:`1px solid ${restActive?(restRemain<=REST_LAST_SECONDS?T.ink:T.dayKey.strength):T.rule}`,
+                  border:`1px solid ${restActive?(restRemain<=REST_LAST_SECONDS?T.ink:T.progress):T.rule}`,
                   background:"transparent",cursor:"pointer",
                   display:"flex",alignItems:"center",justifyContent:"center",
                   fontFamily:T.measured,fontSize:18,color:restActive?T.ink:T.ink2,
