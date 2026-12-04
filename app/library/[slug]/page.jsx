@@ -51,7 +51,7 @@ function MuscleRef({ name, lead = false }) {
 
 // Contribution bar — weight is 0..1 of a full set's volume.
 function MuscleBar({ muscle, weight, primary = false }) {
-  // Contribution is a magnitude but not an effort, so it takes ink density,
+  // Contribution is a magnitude but not an effort, so it takes the eucalyptus ramp,
   // never heat: a full set's credit runs darkest. Length and the printed
   // number carry the value too (redundancy law).
   const fill = weight >= 0.95 ? T.tint[3] : weight >= 0.5 ? T.tint[2] : T.tint[1];

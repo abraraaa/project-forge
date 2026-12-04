@@ -26,7 +26,7 @@ export default function MainLiftEditor({ mainLifts = {}, onChange }) {
                       border:"none",
                       background:sel?T.surface:"transparent",
                       boxShadow:sel?T.elev:"none",
-                      color:sel?T.ink:T.ink3,
+                      color:sel?T.ink:T.ink2,
                       transition:`background 180ms ${T.ease}, color 180ms ${T.ease}`,
                     }}>
                     {opt}

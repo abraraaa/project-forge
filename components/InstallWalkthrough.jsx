@@ -116,7 +116,7 @@ function ShareGlyph() {
 function InstallStep({ n, children }) {
   return (
     <div style={{display:"flex",alignItems:"baseline",gap:14,paddingBottom:10,borderBottom:`1px solid ${T.ruleFaint}`}}>
-      <div style={{flexShrink:0,width:16,fontFamily:T.measured,fontSize:14,color:T.ink3}}>{n}</div>
+      <div style={{flexShrink:0,width:16,fontFamily:T.measured,fontSize:14,color:T.ink2}}>{n}</div>
       <div style={{flex:1,fontSize:14,color:T.ink2,lineHeight:1.5}}>
         {children}
       </div>

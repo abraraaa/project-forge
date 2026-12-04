@@ -183,7 +183,7 @@ export function rosterLine({ signal = null, since = null, waiting = null, kept =
 }
 
 /**
- * The card's rhythm mark: 24 px wide, on the rhythm cells' ink steps (a full
+ * The card's rhythm mark: 24 px wide, on the rhythm cells' eucalyptus steps (a full
  * 28 days, half or more, some, none), its height paired to the step, and the
  * percentage printed beside it. None is a hairline outline.
  * @param {{ pct: number }} props

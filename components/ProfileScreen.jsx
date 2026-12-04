@@ -1151,7 +1151,7 @@ export default function ProfileScreen({existing,current,onActivate,onCancel,body
             </button>
             <button
               onClick={()=>{setNeedsPasskeyAuth(null);setPasskeyError(null);}}
-              style={{background:"none",border:"none",padding:"8px",fontSize:13,color:T.ink3,cursor:"pointer",fontFamily:T.text}}
+              style={{background:"none",border:"none",padding:"8px",minHeight:44,minWidth:44,fontSize:13,color:T.ink2,cursor:"pointer",fontFamily:T.text}}
             >
               Cancel
             </button>
@@ -1231,7 +1231,7 @@ export default function ProfileScreen({existing,current,onActivate,onCancel,body
             <button
               disabled={wipeBusy}
               onClick={()=>setConfirmWipe(null)}
-              style={{width:"100%",padding:"12px",background:"none",border:"none",cursor:wipeBusy?"default":"pointer",fontFamily:T.text,fontSize:13,color:T.ink3}}>
+              style={{width:"100%",padding:"12px",background:"none",border:"none",cursor:wipeBusy?"default":"pointer",fontFamily:T.text,fontSize:13,minHeight:44,color:T.ink2}}>
               Cancel
             </button>
           </div>

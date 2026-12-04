@@ -600,7 +600,7 @@ function HomeScreen({rhythm,profileName,userWeek,strengthDaySessions,onEditWeek,
             {/* What the rows' rpe asks, until three sessions are logged. */}
             {historyCount < 3 && (
               <div style={{margin:"10px 24px 0",fontSize:13,color:T.ink2,lineHeight:1.45}}>
-                <MonoNums>rpe 8 means about two reps left in the tank.</MonoNums>
+                rpe 8 means about two reps left in the tank.
               </div>
             )}
             {/* Session list — every row prints what the session will open
@@ -642,7 +642,7 @@ function HomeScreen({rhythm,profileName,userWeek,strengthDaySessions,onEditWeek,
             </div>
             {cfg.tips.map((tip,i)=>(
               <div key={i} style={{padding:"10px 0",borderBottom:i<cfg.tips.length-1?`1px solid ${T.ruleFaint}`:`1px solid ${T.rule}`,fontSize:14,color:T.ink2,lineHeight:1.5}}>
-                <MonoNums>{tip}</MonoNums>
+                {tip}
               </div>
             ))}
           </div>
@@ -1041,7 +1041,7 @@ function RotationChoiceModal({ weeksOnBlock, currentFocus, onRefresh, onChangeFo
         </button>
 
         <button onClick={onCancel}
-          style={{marginTop:16,padding:"10px",background:"none",border:"none",cursor:"pointer",fontSize:13,color:T.ink3,fontFamily:T.text,alignSelf:"center"}}>
+          style={{marginTop:16,padding:"10px",minHeight:44,minWidth:44,background:"none",border:"none",cursor:"pointer",fontSize:13,color:T.ink2,fontFamily:T.text,alignSelf:"center"}}>
           Not now
         </button>
       </div>
