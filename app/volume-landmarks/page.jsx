@@ -98,7 +98,7 @@ export default function VolumeLandmarksPage() {
         </div>
         <h1 style={{ ...DISPLAY, fontSize: 38, color: T.ink, margin: 0 }}>Volume landmarks</h1>
         <p style={{ fontSize: 16, color: T.ink2, marginTop: 14, lineHeight: 1.6 }}>
-          How much is enough? Almost every programme tells you how many sets to do today. Very few
+          How much is enough, and how much is too much. Almost every programme tells you how many sets to do today. Very few
           tell you how many your <em>chest</em> got this week, which has the
           most say in how much it grows.
         </p>

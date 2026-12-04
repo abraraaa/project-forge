@@ -79,8 +79,9 @@ body {
   --on-tint-2: var(--ink);
   --on-tint-3: var(--commit-ink);
 
-  /* The under-dosed outsider (below MEV) — the only non-thermal data colour. */
-  --under: light-dark(#566870, #8FA6B5);
+  /* Steel: the shortfall colour. Below MEV in data; in words, an error or
+     a destructive confirm. Light clears 4.5:1 on sand for text. */
+  --under: light-dark(#4B5C64, #8FA6B5);
 
   /* Day keys — categorical, costume-only. Session identifiers ONLY. Hues
      sit off the heat ramp so a day's type never reads as an effort:

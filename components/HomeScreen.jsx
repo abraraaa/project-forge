@@ -340,7 +340,7 @@ function HomeScreen({rhythm,profileName,userWeek,strengthDaySessions,onEditWeek,
               {syncState === "pulling" || syncState === "pushing" ? (
                 <span style={{width:6,height:6,flexShrink:0,borderRadius:"50%",background:T.ink3,animation:"pulse 1s ease-in-out infinite"}}/>
               ) : syncState === "error" ? (
-                <span style={{width:6,height:6,flexShrink:0,borderRadius:"50%",background:T.heat[3],opacity:0.7}}/>
+                <span style={{width:6,height:6,flexShrink:0,borderRadius:"50%",background:T.under}}/>
               ) : null}
               <Glyph name="arrowRight" size={12} style={{flexShrink:0}}/>
             </span>
@@ -862,7 +862,7 @@ function HomeScreen({rhythm,profileName,userWeek,strengthDaySessions,onEditWeek,
             )}
           </div>
           {pnError && (
-            <div style={{margin:"8px 24px 0",padding:"8px 14px",fontSize:12,color:T.heat[4],textAlign:"center"}}>
+            <div style={{margin:"8px 24px 0",padding:"8px 14px",fontSize:12,color:T.under,textAlign:"center"}}>
               {pnError}
             </div>
           )}
@@ -895,7 +895,7 @@ function HomeScreen({rhythm,profileName,userWeek,strengthDaySessions,onEditWeek,
               </button>
               <ConsentLine id="consent-home" style={{ marginTop: 10 }} />
               {pnError && (
-                <div style={{marginTop:10,fontSize:12,color:T.heat[4]}}>
+                <div style={{marginTop:10,fontSize:12,color:T.under}}>
                   {pnError}
                 </div>
               )}
@@ -977,7 +977,7 @@ function HomeScreen({rhythm,profileName,userWeek,strengthDaySessions,onEditWeek,
         <div style={{margin:"16px 24px 0",textAlign:"center"}}>
           <button
             onClick={handleResetTap}
-            style={{...linkBtn,fontSize:12,padding:"6px 10px",color:resetArmed?T.heat[4]:T.ink2,textDecoration:"underline",textUnderlineOffset:3}}>
+            style={{...linkBtn,fontSize:12,padding:"6px 10px",color:resetArmed?T.under:T.ink2,textDecoration:"underline",textUnderlineOffset:3}}>
             {resetArmed ? "Tap again to reset accessories to defaults" : "Reset accessories to defaults"}
           </button>
         </div>

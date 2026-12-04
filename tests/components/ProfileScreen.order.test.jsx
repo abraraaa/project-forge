@@ -52,7 +52,7 @@ describe("Profile: Coaching placement", () => {
     expectOrder([
       screen.getByRole("button", { name: /^sam, / }),
       screen.getByText("Coaching"),
-      screen.getByText("Talk it through"),
+      screen.getByText("AI coach"),
       screen.getByText("Add a trainer"),
       screen.getByText("Training"),
       screen.getByText("Training focus"),
@@ -65,7 +65,7 @@ describe("Profile: Coaching placement", () => {
       screen.getByText("Device"),
     ]);
     // The coach link is the section's row and still points at /profile/coach.
-    expect(screen.getByText("Talk it through").closest("a").getAttribute("href")).toBe("/profile/coach");
+    expect(screen.getByText("AI coach").closest("a").getAttribute("href")).toBe("/profile/coach");
   });
 
   it("keeps the resting 'On a breather' row in the Training group", async () => {
@@ -121,10 +121,10 @@ describe("Profile: Your trainer row", () => {
     expect(screen.getByRole("link", { name: "Your clients See clients who share with you" })).toBe(row("Your clients"));
     expect(screen.queryByText("For trainers")).toBeNull();
     expect(screen.queryByText("Set up as a trainer")).toBeNull();
-    expectOrder([screen.getByText("Coaching"), screen.getByText("Talk it through"), screen.getByText("Add a trainer"),
+    expectOrder([screen.getByText("Coaching"), screen.getByText("AI coach"), screen.getByText("Add a trainer"),
       screen.getByText("Trainer"), screen.getByText("Your clients"), screen.getByText("Training"), screen.getByText("Account")]);
     // Its own block: nothing of Coaching inside it.
-    expect(section.textContent).not.toMatch(/Talk it through|Add a trainer/);
+    expect(section.textContent).not.toMatch(/AI coach|Add a trainer/);
   });
 
   it("a notice changes the Your clients words, not its place", async () => {
@@ -322,7 +322,7 @@ describe("Profile: nothing changes for someone who isn't a trainer", () => {
     // Recorded before the Trainer section existed; it must not move.
     expect(block()).toMatchInlineSnapshot(`
       "<div style="margin-top: 36px; margin-bottom: 2px; font-size: 13px; color: var(--ink-2);">Coaching</div>
-      <a href="/profile/coach" style="padding: 15px 2px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); display: flex; align-items: center; justify-content: space-between; text-decoration: none; color: inherit;"><div><div style="font-size: 15px; font-weight: 500; color: var(--ink);">Talk it through</div><div style="font-size: 12px; color: var(--ink-2); margin-top: 2px;">Your numbers, your AI</div></div><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" style="display: inline-block; vertical-align: -0.125em; flex-shrink: 0;"><path d="M4.5 12 L19.5 12" fill="none" stroke="var(--ink-3)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path><path d="M14 6.5 L19.5 12 L14 17.5" fill="none" stroke="var(--ink-3)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></svg></a>
+      <a href="/profile/coach" style="padding: 15px 2px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); display: flex; align-items: center; justify-content: space-between; text-decoration: none; color: inherit;"><div><div style="font-size: 15px; font-weight: 500; color: var(--ink);">AI coach</div><div style="font-size: 12px; color: var(--ink-2); margin-top: 2px;">Talk it through</div></div><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" style="display: inline-block; vertical-align: -0.125em; flex-shrink: 0;"><path d="M4.5 12 L19.5 12" fill="none" stroke="var(--ink-3)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path><path d="M14 6.5 L19.5 12 L14 17.5" fill="none" stroke="var(--ink-3)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></svg></a>
       <a href="/profile/trainer" style="padding: 15px 2px; border-bottom: 1px solid var(--rule); display: flex; align-items: center; justify-content: space-between; gap: 12px; text-decoration: none; color: inherit;"><div style="min-width: 0px;"><div style="font-size: 15px; font-weight: 500; color: var(--ink); overflow-wrap: anywhere;">Jo</div><div style="font-size: 12px; color: var(--ink-2); margin-top: 2px;">Sees your training</div></div><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" style="display: inline-block; vertical-align: -0.125em; flex-shrink: 0;"><path d="M4.5 12 L19.5 12" fill="none" stroke="var(--ink-3)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path><path d="M14 6.5 L19.5 12 L14 17.5" fill="none" stroke="var(--ink-3)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></svg></a>
       <a href="/trainer" style="padding: 15px 2px; border-bottom: 1px solid var(--rule); display: flex; align-items: center; justify-content: space-between; text-decoration: none; color: inherit;"><div><div style="font-size: 15px; font-weight: 500; color: var(--ink);">For trainers</div><div style="font-size: 12px; color: var(--ink-2); margin-top: 2px;">Application sent</div></div><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" style="display: inline-block; vertical-align: -0.125em; flex-shrink: 0;"><path d="M4.5 12 L19.5 12" fill="none" stroke="var(--ink-3)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path><path d="M14 6.5 L19.5 12 L14 17.5" fill="none" stroke="var(--ink-3)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></svg></a>"
     `);

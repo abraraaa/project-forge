@@ -828,9 +828,9 @@ export function SessionScreen({session,block,blockIdx,totalBlocks,setNum,phase,i
                 <div style={{fontSize:13,color:T.ink2,marginTop:weightCaption?4:9}}>
                   {loadType === "assisted_bodyweight" ? (
                     /* The kg is help: less of it is progress. */
-                    <><span style={{fontFamily:T.measured,color:T.heat[3]}}>{Math.abs(delta)}</span> kg {delta<0?"less":"more"} help than last time</>
+                    <><span style={{fontFamily:T.measured,color:T.progress}}>{Math.abs(delta)}</span> kg {delta<0?"less":"more"} help than last time</>
                   ) : (
-                    <><span style={{fontFamily:T.measured,color:T.heat[3]}}>{delta>0?"+":""}{delta}</span> on last time</>
+                    <><span style={{fontFamily:T.measured,color:T.progress}}>{delta>0?"+":""}{delta}</span> on last time</>
                   )}
                 </div>
               )}
@@ -1462,7 +1462,7 @@ export function DoneScreen({session,profileName,workingWeights,sessionStartWeigh
               )}
             </div>
             <div style={{fontFamily:T.measured,fontSize:18,flexShrink:0,color:T.ink}}>
-              {n.base}{n.changed&&<span style={{color:T.heat[3]}}> <Glyph name="arrowRight" size={11} color={T.heat[3]}/> {n.current}</span>}<span style={{fontSize:12,color:T.ink3}}> kg</span>
+              {n.base}{n.changed&&<span style={{color:T.progress}}> <Glyph name="arrowRight" size={11} color={T.progress}/> {n.current}</span>}<span style={{fontSize:12,color:T.ink3}}> kg</span>
             </div>
           </div>
         </Fade>
@@ -1506,7 +1506,7 @@ export function DoneScreen({session,profileName,workingWeights,sessionStartWeigh
             </>
           ) : (
             <>
-              <span style={{display:"inline-block",width:6,height:6,borderRadius:"50%",background:T.heat[2]}}/>
+              <span style={{display:"inline-block",width:6,height:6,borderRadius:"50%",background:T.under}}/>
               Saved on this device, syncs when online
             </>
           )}

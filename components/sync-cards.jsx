@@ -64,14 +64,13 @@ export function SyncStatusCard({ profile, hasPasskey = undefined }) {
     needsAuth: "On this device only",
   };
 
-  // Steel for every state that just means "in motion" or "local only" —
-  // nothing has gone wrong, so nothing gets a heat colour. Error is
-  // acknowledgement, not alarm: warm mid-ramp, never red-alert.
+  // Steel for in motion, local only and error alike: heat is for effort,
+  // and the label says which state it is.
   const stateColour = {
     idle: T.ink2,
     pulling: T.under,
     pushing: T.under,
-    error: T.heat[2],
+    error: T.under,
     needsAuth: T.under,
   };
 

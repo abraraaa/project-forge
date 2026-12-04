@@ -93,8 +93,8 @@ export default function CoachView() {
         </button>
         <Fade d={0}>
           <div style={{fontSize:13,color:T.ink2,marginBottom:8}}>Coaching</div>
-          <h1 style={{...DISPLAY,fontSize:38,color:T.ink,margin:"0 0 10px"}}>Your AI coach</h1>
-          <p style={{fontSize:14,color:T.ink2,marginBottom:32,lineHeight:1.6}}>Talk it through: your numbers, your AI, one conversation.</p>
+          <h1 style={{...DISPLAY,fontSize:38,color:T.ink,margin:"0 0 10px"}}>AI coach</h1>
+          <p style={{fontSize:14,color:T.ink2,marginBottom:32,lineHeight:1.6}}>Talk it through.</p>
         </Fade>
 
         <Fade d={80}>

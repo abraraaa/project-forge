@@ -173,7 +173,7 @@ describe("TrainerShareView: sharing", () => {
     await act(async () => { fireEvent.click(screen.getByText("Stop sharing")); });
     expect(document.body.textContent).not.toContain("Couldn't reach Heatwayve");
     expect(document.body.textContent).not.toContain("Not found");
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Add a trainer");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("New trainer");
   });
 
   it("a refused stop with the share still there says it didn't go through", async () => {
@@ -261,7 +261,7 @@ describe("TrainerShareView: no trainer", () => {
     server.status = status();
     server.peek = { trainer: { name: "Jo" }, expiresAt: 1 };
     await renderView();
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Add a trainer");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("New trainer");
     // The code is the only thing typed here.
     expect(screen.getAllByRole("textbox")).toHaveLength(1);
     expect(screen.queryByLabelText(/name/i)).toBeNull();
@@ -279,7 +279,7 @@ describe("TrainerShareView: no trainer", () => {
     server.status = status({ ended: { name: "Max", at: Date.parse("2026-09-20T10:00:00Z"), by: "trainer" } });
     await renderView();
     const notice = screen.getByText("Max stopped seeing your training on 20 September.");
-    // Kicker, the "Add a trainer" heading, the notice, then the code field.
+    // Kicker, the "New trainer" heading, the notice, then the code field.
     const h1 = screen.getByRole("heading", { level: 1 });
     const field = screen.getByLabelText("The code your trainer showed you");
     expect(h1.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -296,7 +296,7 @@ describe("TrainerShareView: no trainer", () => {
     expect(screen.queryByText("Dismiss")).toBeNull();
     // The code entry stays, and takes focus.
     expect(document.activeElement).toBe(screen.getByLabelText("The code your trainer showed you"));
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Add a trainer");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("New trainer");
     cleanup();
     server.status = status({ ended: { name: "Max", at: NOW - DAY, by: "closed" } });
     await renderView();

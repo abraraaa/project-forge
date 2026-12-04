@@ -77,7 +77,7 @@ async function signIn(name = "coachkim") {
   return r;
 }
 const write = (about, link) => {
-  fireEvent.change(screen.getByLabelText("Where do you coach?"), { target: { value: about } });
+  fireEvent.change(screen.getByLabelText("Where do you train clients?"), { target: { value: about } });
   if (link !== undefined) fireEvent.change(screen.getByLabelText("A link (optional)"), { target: { value: link } });
 };
 const send = async () => { fireEvent.click(screen.getByText("Send application")); await flush(); };
@@ -86,12 +86,12 @@ const status = () => screen.getAllByRole("status").at(-1).textContent;
 describe("Apply: the panel", () => {
   it("a non-admin's 403 opens Apply, named as the server names them, with the Terms line", async () => {
     await signIn("  COACHKIM ");
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Coach on Heatwayve");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Heatwayve for trainers");
     expect(screen.queryByText("Set me up as a trainer")).toBeNull();
     expect(screen.getByText(/see you as Coach Kim\.$/)).toBeTruthy();
     expect(screen.queryByText(/COACHKIM/)).toBeNull();
     expect(screen.getByText(APPLY_COPY.lead)).toBeTruthy();
-    expect(screen.getByLabelText("Where do you coach?").tagName).toBe("TEXTAREA");
+    expect(screen.getByLabelText("Where do you train clients?").tagName).toBe("TEXTAREA");
     expect(screen.getByLabelText("A link (optional)").getAttribute("type")).toBe("url");
     expect(screen.getByText("You're 18 or over.")).toBeTruthy();
     const commit = screen.getByText("Send application");
@@ -109,7 +109,7 @@ describe("Apply: the panel", () => {
     expect(screen.getByLabelText("Your Heatwayve name").style.border).toBe("1px solid var(--ink-3)");
     cleanup();
     await signIn();
-    for (const label of ["Where do you coach?", "A link (optional)"]) {
+    for (const label of ["Where do you train clients?", "A link (optional)"]) {
       expect(screen.getByLabelText(label).style.border, label).toBe("1px solid var(--ink-3)");
     }
   });
@@ -164,7 +164,7 @@ describe("Apply: the panel", () => {
 
   it("counts from 240 characters, and the field stops at 280", async () => {
     await signIn();
-    const field = screen.getByLabelText("Where do you coach?");
+    const field = screen.getByLabelText("Where do you train clients?");
     expect(field.getAttribute("maxlength")).toBe(String(ABOUT_MAX));
     write("a".repeat(239));
     expect(document.getElementById("hw-apply-count").textContent).toBe("");
@@ -206,7 +206,7 @@ describe("Apply: each reply in its own words", () => {
     server.routes["POST /api/trainer/apply"] = { status: 503, body: { error: "Not open yet." } };
     await send();
     expect(status()).toBe("Not open yet.");
-    expect(screen.getByLabelText("Where do you coach?").value).toBe("Gym floor.");
+    expect(screen.getByLabelText("Where do you train clients?").value).toBe("Gym floor.");
   });
 
   it("503 for any other reason (an outage after launch) says something went wrong, not not open", async () => {
@@ -217,7 +217,7 @@ describe("Apply: each reply in its own words", () => {
     expect(status()).toBe(REPLY_COPY.wentWrong);
     expect(document.body.textContent).not.toContain("Not open yet.");
     expect(document.body.textContent).not.toContain("Unavailable");
-    expect(screen.getByLabelText("Where do you coach?").value).toBe("Gym floor.");
+    expect(screen.getByLabelText("Where do you train clients?").value).toBe("Gym floor.");
   });
 
   it("the outcome replacing the form is a status, and takes focus from the gone Send button", async () => {
@@ -266,7 +266,7 @@ describe("Apply: each reply in its own words", () => {
     fireEvent.change(screen.getByLabelText("Your Heatwayve name"), { target: { value: "coachkim" } });
     fireEvent.click(screen.getByText("Sign in with Face ID"));
     await flush();
-    expect(screen.getByLabelText("Where do you coach?").value).toBe("Gym floor.");
+    expect(screen.getByLabelText("Where do you train clients?").value).toBe("Gym floor.");
     expect(screen.getByLabelText("A link (optional)").value).toBe("https://ironworks.example");
   });
 

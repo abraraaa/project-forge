@@ -107,7 +107,7 @@ describe("home — the notice dot", () => {
     const nameLine = within(btn).getByText("sam").parentElement;
     const round = nameLine.querySelectorAll('span[style*="border-radius: 50%"]');
     expect(round).toHaveLength(1);
-    expect(round[0].style.background).toBe(T.heat[3]);
+    expect(round[0].style.background).toBe(T.under);
     expect(kicker().querySelectorAll('span[style*="border-radius: 50%"]')).toHaveLength(1);
   });
 

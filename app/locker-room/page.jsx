@@ -517,7 +517,7 @@ export default function LockerRoom() {
           {confirmDelete ? (
             <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
               <span style={{ fontSize: 13, color: T.ink2 }}>Remove {cur?.date} for good?</span>
-              <button onClick={doDelete} disabled={busy} style={{ padding: "8px 14px", background: T.surface, boxShadow: `inset 0 0 0 1px ${T.heat[4]}`, border: "none", borderRadius: T.r, fontSize: 12, fontWeight: 500, color: T.heat[4], cursor: "pointer" }}>{busy ? "Removing…" : "Remove"}</button>
+              <button onClick={doDelete} disabled={busy} style={{ padding: "8px 14px", background: T.surface, boxShadow: `inset 0 0 0 1px ${T.under}`, border: "none", borderRadius: T.r, fontSize: 12, fontWeight: 500, color: T.under, cursor: "pointer" }}>{busy ? "Removing…" : "Remove"}</button>
               <button onClick={() => setConfirmDelete(false)} style={quietBtn}>Keep it</button>
             </div>
           ) : (

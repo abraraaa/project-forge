@@ -925,7 +925,7 @@ function ApplyPanel({ who, askName, nameRef, busy, result, about, link, onAbout,
   return (
     <>
       <div style={kickerStyle}>For trainers</div>
-      <h1 style={h1Style}>Coach on Heatwayve</h1>
+      <h1 style={h1Style}>Heatwayve for trainers</h1>
       {result ? (
         // Replaces the form and its Send button: announced, and focus lands here.
         <div data-apply-result={result.kind} role="status" tabIndex={-1} ref={focusOnMount} style={{ outline: "none" }}>
@@ -963,7 +963,7 @@ function UpgradePanel({ terms, who, askName, nameRef, busy, onAgree }) {
   return (
     <>
       <div style={kickerStyle}>For trainers</div>
-      <h1 style={h1Style}>{terms ? "The Trainer Terms" : "Coach on Heatwayve"}</h1>
+      <h1 style={h1Style}>{terms ? "The Trainer Terms" : "Heatwayve for trainers"}</h1>
       <Pitch who={who}/>
       {askName && <NameField inputRef={nameRef} disabled={busy}/>}
       <TermsCommit label={terms ? "Agree with Face ID" : "Set me up as a trainer"} busy={busy} onCommit={onAgree}/>
