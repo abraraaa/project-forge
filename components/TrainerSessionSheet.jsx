@@ -266,6 +266,13 @@ export default function TrainerSessionSheet({ card, todayIso, felt = {}, onFelt,
               </section>
             );
           }))}
+          {/* Sets skipped on the day: counted, never shown as sets. */}
+          {(Array.isArray(record.skips) ? record.skips : []).map((k) => (
+            <div key={`skip.${k.block}.${k.name}`} data-skipped="" style={{ padding: "12px 0", borderTop: `1px solid ${T.ruleFaint}`, fontSize: 13, color: T.ink2 }}>
+              <span style={{ fontSize: 15, fontWeight: 500, color: T.ink }}>{k.name}</span>
+              {" · "}<MonoNums>{`${k.sets} ${k.sets === 1 ? "set" : "sets"} skipped`}</MonoNums>
+            </div>
+          ))}
         </div>
 
         {!confirming ? (

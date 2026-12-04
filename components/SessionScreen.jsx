@@ -32,6 +32,7 @@ import { SyncStatus } from "@/lib/storage";
 import { recentForExercise, sessionSummaryLine, liftBests } from "@/lib/analytics";
 import BestSet from "@/components/BestSet";
 import { isCountedSet } from "@/lib/counted-set";
+import { loggedOnBlock } from "@/lib/session-progress";
 import { getLoadType, swapLoadType, weightStepForLoadType, parseTimedReps, WEIGHT_CAPTIONS, nextRung, acceptsAddedWeight, isBodyweightMovement, acceptsOptionalWeight, usesOptionalChrome, addedLoadFor, loggedAddedKg, loggedKgFor, ADDED_LOAD_MAX_KG, plannedRpe } from "@/lib/lift-translations";
 import { getTempo, decodeTempo } from "@/lib/exercise-tempo";
 import { resolveVid } from "@/lib/exercise-videos";
@@ -59,6 +60,14 @@ export const REST_LAST_SECONDS = 10;
 // A 44px hit area around a small control, its pixels where they were: the
 // negative margin gives back the height the minimum adds.
 const HIT_44 = { minHeight: 44, minWidth: 44, marginTop: -14, marginBottom: -14 };
+
+// Skip's hit area: quiet to look at, generous to hit. 48px tall and wider
+// than its words, its pixels where they were (the negative margins give the
+// room back). It reaches up into the open ground under the header more than
+// down, so the exercise name and Swap below keep every pixel of theirs.
+const HIT_SKIP = { minHeight: 48, minWidth: 96, marginTop: -22, marginBottom: -10, marginRight: -12, padding: "12px 12px 0 20px" };
+// Undo after a skip: the same generous target, beside the line it undoes.
+const HIT_UNDO = { minHeight: 44, minWidth: 64, marginTop: -14, marginBottom: -14, marginRight: -12, padding: "0 12px 0 16px", justifyContent: "flex-end" };
 
 // ─── RPE track ───────────────────────────────────────────────────────────────
 // Drag, not chips. Continuous 6–10 in 0.5 steps. The channel is a bare
@@ -180,10 +189,8 @@ export function SessionOverviewSheet({ session, currentBlockIdx, draftLog, onJum
   const titleId = "session-overview-title";
 
   const blockState = session.blocks.map((b, i) => {
-    const saved = draftLog?.blocks?.[b.id];
-    const pairs = saved?.exercises
-      ? Math.max(0, ...Object.values(saved.exercises).map(ex => (ex.sets || []).length))
-      : 0;
+    // Logged or skipped, as the host counts a block (lib/session-progress.js).
+    const pairs = loggedOnBlock(draftLog, b.id);
     const total = b.sets || 0;
     let state = "upcoming";
     if (i === currentBlockIdx) state = "current";
@@ -521,7 +528,7 @@ function roundFigures(ex, kg, reps) {
 // While a superset round is rated, the screen shows that round, not the next
 // set's card: both sides as they will be saved, each opening the drum so a
 // number can be put right before it is.
-function RoundRecap({ round, of, label, sides, onEdit }) {
+function RoundRecap({ round, of, label, sides, skipped = [], onEdit, onUndo }) {
   return (
     <div style={{padding:"18px 20px 0"}}>
       <div style={{fontSize:13,color:T.ink2,marginBottom:10}}>
@@ -540,13 +547,31 @@ function RoundRecap({ round, of, label, sides, onEdit }) {
             <span style={{fontSize:15,color:T.ink,flexShrink:0}}><MonoNums>{s.figures}</MonoNums></span>
           </button>
         ))}
+        {/* A side skipped this round: named, unmeasured, and one tap from back. */}
+        {skipped.map((s) => (
+          <div key={s.side} style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,padding:"14px 0",borderBottom:`1px solid ${T.rule}`}}>
+            <span style={{display:"flex",alignItems:"baseline",gap:10,minWidth:0}}>
+              <span style={{fontSize:12,color:T.ink2,flexShrink:0}}>{s.side}</span>
+              <span style={{fontSize:17,fontWeight:500,color:T.ink3,lineHeight:1.25}}>{s.name}</span>
+            </span>
+            <span style={{display:"flex",alignItems:"center",flexShrink:0}}>
+              <span style={{fontSize:13,color:T.ink3}}>Skipped</span>
+              {onUndo&&(
+                <button onClick={()=>{haptic.tap();onUndo(s.side);}} aria-label={`Undo skip, ${s.name}`}
+                  style={{...linkBtn,...HIT_UNDO,fontSize:13,color:T.ink,fontWeight:500}}>
+                  Undo
+                </button>
+              )}
+            </span>
+          </div>
+        ))}
       </div>
     </div>
   );
 }
 
 // ─── Session ──────────────────────────────────────────────────────────────────
-export function SessionScreen({session,block,blockIdx,totalBlocks,setNum,phase,isSS,blockSets,nextExName=null,onNext,backTo=null,onJumpToBlock,activeEx,resolvedExA,resolvedExB,resolvedEx,swapKey,onSwap,showVid,setShowVid,getW,getR,editTarget,setEditTarget,planWeights={},setPlanWeights,planReps={},setPlanReps,prescribedReps={},coachLine=null,travel=false,history=[],loggedSets=[],awaitRpe,ssRoundDone,restActive,restRemain,setRestActive,setRestRemain,onCommit,onLog,onQuit,onShowOverview,bodyweight,addedLoads={},setAddedLoad,canReach=false,reachStep=2.5,reachArmed=false,onTakeReach,onDeclineReach,deloadDay=null,deloadBase=null,maxSets=null}){
+export function SessionScreen({session,block,blockIdx,totalBlocks,setNum,phase,isSS,blockSets,nextExName=null,onNext,backTo=null,onJumpToBlock,activeEx,resolvedExA,resolvedExB,resolvedEx,swapKey,onSwap,showVid,setShowVid,getW,getR,editTarget,setEditTarget,planWeights={},setPlanWeights,planReps={},setPlanReps,prescribedReps={},coachLine=null,travel=false,history=[],loggedSets=[],awaitRpe,ssRoundDone,restActive,restRemain,setRestActive,setRestRemain,onCommit,onLog,onSkip,roundSkips=[],blockSkipped=false,canUndoSkip=false,onUndoSkip,onUndoRoundSkip,onQuit,onShowOverview,bodyweight,addedLoads={},setAddedLoad,canReach=false,reachStep=2.5,reachArmed=false,onTakeReach,onDeclineReach,deloadDay=null,deloadBase=null,maxSets=null}){
   const [swapEx,setSwapEx]=useState(null);
   const partnerEx=isSS?(phase==="A"?resolvedExB:resolvedExA):null;
   const vidEx    =isSS?(phase==="A"?resolvedExA:resolvedExB):resolvedEx;
@@ -687,18 +712,36 @@ export function SessionScreen({session,block,blockIdx,totalBlocks,setNum,phase,i
 
       {rating ? (
         <RoundRecap round={setNum} of={setsDue} label={block.label}
-          sides={[roundSide("A", resolvedExA), roundSide("B", resolvedExB)].filter((s) => s.name)}
+          sides={[roundSide("A", resolvedExA), roundSide("B", resolvedExB)].filter((s) => s.name && !roundSkips.includes(s.side))}
+          skipped={[["A", resolvedExA], ["B", resolvedExB]].filter(([side, ex]) => ex?.name && roundSkips.includes(side)).map(([side, ex]) => ({ side, name: ex.name }))}
+          onUndo={onUndoRoundSkip}
           onEdit={setEditTarget}/>
       ) : <>
       <div style={{padding:"18px 20px 0"}}>
         {/* Kicker — the room's live state: set count + slot. Never a sentence. */}
-        <div style={{fontSize:13,color:T.ink2,marginBottom:8}}>
+        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,marginBottom:12}}>
+        <div style={{fontSize:13,color:T.ink2,minWidth:0}}>
           {blockDone
-            ? <>All <span style={{fontFamily:T.measured}}>{setsDue}</span> {isSS?"rounds":"sets"} logged · {block.label}</>
+            ? <>All <span style={{fontFamily:T.measured}}>{setsDue}</span> {isSS?"rounds":"sets"} {blockSkipped?"done":"logged"} · {block.label}</>
             : lastSet
             ? <>{isSS?"Last round":"Last set"} · {block.label}{isSS?` ${phase}`:""}</>
             : <>{isSS?"Round":"Set"} <span style={{fontFamily:T.measured}}>{setNum}</span> of <span style={{fontFamily:T.measured}}>{setsDue}</span> · {block.label}{isSS?` ${phase}`:""}</>}
           {deloadDay && <> · <DeloadWord keyColour={T.dayKey.strength}/>{deloadDay.day ? <> day <span style={{fontFamily:T.measured}}>{deloadDay.day}</span> of <span style={{fontFamily:T.measured}}>{deloadDay.of}</span></> : null}</>}
+        </div>
+        {/* Skip — one set (a superset: one side, this round) at a time, so
+            letting a set go is easy and wiping a block never is. Up here with
+            the set it skips: far from Log, so a thumb reaching for the commit
+            never lands on it, and clear of the home indicator. Quiet text,
+            never the commit's black, never heat: nothing is measured. A full
+            44px target, drawn no taller than the kicker. */}
+        {!blockDone&&!blocking&&onSkip&&(
+          <button onClick={()=>{haptic.tap();onSkip();}}
+            aria-label={isSS?`Skip ${activeEx?.name} this round`:`Skip set ${setNum}`}
+            data-skip=""
+            style={{...linkBtn,...HIT_SKIP,flexShrink:0,justifyContent:"flex-end",fontSize:13,color:T.ink2}}>
+            {isSS?`Skip ${phase} this round`:"Skip set"}
+          </button>
+        )}
         </div>
         <div style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",gap:12}}>
           <div onClick={resolveVid(activeEx?.name, activeEx?.vid) ? ()=>setShowVid(true) : undefined}
@@ -923,6 +966,19 @@ export function SessionScreen({session,block,blockIdx,totalBlocks,setNum,phase,i
           }).reverse().map(({ s, rpe, n }, idx) => (
             <div key={n} style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"11px 0",borderBottom:`1px solid ${T.ruleFaint}`,animation:idx===0?`hwSettle 480ms ${T.ease} both`:undefined}}>
               <span style={{fontSize:13,color:T.ink2}}>{isSS?"Round":"Set"} <span style={{fontFamily:T.measured}}>{n}</span></span>
+              {s.skipped ? (
+                /* Nothing was lifted, so nothing is measured: no figures, no heat. */
+                <span style={{display:"flex",alignItems:"center"}}>
+                  <span style={{fontSize:13,color:T.ink3}}>Skipped</span>
+                  {/* A mis-tap costs nothing: the newest skip can come back. */}
+                  {idx===0&&canUndoSkip&&onUndoSkip&&(
+                    <button onClick={()=>{haptic.tap();onUndoSkip();}} aria-label={`Undo skip, ${isSS?"round":"set"} ${n}`}
+                      style={{...linkBtn,...HIT_UNDO,fontSize:13,color:T.ink,fontWeight:500}}>
+                      Undo
+                    </button>
+                  )}
+                </span>
+              ) : (
               <span style={{display:"flex",alignItems:"center",gap:12}}>
                 <span style={{fontSize:13,color:T.ink}}>
                   {s.weight!=null && <><span style={{fontFamily:T.measured,fontSize:14}}>{s.weight}</span> kg <span style={{fontFamily:T.measured,fontSize:14}}>×</span> </>}
@@ -933,6 +989,7 @@ export function SessionScreen({session,block,blockIdx,totalBlocks,setNum,phase,i
                 {rpe!=null && <span aria-hidden="true" className={idx===0?"hw-heat-arrive":undefined}
                   style={/** @type {any} */ ({width:24,height:heatMarkHeight(rpe),background:heatForRpe(rpe),borderRadius:T.rMark,"--heat-to":heatForRpe(rpe),"--t-bloom":T.tBloom})}/>}
               </span>
+              )}
             </div>
           ))}
         </div>
@@ -948,6 +1005,17 @@ export function SessionScreen({session,block,blockIdx,totalBlocks,setNum,phase,i
         <>
           {/* The partner reads before the action it explains. Nothing during
               B: the counter and the button already say it. */}
+          {isSS&&!fork&&phase==="B"&&roundSkips.includes("A")&&partnerEx&&(
+            <div style={{margin:"14px 20px 0",fontSize:13,color:T.ink2,display:"flex",alignItems:"center",justifyContent:"space-between",gap:12}}>
+              <span>{partnerEx.name} skipped this round</span>
+              {onUndoRoundSkip&&(
+                <button onClick={()=>{haptic.tap();onUndoRoundSkip("A");}} aria-label={`Undo skip, ${partnerEx.name}`}
+                  style={{...linkBtn,...HIT_UNDO,flexShrink:0,fontSize:13,color:T.ink,fontWeight:500}}>
+                  Undo
+                </button>
+              )}
+            </div>
+          )}
           {isSS&&!fork&&phase==="A"&&partnerEx&&(
             <div style={{margin:"14px 20px 0",fontSize:13,color:T.ink2}}>
               Then {partnerEx.name} · <MonoNums>{partnerFigures}</MonoNums>, no rest
