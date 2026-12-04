@@ -535,9 +535,9 @@ body.forge-diag-no-pluslighter ::view-transition-new(root) {
 
 /* The e1RM line draws itself in, then its points land and the wash fades
    up under it (LiftCharts). Reduced motion: the finished chart, at once. */
-@keyframes hwDraw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes hwLineIn { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes hwPop  { from { opacity: 0; transform: scale(0.3); } to { opacity: 1; transform: scale(1); } }
-.hw-draw { stroke-dasharray: 1; animation: hwDraw 1100ms cubic-bezier(0.2, 0.7, 0.2, 1) 150ms both; }
+.hw-draw { stroke-dasharray: 1; animation: hwLineIn 1100ms cubic-bezier(0.2, 0.7, 0.2, 1) 150ms both; }
 .hw-pop  { transform-box: fill-box; transform-origin: center; animation: hwPop 360ms cubic-bezier(0.3, 1.5, 0.5, 1) both; }
 .hw-wash { animation: fadeIn 700ms ease-out 700ms both; }
 @media (prefers-reduced-motion: reduce) {

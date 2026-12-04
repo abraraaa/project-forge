@@ -40,4 +40,9 @@ describe("the e1RM line wears the progress hue", () => {
     expect(chart).not.toMatch(/--trend-/);
     expect(chart).toMatch(/gradientUnits="userSpaceOnUse"/);
   });
+
+  it("every @keyframes name is declared once, so the line's draw-in can't be overridden by another", () => {
+    const names = [...read("app/globals.css").matchAll(/@keyframes\s+([\w-]+)/g)].map((m) => m[1]);
+    expect(names.filter((n, i) => names.indexOf(n) !== i)).toEqual([]);
+  });
 });
