@@ -19,7 +19,7 @@ import BestSet from "@/components/BestSet";
 import { InkSpark, LineChart } from "@/components/LiftCharts";
 import { T, DISPLAY, HATCH } from "@/lib/tokens";
 import { SO_FAR, splitWeekSoFar, weekSoFarDelta } from "@/lib/chart-style";
-import { addDaysIso, daysBetween, parseLocalDate } from "@/lib/dates";
+import { addDaysIso, chartDay, daysBetween, parseLocalDate } from "@/lib/dates";
 import { haptic } from "@/lib/a11y";
 import GlossarySheet, { GlossaryTrigger } from "@/components/GlossarySheet";
 import { renderShareCard, shareCanvas } from "@/lib/share-card";
@@ -756,7 +756,7 @@ function BandTerrain({ muscle, series, target, weeks, muted = false }) {
 
   const first = weeks?.[weeks.length - v.length];
   const last  = weeks?.[weeks.length - 1];
-  const fmt = (iso) => (iso ? iso.slice(5).replace("-", "/") : "");
+  const fmt = (iso) => (iso ? chartDay(iso) : "");
 
   return (
     <div aria-label={`${muscle}, last ${v.length} weeks: ${v.join(", ")} sets${target ? `. MEV ${target.mev}, MAV ${target.mav}, MRV ${target.mrv}. ${judged} of ${v.length} weeks in the productive band` : ", no landmark"}. Average ${avg} sets per week`}>

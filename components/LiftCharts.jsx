@@ -5,6 +5,7 @@
 
 import { useId } from "react";
 import { T } from "@/lib/tokens";
+import { chartDay } from "@/lib/dates";
 
 // ─── Ink sparkline — §13.1's data mark: 1.5px ink, no fill, no axes ──────────
 export function InkSpark({ values, width = 44, height = 12, stroke = 1.5, color = "var(--ink-2)" }) {
@@ -42,7 +43,7 @@ export function LineChart({ series }) {
     return (
       <div style={{textAlign:"center", padding:"18px 0"}}>
         <div style={{fontFamily:T.measured, fontSize:48, fontWeight:300, letterSpacing:"-0.04em", color:T.ink, lineHeight:1}}>{p.est1RM}<span style={{fontSize:18, color:T.ink2, marginLeft:4}}>kg</span></div>
-        <div style={{fontSize:12, color:T.ink2, marginTop:8}}>{p.date} · top set <span style={{fontFamily:T.measured}}>{p.topSet.weight}</span> kg × <span style={{fontFamily:T.measured}}>{p.topSet.reps}</span></div>
+        <div style={{fontSize:12, color:T.ink2, marginTop:8}}>{chartDay(p.date)} · top set <span style={{fontFamily:T.measured}}>{p.topSet.weight}</span> kg × <span style={{fontFamily:T.measured}}>{p.topSet.reps}</span></div>
         <div style={{fontSize:12, color:T.ink2, marginTop:6}}>Log another session to see the trend</div>
       </div>
     );
@@ -97,8 +98,8 @@ export function LineChart({ series }) {
         ))}
       </svg>
       <div style={{display:"flex", justifyContent:"space-between", marginTop:6, fontFamily:T.measured, fontSize:10, color:T.ink3}}>
-        <span>{first.date.slice(5).replace("-","/")}</span>
-        <span>{latest.date.slice(5).replace("-","/")}</span>
+        <span>{chartDay(first.date)}</span>
+        <span>{chartDay(latest.date)}</span>
       </div>
     </div>
   );
