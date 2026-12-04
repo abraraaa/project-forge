@@ -173,9 +173,9 @@ describe("globals.css — the wide shape", () => {
     expect(at("@media (min-width: 640px)", ".forge-wide-roster")).toMatch(/border-right:\s*1px solid var\(--rule\)/);
   });
 
-  it("1024+: a 304px roster beside the pane, capped at 1360", () => {
+  it("1024+: a 340px roster beside the pane, capped at 1360", () => {
     const w = at("@media (min-width: 1024px)", ".forge-wide");
-    expect(w).toMatch(/grid-template-columns:\s*304px minmax\(0,\s*1fr\)/);
+    expect(w).toMatch(/grid-template-columns:\s*340px minmax\(0,\s*1fr\)/);
     expect(w).toMatch(/max-width:\s*1360px/);
   });
 

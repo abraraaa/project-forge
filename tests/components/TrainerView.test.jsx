@@ -524,6 +524,44 @@ describe("TrainerView: a client", () => {
     push.mockRestore(); replace.mockRestore();
   });
 
+  it("on a desk your own training opens by default: no client is posted (no look logged), no history entry", async () => {
+    const mm = vi.spyOn(window, "matchMedia").mockImplementation((q) => ({ matches: q === "(min-width: 1024px)", media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }));
+    signedIn();
+    const push = vi.spyOn(window.history, "pushState");
+    const { container } = await mount();
+    expect(posts("/api/trainer/client").map((c) => c.body)).toEqual([{ ref: "me", today }]);
+    expect(push).not.toHaveBeenCalled();
+    expect(container.firstChild.getAttribute("data-view")).toBe("client");
+    expect(screen.getByText("You", { selector: "h1" })).toBeTruthy();
+    mm.mockRestore();
+  });
+
+  it("on a desk, signed out posts no pane; signing in opens your own training", async () => {
+    const mm = vi.spyOn(window, "matchMedia").mockImplementation((q) => ({ matches: q === "(min-width: 1024px)", media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }));
+    let session = false;
+    server.routes["POST /api/trainer/clients"] = () => (session
+      ? { status: 200, body: { me: { name: "Coach Kim" }, clients: SIGNALS } }
+      : { status: 401, body: { error: "Sign in to see your clients", requiresAuth: true } });
+    server.routes["POST /api/trainer/session"] = () => { session = true; return { status: 200, body: { ok: true, name: "Coach Kim" } }; };
+    server.routes["POST /api/trainer/client"] = () => ({ status: 200, body: { client: { name: "Coach Kim" }, view: clientView(), self: true } });
+    await mount();
+    expect(posts("/api/trainer/client")).toEqual([]);
+    typeName("coachkim");
+    fireEvent.click(screen.getByText("Sign in with Face ID"));
+    await flush();
+    expect(posts("/api/trainer/client").map((c) => c.body)).toEqual([{ ref: "me", today }]);
+    expect(screen.getByText("You", { selector: "h1" })).toBeTruthy();
+    mm.mockRestore();
+  });
+
+  it("below a desk nothing opens by default", async () => {
+    const mm = vi.spyOn(window, "matchMedia").mockImplementation((q) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }));
+    signedIn();
+    await mount();
+    expect(posts("/api/trainer/client")).toEqual([]);
+    mm.mockRestore();
+  });
+
   it("your own row opens your training: ref me, a self history entry, a pane titled You with nothing to stop", async () => {
     signedIn();
     const { container } = await mount();

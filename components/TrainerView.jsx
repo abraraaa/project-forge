@@ -212,6 +212,9 @@ function clockTime(ms) {
 
 /** @type {import("react").CSSProperties} */
 const kickerStyle = { fontSize: 13, color: T.ink2, marginBottom: 8 };
+/** The two-column desk layout (app/globals.css, .forge-wide at 1024+). */
+const WIDE_QUERY = "(min-width: 1024px)";
+
 /** @type {import("react").CSSProperties} */
 const h1Style = { ...DISPLAY, fontSize: 38, color: T.ink, margin: "0 0 10px", overflowWrap: "anywhere" };
 /** A roster row's button: a hairline row. --press is the press itself, never a resting fill. @type {import("react").CSSProperties} */
@@ -443,12 +446,12 @@ export default function TrainerView() {
 
   const clearPane = () => { setOpen(null); setPane(null); };
 
-  const showClient = async (i, c) => {
+  const showClient = async (i, c, { quiet = false } = {}) => {
     const seq = ++paneSeq.current;
     setOpen({ i, ref: c.ref, name: c.name, lastLooked: c.lastLooked });
     setPane({ ref: c.ref, state: "loading" });
     // The pane's top into view once it renders (under 640 it replaces the roster).
-    window.requestAnimationFrame?.(() => mainRef.current?.scrollIntoView?.({ block: "start", behavior: "smooth" }));
+    if (!quiet) window.requestAnimationFrame?.(() => mainRef.current?.scrollIntoView?.({ block: "start", behavior: "smooth" }));
     const r = await call("/api/trainer/client", { ref: c.ref, today: todayLocalIso() });
     if (seq !== paneSeq.current) return;
     if (r.status === 200 && r.body.view) setPane({ ref: c.ref, state: "ready", client: r.body.client, view: r.body.view, notes: r.body.notes ?? null, self: r.body.self === true });
@@ -484,6 +487,22 @@ export default function TrainerView() {
     firstRoster.current?.then((r) => { if (!off) onBack(r); });
     return () => { off = true; };
   }, []);
+
+  // On a desk the pane never starts empty: the first time a roster is in
+  // (on load, or after signing in) with nothing open, your own training
+  // opens in place, with no history entry, so Back still leaves the roster.
+  // Never a client's: opening one logs a look in their access log, and a
+  // look is only ever the trainer's own choice.
+  const deskOpened = useRef(false);
+  const openDesk = useEffectEvent(() => {
+    if (!open && window.matchMedia?.(WIDE_QUERY).matches) showClient(-1, SELF_ROW, { quiet: true });
+  });
+  useEffect(() => {
+    if (phase === "signedOut") deskOpened.current = false;
+    if (phase !== "roster" || deskOpened.current) return;
+    deskOpened.current = true;
+    openDesk();
+  }, [phase]);
 
   const closeClient = () => {
     if (window.history.state?.view === "client") window.history.back();
