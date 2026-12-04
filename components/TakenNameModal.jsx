@@ -152,7 +152,7 @@ export default function TakenNameModal({ name, webAuthnSupported, onClose, onAct
               </a>
             </p>
             {/* House pattern (2026-07-21): bottom-row cancel, no corner ✕ */}
-            <button onClick={onClose} style={{width:"100%",padding:"12px",background:"none",border:"none",cursor:"pointer",fontSize:13,color:T.ink3,fontFamily:T.text,marginTop:4}}>Cancel</button>
+            <button onClick={onClose} style={{width:"100%",padding:"12px",background:"none",border:"none",cursor:"pointer",fontSize:13,minHeight:44,color:T.ink2,fontFamily:T.text,marginTop:4}}>Cancel</button>
           </>
         )}
 

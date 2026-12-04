@@ -61,9 +61,9 @@ export default function MainLiftsStep({ mainLifts = {}, onChange, onNext }) {
                         <button key={opt} type="button" onClick={() => pick(slot, chosen, opt)}
                           aria-pressed={sel}
                           aria-label={opt === slot ? `${opt}, programme default` : opt}
-                          style={{padding:"7px 11px",borderRadius:T.rSm,cursor:"pointer",fontFamily:T.text,fontSize:13,border:"none",background:sel?T.surface:"transparent",boxShadow:sel?T.elev:"none",color:sel?T.ink:T.ink3,transition:`background 180ms ${T.ease}, color 180ms ${T.ease}`}}>
+                          style={{padding:"7px 11px",borderRadius:T.rSm,cursor:"pointer",fontFamily:T.text,fontSize:13,border:"none",background:sel?T.surface:"transparent",boxShadow:sel?T.elev:"none",color:sel?T.ink:T.ink2,transition:`background 180ms ${T.ease}, color 180ms ${T.ease}`}}>
                           {opt}
-                          {opt === slot && <span style={{marginLeft:6,fontSize:11,color:T.ink3}}>· Programme</span>}
+                          {opt === slot && <span style={{marginLeft:6,fontSize:11,color:T.ink2}}>· Programme</span>}
                         </button>
                       );
                     })}

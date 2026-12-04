@@ -46,7 +46,7 @@ import {
 import { useModalA11y, haptic } from "@/lib/a11y";
 import { withNavTransition } from "@/lib/nav-transitions";
 import ErrorBoundary from "@/components/ErrorBoundary";
-import { Fade, MonoNums } from "@/components/ui";
+import { Fade } from "@/components/ui";
 import { LaunchHead, LAUNCH_COLUMN } from "@/components/client-shells";
 import Glyph from "@/components/Glyph";
 import ScrollDrum from "@/components/ScrollDrum";
@@ -1567,7 +1567,7 @@ function WeekEditorSheet({ initialWeek, isCustom, onSave, onReset, onCancel }) {
                   return (
                     <button key={opt.type} onClick={()=>setDayType(i, opt.type)}
                       aria-pressed={active}
-                      style={{padding:"6px 9px 5px",background:active?T.surface:"transparent",border:"none",boxShadow:active?T.elev:"none",borderRadius:T.rSm,cursor:"pointer",fontSize:12,fontWeight:active?600:400,color:active?T.ink:T.ink3,fontFamily:T.text,display:"flex",flexDirection:"column",alignItems:"center",gap:4,transition:`background 160ms ${T.ease}`}}>
+                      style={{padding:"6px 9px 5px",minHeight:44,background:active?T.surface:"transparent",border:"none",boxShadow:active?T.elev:"none",borderRadius:T.rSm,cursor:"pointer",fontSize:12,fontWeight:active?600:400,color:active?T.ink:T.ink2,justifyContent:"center",fontFamily:T.text,display:"flex",flexDirection:"column",alignItems:"center",gap:4,transition:`background 160ms ${T.ease}`}}>
                       {opt.label}
                       <span aria-hidden="true" style={{width:14,height:3,background:key,opacity:active?1:0.4}}/>
                     </button>
@@ -1580,7 +1580,7 @@ function WeekEditorSheet({ initialWeek, isCustom, onSave, onReset, onCancel }) {
 
         {warning && (
           <div style={{marginTop:14,padding:"10px 12px",background:T.surface,boxShadow:T.elev,borderRadius:T.r,fontSize:13,color:T.ink2,lineHeight:1.5}}>
-            <MonoNums>{warning}</MonoNums>
+            {warning}
           </div>
         )}
 
@@ -1593,7 +1593,7 @@ function WeekEditorSheet({ initialWeek, isCustom, onSave, onReset, onCancel }) {
           </button>
         </div>
         {isCustom && (
-          <button onClick={onReset} style={{marginTop:10,flexShrink:0,padding:"6px",background:"none",border:"none",cursor:"pointer",fontSize:12,color:T.ink3,textDecoration:"underline",textUnderlineOffset:3,fontFamily:T.text,alignSelf:"center"}}>
+          <button onClick={onReset} style={{marginTop:10,flexShrink:0,padding:"6px",minHeight:44,background:"none",border:"none",cursor:"pointer",fontSize:12,color:T.ink2,textDecoration:"underline",textUnderlineOffset:3,fontFamily:T.text,alignSelf:"center"}}>
             Reset to default week (Mon/Wed/Fri strength)
           </button>
         )}
@@ -1660,7 +1660,7 @@ function RotationPreviewSheet({ preview, onConfirm, onReroll, onCancel }) {
             <div key={c.slot} style={{padding:"12px 0",borderBottom:i<count-1?`1px solid ${T.ruleFaint}`:"none"}}>
               <div style={{fontSize:12,color:T.ink2,marginBottom:4}}>{c.slot}</div>
               <div style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap"}}>
-                <span style={{fontSize:14,color:T.ink3,textDecoration:"line-through",textDecorationColor:T.ink3}}>{c.from}</span>
+                <span style={{fontSize:14,color:T.ink2,textDecoration:"line-through",textDecorationColor:T.ink2}}>{c.from}</span>
                 <Glyph name="arrowRight" size={12} color={T.ink2}/>
                 <span style={{fontSize:15,fontWeight:500,color:T.ink}}>{c.to}</span>
               </div>
@@ -1679,7 +1679,7 @@ function RotationPreviewSheet({ preview, onConfirm, onReroll, onCancel }) {
               Roll again
             </button>
             <button onClick={onCancel}
-              style={{flex:1,padding:"12px",background:"none",border:`1px solid ${T.rule}`,borderRadius:T.r,cursor:"pointer",fontFamily:T.text,fontSize:13,color:T.ink3}}>
+              style={{flex:1,padding:"12px",background:"none",border:`1px solid ${T.rule}`,borderRadius:T.r,cursor:"pointer",fontFamily:T.text,fontSize:13,minHeight:44,color:T.ink2}}>
               Cancel
             </button>
           </div>
@@ -1699,7 +1699,7 @@ function StimulusShift({ deltas, label }) {
       <div style={{display:"flex",flexWrap:"wrap",gap:"6px 18px"}}>
         {deltas.map(({ bucket, delta }) => (
           <span key={bucket} style={{fontSize:13,color:T.ink2}}>
-            {bucket} <span style={{fontFamily:T.measured,color:delta>0?T.ink:T.ink3}}>{delta>0?"+":""}{delta.toFixed(1)}</span>
+            {bucket} <span style={{fontFamily:T.measured,color:delta>0?T.ink:T.ink2}}>{delta>0?"+":""}{delta.toFixed(1)}</span>
           </span>
         ))}
       </div>
@@ -1756,7 +1756,7 @@ export function RotationSummaryModal({summary,onContinue}){
             <div key={i} style={{padding:"12px 0",borderBottom:i<count-1?`1px solid ${T.ruleFaint}`:"none"}}>
               <div style={{fontSize:12,color:T.ink2,marginBottom:4}}>{c.slot}</div>
               <div style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap"}}>
-                <span style={{fontSize:14,color:T.ink3,textDecoration:"line-through",textDecorationColor:T.ink3}}>{c.from}</span>
+                <span style={{fontSize:14,color:T.ink2,textDecoration:"line-through",textDecorationColor:T.ink2}}>{c.from}</span>
                 <Glyph name="arrowRight" size={12} color={T.ink2}/>
                 <span style={{fontSize:15,fontWeight:500,color:T.ink}}>{c.to}</span>
               </div>
@@ -2109,7 +2109,7 @@ export function RetrospectiveSessionSheet({date, bodyweight, workingWeights, mus
                               fontFamily:T.text,
                               fontSize:12,
                               fontWeight:500,
-                              color: sel ? T.ink : T.ink3,
+                              color: sel ? T.ink : T.ink2,
                               display:"flex",alignItems:"center",justifyContent:"center",gap:7,
                             }}>
                             <span aria-hidden="true" style={{width:14,height:heatMarkHeight(o.rpe)-1,background:heatForRpe(o.rpe),borderRadius:T.rMark,opacity:sel?1:0.5}}/>

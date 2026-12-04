@@ -46,7 +46,7 @@ body {
   /* Non-text in BOTH modes (§13): glyphs, hairlines, scale numerals,
      disabled labels — never sentences. Light value clears the 3:1 glyph
      floor; body/support copy floors at --ink-2. */
-  --ink-3:   light-dark(#5E5349, #857870);
+  --ink-3:   light-dark(#5E5349, #92857C);
   --rule:       light-dark(#C9BEAC, rgba(242, 233, 227, 0.1));
   --rule-faint: light-dark(rgba(31, 25, 21, 0.08), rgba(242, 233, 227, 0.07));
 
@@ -61,13 +61,15 @@ body {
   --heat-over: light-dark(#3C0E0B, #F6DCC4);
   --hatch-line: light-dark(rgba(222, 213, 197, 0.4), rgba(26, 21, 18, 0.45));
 
-  /* Ink density — magnitudes that are NOT effort (adherence, a set's
-     credit to a muscle). Ink mixed into the ground, so it runs away from
-     the ground in both modes and never reads as heat. Text on 1–2 is ink,
-     on 3 the commit ink (each 5:1 or better in both modes). */
-  --tint-1: color-mix(in oklab, var(--ink) 18%, var(--ground));
-  --tint-2: color-mix(in oklab, var(--ink) 36%, var(--ground));
-  --tint-3: color-mix(in oklab, var(--ink) 80%, var(--ground));
+  /* Eucalyptus — magnitudes that are NOT effort (adherence, roster
+     rhythm, a set's credit to a muscle). Its one job; it sits well off the
+     heat ramp, the day keys and the under-MEV slate. Mixed into the ground,
+     so it runs away from the ground in both modes. Text on 1–2 is ink, on 3
+     the commit ink (each 5:1 or better in both modes). */
+  --data: light-dark(#476E60, #9CC2AF);
+  --tint-1: color-mix(in oklab, var(--data) 30%, var(--ground));
+  --tint-2: color-mix(in oklab, var(--data) 50%, var(--ground));
+  --tint-3: var(--data);
   --on-tint-1: var(--ink);
   --on-tint-2: var(--ink);
   --on-tint-3: var(--commit-ink);

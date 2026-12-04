@@ -482,7 +482,7 @@ function ConsistencyCells({ weeks }) {
                 return (
                   <span key={i} aria-hidden="true" data-cell={isDone ? "done" : isAhead ? "ahead" : "missed"} style={{
                     width:10,height:10,borderRadius:T.rMark,
-                    background: isDone ? T.dayKey.strength : "transparent",
+                    background: isDone ? T.tint[3] : "transparent",
                     boxShadow: isDone ? "none" : `inset 0 0 0 1px ${T.rule}`,
                     opacity: isAhead ? 0.45 : 1,
                   }}/>

@@ -417,7 +417,7 @@ export default function TrainerClientView({ client, view, lastLooked = null, now
           </div>
         )}
 
-        {/* Rhythm: all 24 weeks, in ink density */}
+        {/* Rhythm: all 24 weeks, in eucalyptus */}
         <div style={tabTop} data-section="rhythm">
           <div style={kicker}>Rhythm, last <Nums text="24"/> weeks</div>
           <ol className="forge-wide-rhythm" aria-label="Weekly sessions against plan, oldest first">
@@ -555,7 +555,7 @@ export default function TrainerClientView({ client, view, lastLooked = null, now
   );
 }
 
-// One week. Filled in ink density by the share of the plan done (adherence
+// One week. Filled in eucalyptus by the share of the plan done (adherence
 // isn't effort, so it stays off the heat ramp); a
 // week a breather took entirely reads as rest. The words are printed, so the
 // colour carries nothing on its own.
@@ -579,7 +579,7 @@ function RhythmCell({ week }) {
         textAlign: "center", lineHeight: 1.2,
         background: paused ? "transparent" : step ? T.tint[step] : "transparent",
         border: `1px solid ${step ? "transparent" : T.rule}`,
-        color: step ? `var(--on-tint-${step})` : paused ? T.ink3 : T.ink2,
+        color: step ? `var(--on-tint-${step})` : T.ink2,
       }}>
       <span style={SR_ONLY}>Week of {isoDayMonth(week.mondayIso)}: {text}</span>
       <span aria-hidden="true" style={{ display: "block" }}>
@@ -829,7 +829,7 @@ function changeDetailText(c) {
 /** @type {import("react").CSSProperties} */
 const cell = { padding: "6px 6px 6px 0", textAlign: "left", verticalAlign: "top", fontWeight: 400 };
 /** @type {import("react").CSSProperties} */
-const headCell = { ...cell, fontSize: 12, color: T.ink3, borderBottom: `1px solid ${T.rule}`, whiteSpace: "nowrap" };
+const headCell = { ...cell, fontSize: 12, color: T.ink2, borderBottom: `1px solid ${T.rule}`, whiteSpace: "nowrap" };
 
 /**
  * One main lift's ledger, newest first (lib/trainer-ledger.js): top sets or

@@ -59,7 +59,7 @@ export default function BreatherModal({ onConfirm, onCancel }) {
           Breathe easy
         </button>
         <button onClick={onCancel}
-          style={{ width: "100%", marginTop: 12, padding: "12px", background: "none", border: "none", cursor: "pointer", fontSize: 13, color: T.ink3, fontFamily: T.text }}>
+          style={{ width: "100%", marginTop: 12, padding: "12px", background: "none", border: "none", cursor: "pointer", fontSize: 13, minHeight: 44, color: T.ink2, fontFamily: T.text }}>
           Not now
         </button>
       </div>

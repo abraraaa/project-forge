@@ -56,7 +56,7 @@ export default function DaysStep({ week, onChange, onNext, todayIdx }) {
               <button key={i} type="button" onClick={() => toggle(i)} aria-pressed={on}
                 aria-label={on ? `${LONG[i]}, Strength ${letter}` : `${LONG[i]}, ${d.label || d.type}`}
                 style={{flex:1,minWidth:0,height:68,padding:"10px 0 8px",background:on?T.surface:"transparent",border:`1px solid ${on?"transparent":T.rule}`,boxShadow:on?T.elev:"none",borderRadius:T.rSm,cursor:"pointer",fontFamily:T.text,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"space-between",transition:`background 160ms ${T.ease}`}}>
-                <span style={{fontSize:12,fontWeight:on?600:400,color:on?T.ink:T.ink3}}>{SHORT[i]}</span>
+                <span style={{fontSize:12,fontWeight:on?600:400,color:on?T.ink:T.ink2}}>{SHORT[i]}</span>
                 {on
                   ? <span data-letter style={{...DISPLAY,fontSize:22,color:T.ink}}>{letter}</span>
                   : <span aria-hidden="true" style={{width:14,height:3,marginBottom:8,background:T.dayKey[d.type] || T.dayKey.rest,opacity:0.4}}/>}
