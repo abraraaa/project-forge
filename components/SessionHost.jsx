@@ -1276,7 +1276,7 @@ function CoachedReview({ review, name, title, send, onFaceId, onSetId, onBack, o
       </button>
       {!discarding ? (
         <button type="button" ref={discardAskRef} onClick={() => { if (!busy) setDiscarding(true); }}
-          style={{ display: "block", width: "100%", minHeight: 44, marginTop: 14, background: "none", border: "none", cursor: "pointer", fontFamily: T.text, fontSize: 14, color: T.ink3 }}>
+          style={{ display: "block", width: "100%", minHeight: 44, marginTop: 14, background: "none", border: "none", cursor: "pointer", fontFamily: T.text, fontSize: 14, color: T.ink2 }}>
           Discard this session
         </button>
       ) : (

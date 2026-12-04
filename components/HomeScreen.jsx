@@ -1041,7 +1041,7 @@ function RotationChoiceModal({ weeksOnBlock, currentFocus, onRefresh, onChangeFo
         </button>
 
         <button onClick={onCancel}
-          style={{marginTop:16,padding:"10px",background:"none",border:"none",cursor:"pointer",fontSize:13,color:T.ink3,fontFamily:T.text,alignSelf:"center"}}>
+          style={{marginTop:16,padding:"10px",minHeight:44,minWidth:44,background:"none",border:"none",cursor:"pointer",fontSize:13,color:T.ink2,fontFamily:T.text,alignSelf:"center"}}>
           Not now
         </button>
       </div>
