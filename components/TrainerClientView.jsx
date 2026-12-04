@@ -417,7 +417,7 @@ export default function TrainerClientView({ client, view, lastLooked = null, now
           </div>
         )}
 
-        {/* Rhythm: all 24 weeks, in ink density */}
+        {/* Rhythm: all 24 weeks, in eucalyptus */}
         <div style={tabTop} data-section="rhythm">
           <div style={kicker}>Rhythm, last <Nums text="24"/> weeks</div>
           <ol className="forge-wide-rhythm" aria-label="Weekly sessions against plan, oldest first">
@@ -555,7 +555,7 @@ export default function TrainerClientView({ client, view, lastLooked = null, now
   );
 }
 
-// One week. Filled in ink density by the share of the plan done (adherence
+// One week. Filled in eucalyptus by the share of the plan done (adherence
 // isn't effort, so it stays off the heat ramp); a
 // week a breather took entirely reads as rest. The words are printed, so the
 // colour carries nothing on its own.
