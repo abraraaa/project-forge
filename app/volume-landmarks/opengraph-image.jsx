@@ -1,4 +1,4 @@
-// Share card for /volume-landmarks. Same bone card as the site image;
+// Share card for /volume-landmarks. Same sand card as the site image;
 // the words are this page's.
 import { ImageResponse } from "next/og";
 import { MODE_HEX, RAMP_HEX } from "@/lib/tokens";

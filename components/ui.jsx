@@ -2,7 +2,7 @@
 
 // components/ui.jsx
 // ─────────────────────────────────────────────────────────────────────────────
-// Shared presentational primitives — Bone & Ember.
+// Shared presentational primitives — Sand & Ember.
 // Pure: props + design tokens only, no app state.
 //
 // Surface doctrine: measured data gets NO containers — numbers sit on the

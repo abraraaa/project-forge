@@ -2,7 +2,7 @@
 
 // components/FocusPickerSheet.jsx
 // ─────────────────────────────────────────────────────────────────────────────
-// Training-focus picker bottom sheet — Bone & Ember. Presentational:
+// Training-focus picker bottom sheet — Sand & Ember. Presentational:
 // {current, onSave, onCancel}; the save-side effects (F/PB persistence +
 // re-rotation) live in lib/profile-actions.js#saveFocusCore.
 // ─────────────────────────────────────────────────────────────────────────────

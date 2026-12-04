@@ -94,11 +94,11 @@ export default function VolumeLandmarksPage() {
 
       <div style={{ marginTop: 32 }}>
         <div style={{ fontSize: 13, color: T.ink2, marginBottom: 8 }}>
-          Volume landmarks{VOLUME_LANDMARKS_MODIFIED ? ` · Last reviewed ${reviewedLabel(VOLUME_LANDMARKS_MODIFIED)}` : ""}
+          Weekly sets{VOLUME_LANDMARKS_MODIFIED ? ` · Last reviewed ${reviewedLabel(VOLUME_LANDMARKS_MODIFIED)}` : ""}
         </div>
-        <h1 style={{ ...DISPLAY, fontSize: 38, color: T.ink, margin: 0 }}>How much is enough</h1>
+        <h1 style={{ ...DISPLAY, fontSize: 38, color: T.ink, margin: 0 }}>Volume landmarks</h1>
         <p style={{ fontSize: 16, color: T.ink2, marginTop: 14, lineHeight: 1.6 }}>
-          Almost every programme tells you how many sets to do today. Very few
+          How much is enough? Almost every programme tells you how many sets to do today. Very few
           tell you how many your <em>chest</em> got this week, which has the
           most say in how much it grows.
         </p>

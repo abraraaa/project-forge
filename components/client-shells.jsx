@@ -27,6 +27,7 @@
 
 import dynamic from "next/dynamic";
 import { DISPLAY } from "@/lib/tokens";
+import { TAGLINE } from "@/lib/site";
 
 const FieldBeat = () => <div style={{ minHeight: "100vh" }} aria-hidden="true" />;
 
@@ -47,7 +48,7 @@ export const LaunchHead = () => (
       Heatwayve
     </h1>
     <div style={{ fontSize: 22, fontWeight: 500, letterSpacing: "-0.01em", color: "var(--ink)", marginTop: 10, lineHeight: 1.2 }}>
-      Train with intention.
+      {TAGLINE}
     </div>
     <div style={{ fontSize: 15, color: "var(--ink-2)", marginTop: 12, lineHeight: 1.45, maxWidth: "32ch" }}>
       Evidence-based strength training that adjusts to what you actually

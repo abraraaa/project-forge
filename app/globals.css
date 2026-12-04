@@ -59,6 +59,11 @@ body {
   --heat-3: light-dark(#9A271A, #D69A7A);
   --heat-4: light-dark(#5C1712, #EBBEA0);
   --heat-over: light-dark(#3C0E0B, #F6DCC4);
+  /* Rim for light stops 0–1 used as marks (heatMark() in tokens.js): they
+     sit under 3:1 on sand, so the rim (stop 2, 3.76:1) keeps them visible.
+     Never the only channel: the mark's height and a printed number or
+     label carry the value too. */
+  --heat-rim: light-dark(#B44531, transparent);
   --hatch-line: light-dark(rgba(222, 213, 197, 0.4), rgba(26, 21, 18, 0.45));
 
   /* Eucalyptus — magnitudes that are NOT effort (adherence, roster
@@ -446,7 +451,7 @@ html[data-mode="dark"] .forge-page {
    the paint under the sheet content within the scrim's stacking context,
    and clicks still land on the scrim itself.
 
-   Bone & Ember: the dim is a plain ink-tinted wash. NO backdrop-filter —
+   Sand & Ember: the dim is a plain ink-tinted wash. NO backdrop-filter —
    glass is on the never-list, and vellum (the sheet material) carries its
    own opacity. */
 .forge-scrim { position: fixed; inset: 0; }

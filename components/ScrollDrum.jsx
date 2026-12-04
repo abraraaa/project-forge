@@ -2,7 +2,7 @@
 
 // components/ScrollDrum.jsx
 // ─────────────────────────────────────────────────────────────────────────────
-// iOS-style scroll-snap picker drum — Bone & Ember. Depth comes from TONAL
+// iOS-style scroll-snap picker drum — Sand & Ember. Depth comes from TONAL
 // FALLOFF and TYPE SCALE, zero blur: values fade and shrink toward the rim
 // (CSS view-timeline, .drum-item in globals.css), so the drum reads as
 // curved with no glass cylinder. Digits are measured values → mono. The

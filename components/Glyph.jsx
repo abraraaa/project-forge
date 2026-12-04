@@ -1,6 +1,6 @@
 // components/Glyph.jsx
 // ─────────────────────────────────────────────────────────────────────────────
-// The glyph set — every symbol drawn, never a system default (Bone & Ember
+// The glyph set — every symbol drawn, never a system default (Sand & Ember
 // audit §10.5). One stroke grammar, derived from the open-aperture mark:
 // 3px round-cap strokes on a 24px artboard (scaling linearly — stroke
 // width is in viewBox units, so a 16px render carries a proportional 2px

@@ -1,12 +1,12 @@
 "use client";
 
-// components/PerformanceLab.jsx — Bone & Ember.
+// components/PerformanceLab.jsx — Sand & Ember.
 // The Lab is dense but loosened: muscles grouped by training day rather
 // than ruled into a spreadsheet; every row carries sparkline + band bar +
 // number (the redundancy law — colour, form, and the printed figure all
-// agree); the recommendation rides a vellum sheet at the foot of the
-// volume section. Measured data sits on the ground between hairlines —
-// no cards, no glass.
+// agree); the recommendation is the Lab's one card (surface, elev) and
+// leads the page. Measured data sits on the ground between hairlines —
+// no other cards, no glass.
 
 import { useMemo, useState, useEffect } from "react";
 import {
@@ -215,7 +215,7 @@ export default function PerformanceLab({ history, onBack, resting = false, break
           {/* Recommendation — the one thing to do, so it leads the Lab
               rather than waiting under fifteen muscle rows. */}
           {!volumeAudit?.away && counts.total >= 4 && (
-            <div className="forge-vellum lab-card" style={{margin:"20px 24px 0",borderRadius:T.r,padding:"12px 16px"}}>
+            <div className="lab-card" style={{margin:"20px 24px 0",borderRadius:T.r,padding:"12px 16px",background:T.surface,boxShadow:T.elev}}>
               <div style={{fontSize:12,color:T.ink2,marginBottom:5}}>Next week</div>
               <span style={{fontSize:15,color:T.ink,lineHeight:1.45}}>
                 {plateaus.length > 0

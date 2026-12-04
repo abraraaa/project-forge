@@ -92,9 +92,9 @@ export default function CoachView() {
           <Glyph name="arrowLeft" size={12} color={T.ink2}/> Profile
         </button>
         <Fade d={0}>
-          <div style={{fontSize:13,color:T.ink2,marginBottom:8}}>AI coaching</div>
-          <h1 style={{...DISPLAY,fontSize:38,color:T.ink,margin:"0 0 10px"}}>Talk it through</h1>
-          <p style={{fontSize:14,color:T.ink2,marginBottom:32,lineHeight:1.6}}>Your numbers, your AI, one conversation.</p>
+          <div style={{fontSize:13,color:T.ink2,marginBottom:8}}>Coaching</div>
+          <h1 style={{...DISPLAY,fontSize:38,color:T.ink,margin:"0 0 10px"}}>Your AI coach</h1>
+          <p style={{fontSize:14,color:T.ink2,marginBottom:32,lineHeight:1.6}}>Talk it through: your numbers, your AI, one conversation.</p>
         </Fade>
 
         <Fade d={80}>

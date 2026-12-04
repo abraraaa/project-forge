@@ -113,3 +113,21 @@ describe.each([
     }
   });
 });
+
+describe("quiet heat marks", () => {
+  it("light stops 0–1 sit under the 3:1 mark floor, so the rim must clear it", () => {
+    const rim = css.match(/--heat-rim:\s*light-dark\(\s*(#[0-9A-Fa-f]{6}),\s*transparent\s*\)/);
+    expect(rim, "--heat-rim declared light-only").toBeTruthy();
+    for (const bg of ["ground", "surface"]) {
+      expect(contrast(rim[1], resolveTok(light, bg)), `rim on ${bg}`).toBeGreaterThanOrEqual(3);
+    }
+    expect(contrast(resolveTok(light, "heat-0"), resolveTok(light, "ground"))).toBeLessThan(3);
+  });
+
+  it("only stops 0–1 take the rim", async () => {
+    const { heatMark } = await import("../lib/tokens.js");
+    expect(heatMark(6).boxShadow).toContain("--heat-rim");
+    expect(heatMark(7).boxShadow).toContain("--heat-rim");
+    for (const r of [8, 9, 10]) expect(heatMark(r).boxShadow, String(r)).toBeUndefined();
+  });
+});

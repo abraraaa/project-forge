@@ -1,6 +1,6 @@
 import { Bodoni_Moda, Familjen_Grotesk, Spline_Sans_Mono } from "next/font/google";
 
-// Bone & Ember type system — two families and an instrument.
+// Sand & Ember type system — two families and an instrument.
 // Display: Bodoni Moda, corrected cut. The face is ALWAYS set with
 // font-optical-sizing none + 'opsz' 11 + kern normal + +0.004em tracking
 // (the DISPLAY object in lib/tokens.js) — never the free optical axis,

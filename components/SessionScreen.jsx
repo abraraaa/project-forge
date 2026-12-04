@@ -2,7 +2,7 @@
 
 // components/SessionScreen.jsx
 // ─────────────────────────────────────────────────────────────────────────────
-// The strength-session flow — Bone & Ember: ReadinessScreen → SessionScreen →
+// The strength-session flow — Sand & Ember: ReadinessScreen → SessionScreen →
 // DoneScreen, plus the session-only satellites (SessionOverviewSheet,
 // RecentHistorySheet, RpeTrack, VideoEmbed, SwapOverlay, DrumEditOverlay).
 // All state and mutations stay in the host and arrive via props — this
@@ -17,7 +17,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
-import { T, DISPLAY, heatForRpe, onHeatForRpe, heatMarkHeight, rpeValue } from "@/lib/tokens";
+import { T, DISPLAY, heatForRpe, onHeatForRpe, heatMarkHeight, heatMark, rpeValue } from "@/lib/tokens";
 import { Fade, MonoNums, DeloadWord, hitArea } from "@/components/ui";
 import Glyph from "@/components/Glyph";
 import { useModalA11y, haptic } from "@/lib/a11y";
@@ -153,10 +153,12 @@ function EffortPanel({ label = "How hard was that?", onCommit, target = 8 }) {
       <div style={{fontSize:13,color:T.ink2,marginBottom:10}}>{label}</div>
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",marginBottom:2}}>
         <div style={{fontSize:14,color:T.ink}}><MonoNums>{rirText(rpe)}</MonoNums></div>
-        <div style={{
-          fontFamily:T.measured,fontSize:24,lineHeight:1,
-          color:heatForRpe(rpe),transition:`color 900ms ease`,
-        }}>{rpe % 1 === 0 ? rpe : rpe.toFixed(1)}</div>
+        {/* The numeral stays ink: light stops 0–1 fall under 3:1 on sand as
+            text. The heat lives in the track fill under the thumb and the
+            Log button below, where the effort is being measured. */}
+        <div style={{fontFamily:T.measured,fontSize:24,lineHeight:1,color:T.ink}}>
+          {rpe % 1 === 0 ? rpe : rpe.toFixed(1)}
+        </div>
       </div>
       <RpeTrack rpe={rpe} onChange={setRpe}/>
       <button
@@ -476,9 +478,9 @@ export function ReadinessScreen({readiness,setReadiness,reason,setReason,onStart
       )}
 
       <Fade d={280}>
-        {/* Disabled keeps its shape: ground + hairline + tertiary ink. Heat
-            ARRIVES (900ms bloom) when a readiness is chosen — the colour
-            arriving is the affordance, not a grey lock lifting. */}
+        {/* Disabled keeps its shape: ground + hairline + tertiary ink. The
+            commit ink arrives when a readiness is chosen; Start stays black,
+            never heat, because nothing has been measured yet. */}
         <button className={readiness?"forge-press":undefined} onClick={readiness?onStart:undefined}
           style={{marginTop:28,width:"100%",height:56,
             background:readiness?T.commit:"transparent",
@@ -922,8 +924,11 @@ export function SessionScreen({session,block,blockIdx,totalBlocks,setNum,phase,i
           onKeyDown={recent.length > 0 ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setHistoryOpen(true); } } : undefined}
           aria-label={recent.length > 0 ? `Recent history for ${activeEx?.name}` : undefined}
           style={{flex:2,padding:"12px 20px 12px 18px",borderLeft:`1px solid ${T.rule}`,cursor:recent.length>0?"pointer":undefined}}>
-          <div style={{fontFamily:T.measured,fontSize:22,color:lastRpe!=null?heatForRpe(lastRpe):T.ink3}}>
-            {last?.topSet ? `${lastW ?? "—"}${lastW!=null?"":""} × ${last.topSet.reps ?? "—"}${lastRpe!=null?` @ ${lastRpe%1===0?lastRpe:lastRpe.toFixed(1)}`:""}` : "—"}
+          {/* Figures in ink; the mark beside them carries the logged effort's
+              heat, as on a ledger row. */}
+          <div style={{fontFamily:T.measured,fontSize:22,color:last?.topSet?T.ink:T.ink3,display:"flex",alignItems:"center",gap:10}}>
+            <span>{last?.topSet ? `${lastW ?? "—"} × ${last.topSet.reps ?? "—"}${lastRpe!=null?` @ ${lastRpe%1===0?lastRpe:lastRpe.toFixed(1)}`:""}` : "—"}</span>
+            {last?.topSet && lastRpe!=null && <span aria-hidden="true" style={{width:24,height:heatMarkHeight(lastRpe),...heatMark(lastRpe),borderRadius:T.rMark,flexShrink:0}}/>}
           </div>
           <div style={{fontSize:12,color:T.ink2,marginTop:3,display:"flex",alignItems:"center",gap:5}}>
             this lift, last time
@@ -987,7 +992,7 @@ export function SessionScreen({session,block,blockIdx,totalBlocks,setNum,phase,i
                 </span>
                 {/* The newest row's mark arrives from heat-0 over the bloom. */}
                 {rpe!=null && <span aria-hidden="true" className={idx===0?"hw-heat-arrive":undefined}
-                  style={/** @type {any} */ ({width:24,height:heatMarkHeight(rpe),background:heatForRpe(rpe),borderRadius:T.rMark,"--heat-to":heatForRpe(rpe),"--t-bloom":T.tBloom})}/>}
+                  style={/** @type {any} */ ({width:24,height:heatMarkHeight(rpe),...heatMark(rpe),borderRadius:T.rMark,"--heat-to":heatForRpe(rpe),"--t-bloom":T.tBloom})}/>}
               </span>
               )}
             </div>

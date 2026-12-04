@@ -248,8 +248,12 @@ describe("volume questions use the table", () => {
   });
 });
 
-describe("slogans left in the app shell", () => {
-  it("does not rewrite the launch masthead", () => {
-    expect(read("components/client-shells.jsx")).toContain("Train with intention");
+describe("one tagline everywhere", () => {
+  it("the launch masthead and the share card print the site tagline", () => {
+    expect(read("components/client-shells.jsx")).toContain("{TAGLINE}");
+    expect(read("lib/share-card.js")).toContain("fillText(TAGLINE");
+    for (const f of ["components/client-shells.jsx", "lib/share-card.js"]) {
+      expect(read(f), f).not.toContain("Train with intention");
+    }
   });
 });
