@@ -562,6 +562,24 @@ describe("TrainerView: a client", () => {
     mm.mockRestore();
   });
 
+  it("narrow at load, widened to a desk later: your own training opens then, once", async () => {
+    let wide = false; const listeners = new Set();
+    const mm = vi.spyOn(window, "matchMedia").mockImplementation((q) => ({ get matches() { return wide && q === "(min-width: 1024px)"; }, media: q,
+      addEventListener(_, f) { listeners.add(f); }, removeEventListener(_, f) { listeners.delete(f); }, addListener() {}, removeListener() {} }));
+    signedIn();
+    await mount();
+    expect(posts("/api/trainer/client")).toEqual([]);
+    wide = true;
+    await act(async () => { listeners.forEach((f) => f()); });
+    await flush();
+    expect(posts("/api/trainer/client").map((c) => c.body)).toEqual([{ ref: "me", today }]);
+    wide = false; await act(async () => { listeners.forEach((f) => f()); });
+    wide = true; await act(async () => { listeners.forEach((f) => f()); });
+    await flush();
+    expect(posts("/api/trainer/client")).toHaveLength(1);
+    mm.mockRestore();
+  });
+
   it("your own row opens your training: ref me, a self history entry, a pane titled You with nothing to stop", async () => {
     signedIn();
     const { container } = await mount();

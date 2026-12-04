@@ -388,7 +388,7 @@ function StrengthRow({ lift, series, best = null, todayIso, expanded = false, on
       <span style={{flex:1,minWidth:0,fontSize:15,color:T.ink,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{lift}</span>
       <InkSpark values={series.slice(-8).map(p => p.est1RM)}/>
       <span style={{fontFamily:T.measured,fontSize:15,color:T.ink,flexShrink:0}}>{cur.est1RM}<span style={{fontFamily:T.text,fontSize:11,color:T.ink2}}> kg</span></span>
-      <span style={{width:58,textAlign:"right",fontSize:11,color:delta > 0 ? T.heat[3] : T.ink2,flexShrink:0}}>
+      <span style={{width:58,textAlign:"right",fontSize:11,color:delta > 0 ? T.progress : T.ink2,flexShrink:0}}>
         {delta !== 0 ? <><span style={{fontFamily:T.measured}}>{deltaStr}</span> kg</> : "level"}
       </span>
     </div>

@@ -206,10 +206,10 @@ describe("the last-block fork with an earlier block left short", () => {
 
 describe("the rest's last ten seconds", () => {
   const ring = () => screen.getByLabelText(/^Resting,/);
-  it("the ring's border is the day key until ten seconds are left, then ink", async () => {
+  it("the ring's border is the progress hue until ten seconds are left, then ink", async () => {
     const { T } = await import("../../lib/tokens.js");
     const { rerender } = render(<SessionScreen {...props({ restActive: true, restRemain: 11 })} />);
-    expect(ring().style.border).toContain(T.dayKey.strength);
+    expect(ring().style.border).toContain(T.progress);
     rerender(<SessionScreen {...props({ restActive: true, restRemain: 10 })} />);
     expect(ring().style.border).toContain(T.ink);
     expect(ring().style.transition).toContain("border-color 300ms");

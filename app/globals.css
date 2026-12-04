@@ -82,6 +82,14 @@ body {
   --key-cardio:   light-dark(#4A6676, #9FB8C6);
   --key-hiit:     light-dark(#5E4E72, #B3A3CC);
 
+  /* Progress — burnished bronze, one job: getting better over time (the
+     e1RM line, the session bar, set ticks, the rest ring). Warm but off the
+     heat ramp, so a climbing line never reads as effort; a brighter cousin
+     of the strength key. Light --progress holds 4.5:1 on the ground for
+     text. --progress-1 is the line's quiet start. */
+  --progress-1: light-dark(#BA8657, #A97B53);
+  --progress:   light-dark(#8C4A00, #EFBA64);
+
   /* The appearance switch's lit glyphs — warm oxide sun, slate moon.
      State colour (it names the chosen mode), not data; own tokens so the
      day-key and under-MEV meanings stay unborrowed. */
@@ -525,6 +533,17 @@ body.forge-diag-no-pluslighter ::view-transition-new(root) {
   .hw-heat-arrive { animation: none; }
 }
 
+/* The e1RM line draws itself in, then its points land and the wash fades
+   up under it (LiftCharts). Reduced motion: the finished chart, at once. */
+@keyframes hwDraw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes hwPop  { from { opacity: 0; transform: scale(0.3); } to { opacity: 1; transform: scale(1); } }
+.hw-draw { stroke-dasharray: 1; animation: hwDraw 1100ms cubic-bezier(0.2, 0.7, 0.2, 1) 150ms both; }
+.hw-pop  { transform-box: fill-box; transform-origin: center; animation: hwPop 360ms cubic-bezier(0.3, 1.5, 0.5, 1) both; }
+.hw-wash { animation: fadeIn 700ms ease-out 700ms both; }
+@media (prefers-reduced-motion: reduce) {
+  .hw-draw, .hw-pop, .hw-wash { animation: none; }
+}
+
 /* A trainer's change, sent: its plan row's new words fade in over 160ms, on
    that span alone (TrainerClientView). Reduced motion: they swap at once. */
 .forge-swap { animation: fadeIn 160ms cubic-bezier(0.22, 1, 0.36, 1) both; }
@@ -669,20 +688,6 @@ body.forge-diag-no-pluslighter ::view-transition-new(root) {
    --x/--y come from lib/press-lift.js; without them it centres, which is a
    degraded but correct default. */
 
-/* Lab trend ramp — the drill-down's heat gradient. Declared on body like
-   the heat tokens it reads (a :root declaration cannot see them and the
-   line drew black). On a wide-gamut panel
-   the LIGHT theme raises its chroma past sRGB (chosen on /diag-hdr,
-   2026-09-25); dark keeps the shipped heat steps, so a bedtime scroll never
-   gets brighter. */
-body { --trend-1: var(--heat-1); --trend-2: var(--heat-2); --trend-3: var(--heat-3); }
-@supports (color: color(display-p3 1 1 1)) {
-  body {
-    --trend-1: light-dark(oklch(62% 0.15 36), var(--heat-1));
-    --trend-2: light-dark(oklch(52% 0.19 31), var(--heat-2));
-    --trend-3: light-dark(oklch(45% 0.18 29), var(--heat-3));
-  }
-}
 .forge-lift {
   position: relative;
   overflow: hidden;
