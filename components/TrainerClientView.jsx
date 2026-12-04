@@ -144,7 +144,7 @@ export function setEfforts(ex) {
 function EffortTicks({ efforts }) {
   if (!efforts.some((e) => e !== null)) return null;
   return (
-    <span aria-hidden="true" data-effort-marks="" style={{ display: "inline-flex", alignItems: "flex-end", gap: 4, marginLeft: 10, verticalAlign: "baseline" }}>
+    <span aria-hidden="true" data-effort-marks="" style={{ display: "inline-flex", flexWrap: "wrap", alignItems: "flex-end", gap: 4, marginLeft: 10, verticalAlign: "baseline" }}>
       {efforts.map((e, i) => e === null
         ? <span key={i} style={{ width: 14, height: 3, background: T.rule, borderRadius: T.rMark }}/>
         : <span key={i} style={{ width: 14, height: heatMarkHeight(e), ...heatMark(e), borderRadius: T.rMark }}/>)}
@@ -1077,9 +1077,9 @@ function SessionRow({ session, note = null, onNote }) {
           {r.work && (
             <div style={{ fontSize: 15, color: T.ink }}>
               <Nums text={r.work}/>
-              {/* Effort words and their marks wrap together, never apart. */}
+              {/* Effort words and their marks move to the next line together; a run too long for the pane wraps inside. */}
               {r.feel && (
-                <span style={{ display: "inline-block", whiteSpace: "nowrap", fontSize: 13, color: T.ink2, marginLeft: 8 }}>
+                <span style={{ display: "inline-block", maxWidth: "100%", fontSize: 13, color: T.ink2, marginLeft: 8 }}>
                   <Nums text={r.feel}/>
                   {r.efforts && <EffortTicks efforts={r.efforts}/>}
                 </span>
