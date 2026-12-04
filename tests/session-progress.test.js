@@ -54,6 +54,10 @@ describe("skipped sets count toward a block", () => {
     const none = { blocks: {}, skips: { ss1: { Bench: [1], Row: [1] } } };
     expect(loggedOnBlock(none, "ss1")).toBe(1);
   });
+  it("a skip after a mid-block swap keeps its place in the block", () => {
+    const d = { blocks: { main: { exercises: { Squat: { sets: sets(2) } } } }, skips: { main: { "Front Squat": [{ n: 3, after: 0 }] } } };
+    expect(loggedOnBlock(d, "main")).toBe(3);
+  });
 });
 
 describe("unfinishedBlocks", () => {
