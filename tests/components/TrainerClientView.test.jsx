@@ -59,7 +59,7 @@ import TrainerClientView, {
   setsLine, rhythmCellText, refusalText, noHistoryText, leadLine, warningText, sessionStatusText, sessionRunLine, trainerStatusText,
   glanceParts, kickerText, isNewBest, setEfforts, rhythmSince,
 } from "../../components/TrainerClientView.jsx";
-import { chartDay } from "../../lib/dates.js";
+import { isoDayMonth } from "../../lib/dates.js";
 import Glyph from "../../components/Glyph.jsx";
 import { T } from "../../lib/tokens.js";
 import { projectForTrainer } from "../../lib/trainer-plan.js";
@@ -2251,9 +2251,23 @@ describe("TrainerClientView: effort marks, dates and the rhythm's start", () => 
   });
 
   it("chart dates read as day and month", () => {
-    expect(chartDay("2026-11-27")).toBe("27 Nov");
-    expect(chartDay("2026-01-05")).toBe("5 Jan");
-    expect(chartDay("")).toBe("");
+    expect(isoDayMonth("2026-11-27")).toBe("27 Nov");
+    expect(isoDayMonth("2026-01-05")).toBe("5 Jan");
+    expect(isoDayMonth("")).toBe("");
+  });
+
+  it("Sessions shows the long rhythm past eight weeks, and leaves a short one to the summary row", () => {
+    const rhythm = { name: "Weekly sessions against plan, oldest first" };
+    render(<TrainerClientView client={client} view={view()}/>);
+    tab("Sessions");
+    expect(screen.getByRole("list", rhythm).querySelectorAll("li")).toHaveLength(24);
+    cleanup();
+    render(<TrainerClientView client={client} view={view([rec(1), rec(8)])}/>);
+    tab("Sessions");
+    expect(screen.queryByRole("list", rhythm)).toBeNull();
+    const summary = /** @type {HTMLElement} */ (document.querySelector("[data-summary-rhythm]"));
+    expect(summary.querySelectorAll("li").length).toBeLessThanOrEqual(3);
+    expect(summary.getAttribute("aria-label")).toBe(`Weekly sessions against plan, the latest ${summary.querySelectorAll("li").length} weeks, oldest first`);
   });
 
   it("rhythmSince drops the weeks before the first record, and keeps all without records", () => {

@@ -30,7 +30,7 @@ import { mainLiftTrend } from "@/lib/analytics";
 import { auditHistoryVolume, AUDIT_MUSCLE_ORDER } from "@/lib/volume-audit";
 import { makeDayContext, weeklyStrength } from "@/lib/day-state";
 import { isResting } from "@/lib/breaks";
-import { localDateStr, todayLocalIso, addDaysIso } from "@/lib/dates";
+import { localDateStr, todayLocalIso, addDaysIso, isoDayMonth } from "@/lib/dates";
 import { runsWeekFor, SELF_REF } from "@/lib/trainer-view";
 import { ledgerFor, ledgerKg, ledgerReps, ledgerRepsText, ledgerSetText, ledgerVolumeText, ledgerSetsShown, ledgerMarkText } from "@/lib/trainer-ledger";
 import { exportFilename } from "@/lib/trainer-export";
@@ -53,12 +53,6 @@ export const SR_ONLY = /** @type {import("react").CSSProperties} */ ({
   position: "absolute", width: 1, height: 1, padding: 0, margin: -1,
   overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap", border: 0,
 });
-
-/** "29 Sep" from an ISO date. @param {string} iso */
-export function isoDayMonth(iso) {
-  const [, m, d] = String(iso).split("-").map(Number);
-  return m && d ? `${d} ${MON[m - 1]}` : "";
-}
 
 /** "Mon 29 Sep" from an ISO date. @param {string} iso */
 export function isoDayLabel(iso) {
@@ -682,7 +676,7 @@ function ClientSummary({ weeks, name, run, unsent, onRunSession }) {
   return (
     <div data-summary="">
       {recent.length > 0 && (
-        <ol data-summary-rhythm="" className="forge-summary-rhythm" aria-label="Weekly sessions against plan, the latest 8 weeks, oldest first"
+        <ol data-summary-rhythm="" className="forge-summary-rhythm" aria-label={`Weekly sessions against plan, the latest ${recent.length === 1 ? "week" : `${recent.length} weeks`}, oldest first`}
           style={{ ...summaryRow, display: "grid", gap: 4, listStyle: "none", padding: 0, marginBottom: 0 }}>
           {recent.map((w) => <RhythmCell key={w.mondayIso} week={w}/>)}
         </ol>
