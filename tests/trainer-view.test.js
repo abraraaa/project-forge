@@ -102,7 +102,9 @@ const CANARIES = ["CANARY", "7001.", "7002.", "7003.", "7004.", "1777777777777",
 const canaryData = () => ({
   meta: canaryMeta(),
   history: [
-    canaryRecord(ago(2), "07:13:42"),
+    canaryRecord(ago(2), "07:13:42", {
+      skips: [{ block: "CANARY-skipBlock", name: "Leg Curl", sets: 2, at: "CANARY-skipAt" }, { name: "Bad", sets: 0 }, "CANARY-skip"],
+    }),
     canaryRecord(ago(2), "18:04:05", { readiness: "cooked", travel: true,
       loggedBy: { name: "CANARY-trainerName", accountId: "hwa_CANARYtrainerAccount0000" }, loggedAt: `${ago(1)}T09:41:27.000Z` }),
     canaryRecord(ago(200), "07:13:42", { readiness: "normal" }),
@@ -125,6 +127,7 @@ function assertAllowed(out) {
   }
   for (const s of out.sessions) {
     keys(s, VIEW_KEYS.session, "session");
+    for (const k of s.skips ?? []) keys(k, VIEW_KEYS.skip, "skip");
     for (const b of s.blocks) {
       keys(b, VIEW_KEYS.block, "block");
       for (const ex of b.exercises) {
@@ -158,6 +161,13 @@ describe("projectForTrainer: what never leaves", () => {
     expect(out.tops.length).toBe(2);
     const text = JSON.stringify(out);
     for (const c of CANARIES) expect(text, c).not.toContain(c);
+  });
+
+  it("skipped sets: the lift and the count, only when there were some", () => {
+    const out = projectForTrainer(canaryData(), { todayIso: TODAY });
+    const withSkips = out.sessions.filter((x) => x.skips);
+    expect(withSkips).toHaveLength(1);
+    expect(withSkips[0].skips).toEqual([{ name: "Leg Curl", sets: 2 }]);
   });
 
   it("every object holds only allow-listed keys, at every depth, per tier", () => {

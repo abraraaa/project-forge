@@ -42,6 +42,35 @@ describe("nextUnfinishedIdx", () => {
   });
 });
 
+describe("skipped sets count toward a block", () => {
+  it("a skipped set is done: logged plus skipped, per lift, the most of any", () => {
+    const d = { blocks: { main: { exercises: { Squat: { sets: sets(1) } } } }, skips: { main: { Squat: [2, 3] } } };
+    expect(loggedOnBlock(d, "main")).toBe(3);
+    expect(nextUnfinishedIdx(session, d, -1)).toBe(1);
+  });
+  it("a superset round with one side skipped is a round; both skipped, with nothing logged, too", () => {
+    const one = { blocks: { ss1: { exercises: { Row: { sets: sets(1) } } } }, skips: { ss1: { Bench: [1] } } };
+    expect(loggedOnBlock(one, "ss1")).toBe(1);
+    const none = { blocks: {}, skips: { ss1: { Bench: [1], Row: [1] } } };
+    expect(loggedOnBlock(none, "ss1")).toBe(1);
+  });
+  it("a skip after a mid-block swap keeps its place in the block", () => {
+    const d = { blocks: { main: { exercises: { Squat: { sets: sets(2) } } } }, skips: { main: { "Front Squat": [{ n: 3, after: 0 }] } } };
+    expect(loggedOnBlock(d, "main")).toBe(3);
+  });
+  it("a straight block counts every lift's sets across a swap, logged or skipped", () => {
+    const d = {
+      blocks: { main: { type: "main", exercises: { Squat: { sets: sets(1) }, "Front Squat": { sets: sets(1) } } } },
+      skips: { main: { Squat: [{ n: 2, after: 1 }] } },
+    };
+    expect(loggedOnBlock(d, "main")).toBe(3);
+  });
+  it("a superset with A swapped mid-block still counts rounds", () => {
+    const d = { blocks: { ss1: { type: "superset", exercises: { Row: { sets: sets(1) }, "Seal Row": { sets: sets(1) }, Bench: { sets: sets(2) } } } } };
+    expect(loggedOnBlock(d, "ss1")).toBe(2);
+  });
+});
+
 describe("unfinishedBlocks", () => {
   it("straight sets: short and skipped blocks count, in order", () => {
     const d = draft({ main: { exercises: { Squat: { sets: sets(2) } } } });

@@ -26,7 +26,7 @@ import { TYPE_LABEL, ensureScheduleHistory } from "@/lib/sync-merge";
 import { addDaysIso, jsDow, mondayOfWeekIso } from "@/lib/dates";
 import {
   P, W, H, getLocalProfile, startingWeightForLift,
-  newDraftLog, logSet, finaliseDraft, scaleForReadiness, rpeToRir, SCHEMA_VERSION,
+  newDraftLog, logSet, skipSet, finaliseDraft, scaleForReadiness, rpeToRir, SCHEMA_VERSION,
 } from "@/lib/storage";
 import { assembleMeta } from "@/lib/db";
 
@@ -1295,7 +1295,7 @@ function swapPick(activeEx, optionName) {
  * composition chain, no bodyweight and no anchors, through the real
  * newDraftLog, logSet and finaliseDraft, then over the wire.
  */
-function liveRecord(meta = S_META, idx = 0, { readiness = "normal", reason = null, swaps = {}, sets = null, rpe = 8 } = {}) {
+function liveRecord(meta = S_META, idx = 0, { readiness = "normal", reason = null, swaps = {}, sets = null, rpe = 8, skip = null } = {}) {
   const config = meta.programmeBlock?.config || {};
   const mains = validMainLifts(meta) || {};
   const main = applyMainLiftsToSession(applyRotationToSession(SESSIONS[idx], config), mains);
@@ -1318,6 +1318,8 @@ function liveRecord(meta = S_META, idx = 0, { readiness = "normal", reason = nul
           rpe: b.type === "main" ? rpe : null, prescribed: { reps, weight, sets: b.sets },
         });
       }
+      // The live host's skip: one set past those logged, recorded as skipped.
+      if (skip === ex.name) skipSet(draft, { blockId: b.id, exerciseName: ex.name, setNum: (sets ?? b.sets) + 1 });
     }
   }
   return JSON.parse(JSON.stringify(finaliseDraft(draft)));
@@ -1456,11 +1458,13 @@ describe("coached session: validateSessionSet, S1-S14", () => {
     expect(no((r) => { r.blocks[0].exercises[0].sets[0].est1rm = 999; r.summary.totalVolume = 1; })).toBe("ok");
   });
   it("S3: RECORD_KEYS is every field the producer writes, and no other", () => {
-    const record = liveRecord(S_META, 0, { readiness: "fresh" });
+    const lift = liveRecord(S_META, 0).blocks[1].exercises[0].name;
+    const record = liveRecord(S_META, 0, { readiness: "fresh", skip: lift });
     const reach = edit(record, (r) => { r.blocks[0].exercises[0].sets[2].reach = true; });
+    const sorted = (a) => [...a].sort();
+    expect(sorted(Object.keys(reach.skips[0]))).toEqual(sorted(RECORD_KEYS.skip));
     expect(vs(reach)).toBe("ok");
     const ex = reach.blocks[0].exercises[0];
-    const sorted = (a) => [...a].sort();
     expect(sorted(Object.keys(reach))).toEqual(sorted(RECORD_KEYS.record));
     expect(sorted(Object.keys(reach.blocks[0]))).toEqual(sorted(RECORD_KEYS.block));
     expect(sorted(Object.keys(ex))).toEqual(sorted(RECORD_KEYS.exercise));
@@ -1469,6 +1473,24 @@ describe("coached session: validateSessionSet, S1-S14", () => {
     expect(sorted(Object.keys(ex.summary))).toEqual(sorted(RECORD_KEYS.exerciseSummary));
     expect(sorted(Object.keys(ex.summary.topSet))).toEqual(sorted(RECORD_KEYS.topSet));
     expect(sorted(Object.keys(reach.summary))).toEqual(sorted(RECORD_KEYS.summary));
+  });
+  it("S3/S6: skipped sets ride as a count per lift, on a block of the plan, never as sets", () => {
+    const lift = liveRecord(S_META, 0).blocks[1].exercises[0].name;
+    const record = liveRecord(S_META, 0, { skip: lift });
+    expect(record.skips).toEqual([{ block: record.blocks[1].id, name: lift, sets: 1 }]);
+    // The logged sets are exactly those logged: a skip adds none.
+    expect(exOf(record, lift).sets.length).toBe(exOf(liveRecord(S_META, 0), lift).sets.length);
+    expect(vs(record)).toBe("ok");
+    // No skips: no key at all, so the record keeps its old shape.
+    expect(Object.hasOwn(liveRecord(S_META, 0), "skips")).toBe(false);
+    expect(vs(edit(record, (r) => { r.skips = []; }))).toBe("S3:record_shape");
+    expect(vs(edit(record, (r) => { r.skips[0].sets = 0; }))).toBe("S3:record_shape");
+    expect(vs(edit(record, (r) => { r.skips[0].sets = 11; }))).toBe("S3:record_shape");
+    expect(vs(edit(record, (r) => { r.skips[0].at = [2]; }))).toBe("S3:record_shape");
+    expect(vs(edit(record, (r) => { r.skips.push({ ...r.skips[0] }); }))).toBe("S3:record_shape");
+    expect(vs(edit(record, (r) => { r.skips[0].block = "nowhere"; }))).toBe("S6:block");
+    // A lift of that block, never any name.
+    expect(vs(edit(record, (r) => { r.skips[0].name = "Barbell Back Squat"; }))).toBe("S7:exercise");
   });
   it("S4: today and yesterday on the trainer's clock, never two days back or tomorrow", () => {
     const record = base();
