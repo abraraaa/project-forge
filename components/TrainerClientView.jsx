@@ -394,7 +394,7 @@ export default function TrainerClientView({ client, view, lastLooked = null, now
 
       <TabPanel idBase={idBase} tabKey="lifts" selected={tab === "lifts"}>
         {/* Main lifts: the 12-month line, the bests and the ledger, one open at a time */}
-        <div style={tabTop} data-section="lifts">
+        <div style={/** @type {any} */ ({ ...tabTop, "--lift-rows": Math.max(1, lifts.length) })} data-section="lifts" className="forge-cv-lifts">
           {lifts.length === 0 && (
             <div style={{ fontSize: 13, color: T.ink2 }}>No main-lift sessions in the last 12 months.</div>
           )}
@@ -406,6 +406,9 @@ export default function TrainerClientView({ client, view, lastLooked = null, now
       </TabPanel>
 
       <TabPanel idBase={idBase} tabKey="sessions" selected={tab === "sessions"}>
+        {/* Wide: the week's shape on the left, the sessions beside it. */}
+        <div className="forge-cv-split">
+        <div className="forge-cv-aside">
         {/* Breather: never a reason */}
         {resting && (
           <div style={tabTop} data-section="breather">
@@ -432,8 +435,10 @@ export default function TrainerClientView({ client, view, lastLooked = null, now
           </div>
         )}
 
+        </div>
+
         {/* Sessions: newest first */}
-        <div style={section} data-section="sessions">
+        <div style={section} data-section="sessions" className="forge-cv-main">
           <div style={kicker}>Sessions</div>
           <p style={{ fontSize: 13, color: T.ink2, lineHeight: 1.5, margin: "0 0 4px" }}>
             Sessions from the last <Nums text="24"/> weeks; main lifts over <Nums text="12"/> months.
@@ -444,16 +449,19 @@ export default function TrainerClientView({ client, view, lastLooked = null, now
           {notesOff && (
             <p data-notes-off="" style={{ fontSize: 13, color: T.ink2, lineHeight: 1.5, margin: "0 0 4px" }}>{name || "They"} {name ? "has" : "have"} notes off.</p>
           )}
-          {newestFirst.slice(0, shown).map((s) => (
-            <SessionRow key={s.id} session={s} note={sessionNotes.get(s.id) ?? null}
-              onNote={notesOn ? () => setNoteSheet({ kind: NOTE_KIND, target: s.id, title: `Note · ${isoDayLabel(s.date)}${s.scheduledLetter ? ` · ${s.scheduledLetter}` : ""}` }) : undefined}/>
-          ))}
+          <div className="forge-cv-sessions">
+            {newestFirst.slice(0, shown).map((s) => (
+              <SessionRow key={s.id} session={s} note={sessionNotes.get(s.id) ?? null}
+                onNote={notesOn ? () => setNoteSheet({ kind: NOTE_KIND, target: s.id, title: `Note · ${isoDayLabel(s.date)}${s.scheduledLetter ? ` · ${s.scheduledLetter}` : ""}` }) : undefined}/>
+            ))}
+          </div>
           {newestFirst.length > shown && (
             <button type="button" onClick={() => setShown((n) => n + PAGE)} className="forge-press forge-tint" aria-label="Show earlier sessions"
               style={{ ...BTN.quiet, width: "100%", marginTop: 12 }}>
               Show earlier
             </button>
           )}
+        </div>
         </div>
       </TabPanel>
 
@@ -732,7 +740,7 @@ function LiftBlock({ lift, line, points, from, todayIso, ledger, open, onOpen })
   // Noticed, not cheered: the e1RM shown is its 12-month best, from the last 7 days.
   const newBest = isNewBest(points, latest, todayIso);
   return (
-    <div data-lift={lift} data-open={open ? "" : undefined} style={{ borderTop: `1px solid ${T.ruleFaint}`, padding: "4px 0" }}>
+    <div data-lift={lift} data-open={open ? "" : undefined} className="forge-cv-lift" style={{ borderTop: `1px solid ${T.ruleFaint}`, padding: "4px 0" }}>
       <button type="button" className="forge-press forge-tint" onClick={onOpen} aria-expanded={open}
         style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", minHeight: 44, padding: "6px 0", background: "none", border: "none", cursor: "pointer", fontFamily: T.text, textAlign: "left", color: T.ink }}>
         <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: open ? 500 : 400, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{lift}</span>
