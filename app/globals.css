@@ -46,7 +46,7 @@ body {
   /* Non-text in BOTH modes (§13): glyphs, hairlines, scale numerals,
      disabled labels — never sentences. Light value clears the 3:1 glyph
      floor; body/support copy floors at --ink-2. */
-  --ink-3:   light-dark(#5E5349, #857870);
+  --ink-3:   light-dark(#5E5349, #92857C);
   --rule:       light-dark(#C9BEAC, rgba(242, 233, 227, 0.1));
   --rule-faint: light-dark(rgba(31, 25, 21, 0.08), rgba(242, 233, 227, 0.07));
 

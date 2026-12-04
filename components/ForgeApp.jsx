@@ -46,7 +46,7 @@ import {
 import { useModalA11y, haptic } from "@/lib/a11y";
 import { withNavTransition } from "@/lib/nav-transitions";
 import ErrorBoundary from "@/components/ErrorBoundary";
-import { Fade, MonoNums } from "@/components/ui";
+import { Fade } from "@/components/ui";
 import { LaunchHead, LAUNCH_COLUMN } from "@/components/client-shells";
 import Glyph from "@/components/Glyph";
 import ScrollDrum from "@/components/ScrollDrum";
@@ -1580,7 +1580,7 @@ function WeekEditorSheet({ initialWeek, isCustom, onSave, onReset, onCancel }) {
 
         {warning && (
           <div style={{marginTop:14,padding:"10px 12px",background:T.surface,boxShadow:T.elev,borderRadius:T.r,fontSize:13,color:T.ink2,lineHeight:1.5}}>
-            <MonoNums>{warning}</MonoNums>
+            {warning}
           </div>
         )}
 

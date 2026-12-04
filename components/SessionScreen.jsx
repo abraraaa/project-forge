@@ -1367,7 +1367,7 @@ export function DoneScreen({session,profileName,workingWeights,sessionStartWeigh
         {summaryLine && (
           <div style={{fontSize:15,color:T.ink,marginBottom:10}}><MonoNums>{summaryLine}</MonoNums></div>
         )}
-        <p style={{fontSize:14,color:T.ink2,marginBottom:30,lineHeight:1.6}}><MonoNums>{nextMsg}</MonoNums></p>
+        <p style={{fontSize:14,color:T.ink2,marginBottom:30,lineHeight:1.6}}>{nextMsg}</p>
       </Fade>
       {nudges.length > 0 && (
         <Fade d={80}>

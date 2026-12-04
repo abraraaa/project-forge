@@ -79,6 +79,11 @@ describe.each([
     expect(contrast(g("ink-3"), g("surface"))).toBeGreaterThanOrEqual(3);
   });
 
+  it("ink-3 also clears 4.5:1, so scale numerals in it read as text", () => {
+    expect(contrast(g("ink-3"), g("ground"))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(g("ink-3"), g("surface"))).toBeGreaterThanOrEqual(4.5);
+  });
+
   it("the lit switch glyphs clear the glyph floor on their selected cell", () => {
     expect(contrast(g("sun"), g("surface"))).toBeGreaterThanOrEqual(3);
     expect(contrast(g("moon"), g("surface"))).toBeGreaterThanOrEqual(3);

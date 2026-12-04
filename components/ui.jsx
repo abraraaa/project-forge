@@ -94,12 +94,14 @@ export function DeloadWord({ keyColour }) {
   );
 }
 
-// MonoNums — digits are mono, no exceptions (audit §10.3): every measured
+// MonoNums — data digits are mono: every measured
 // value renders in Spline Sans Mono with the surrounding words in the text
 // face. This helper applies the mixed-run pattern to data-driven copy
 // ("60 min at conversational pace", "8–10 rounds of 20s") where hand-
 // splitting spans isn't possible. Number runs include their decimal
 // points, ranges (8–10), times (2:00) and multipliers (3×12).
+// Data only (tables, logs, prescriptions, stats): digits inside a sentence
+// stay in the text face, so prose never passes through here.
 const NUM_RUN = /(\d[\d.,:×–\-]*\d|\d)/g;
 export function MonoNums({ children, style = {} }) {
   const text = String(children ?? "");
