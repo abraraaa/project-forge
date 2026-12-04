@@ -827,10 +827,11 @@ export function SessionScreen({session,block,blockIdx,totalBlocks,setNum,phase,i
               ) : delta != null && delta !== 0 && (
                 <div style={{fontSize:13,color:T.ink2,marginTop:weightCaption?4:9}}>
                   {loadType === "assisted_bodyweight" ? (
-                    /* The kg is help: less of it is progress. */
-                    <><span style={{fontFamily:T.measured,color:T.progress}}>{Math.abs(delta)}</span> kg {delta<0?"less":"more"} help than last time</>
+                    /* The kg is help: less of it is progress. A gain takes bronze,
+                       a step back steel; the words carry the direction too. */
+                    <><span style={{fontFamily:T.measured,color:delta<0?T.progress:T.under}}>{Math.abs(delta)}</span> kg {delta<0?"less":"more"} help than last time</>
                   ) : (
-                    <><span style={{fontFamily:T.measured,color:T.progress}}>{delta>0?"+":""}{delta}</span> on last time</>
+                    <><span style={{fontFamily:T.measured,color:delta>0?T.progress:T.under}}>{delta>0?"+":""}{delta}</span> on last time</>
                   )}
                 </div>
               )}
@@ -1462,7 +1463,7 @@ export function DoneScreen({session,profileName,workingWeights,sessionStartWeigh
               )}
             </div>
             <div style={{fontFamily:T.measured,fontSize:18,flexShrink:0,color:T.ink}}>
-              {n.base}{n.changed&&<span style={{color:T.progress}}> <Glyph name="arrowRight" size={11} color={T.progress}/> {n.current}</span>}<span style={{fontSize:12,color:T.ink3}}> kg</span>
+              {n.base}{n.changed&&<span style={{color:n.current>n.base?T.progress:T.under}}> <Glyph name="arrowRight" size={11} color={n.current>n.base?T.progress:T.under}/> {n.current}</span>}<span style={{fontSize:12,color:T.ink3}}> kg</span>
             </div>
           </div>
         </Fade>
