@@ -105,14 +105,14 @@ describe("connect page: legible field and status", () => {
   it("leads with the destination: an unrecognised client's own name is only quoted", async () => {
     const { default: ConnectView } = await import("../components/ConnectView.jsx");
     render(<ConnectView clientName="Claude" host="attacker.example.com" params={{}} />);
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("attacker.example.com wants in");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("attacker.example.com");
     expect(screen.getByText(/It calls itself \u201cClaude\u201d/)).toBeTruthy();
   });
 
   it("a recognised AI is named by its host", async () => {
     const { default: ConnectView } = await import("../components/ConnectView.jsx");
     render(<ConnectView clientName="Claude" host="claude.ai" params={{}} />);
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Claude wants in");
-    expect(screen.getByText("Returns to claude.ai")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Claude");
+    expect(screen.getByText("Wants in. Returns to claude.ai")).toBeTruthy();
   });
 });

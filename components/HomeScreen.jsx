@@ -2,7 +2,7 @@
 
 // components/HomeScreen.jsx
 // ─────────────────────────────────────────────────────────────────────────────
-// The home screen — Bone & Ember. Pure presentation + local UI state: every
+// The home screen — Sand & Ember. Pure presentation + local UI state: every
 // mutation and navigation goes through props (onBegin, onMarkDayDone,
 // onProfile, …) — the block contains no storage primitives, so ForgeApp
 // keeps sole ownership of app-state writes. The one network read is the
@@ -16,7 +16,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { useState, useEffect, useMemo, useRef } from "react";
-import { T, DISPLAY, heatForRpe, heatMarkHeight, rpeValue } from "@/lib/tokens";
+import { T, DISPLAY, heatForRpe, heatMarkHeight, heatMark, rpeValue } from "@/lib/tokens";
 import { mondayIndex, addDaysIso, daysBetween, todayLocalIso } from "@/lib/dates";
 import { isStrengthRecord } from "@/lib/day-state";
 import { Fade, Card, Tag, MonoNums, DeloadWord, hitArea } from "@/components/ui";
@@ -57,12 +57,15 @@ function PlanMark({ rpe }) {
 // Effort logged on a lift's top set, oldest to newest: filled heat marks,
 // the one place Home shows measured effort. Takes { date, rpe } with rpe
 // already a number (rpeValue), since older records store effort labels.
+// No number prints beside these, so the label carries the values for a
+// screen reader and the rim (heatMark) keeps light stops 0–1 visible.
 function EffortMarks({ recent }) {
   const shown = [...recent].reverse();
+  const said = shown.map((r) => (r.rpe % 1 === 0 ? r.rpe : r.rpe.toFixed(1))).join(", ");
   return (
-    <span aria-hidden="true" style={{display:"inline-flex",alignItems:"flex-end",gap:4,height:16}}>
+    <span role="img" aria-label={`Effort, oldest to newest: ${said}`} style={{display:"inline-flex",alignItems:"flex-end",gap:4,height:16}}>
       {shown.map((r,i)=>(
-        <span key={r.date+i} style={{width:14,height:heatMarkHeight(r.rpe),background:heatForRpe(r.rpe),borderRadius:T.rMark}}/>
+        <span key={r.date+i} style={{width:14,height:heatMarkHeight(r.rpe),...heatMark(r.rpe),borderRadius:T.rMark}}/>
       ))}
     </span>
   );
@@ -337,7 +340,7 @@ function HomeScreen({rhythm,profileName,userWeek,strengthDaySessions,onEditWeek,
               {syncState === "pulling" || syncState === "pushing" ? (
                 <span style={{width:6,height:6,flexShrink:0,borderRadius:"50%",background:T.ink3,animation:"pulse 1s ease-in-out infinite"}}/>
               ) : syncState === "error" ? (
-                <span style={{width:6,height:6,flexShrink:0,borderRadius:"50%",background:T.heat[3],opacity:0.7}}/>
+                <span style={{width:6,height:6,flexShrink:0,borderRadius:"50%",background:T.under}}/>
               ) : null}
               <Glyph name="arrowRight" size={12} style={{flexShrink:0}}/>
             </span>
@@ -859,7 +862,7 @@ function HomeScreen({rhythm,profileName,userWeek,strengthDaySessions,onEditWeek,
             )}
           </div>
           {pnError && (
-            <div style={{margin:"8px 24px 0",padding:"8px 14px",fontSize:12,color:T.heat[4],textAlign:"center"}}>
+            <div style={{margin:"8px 24px 0",padding:"8px 14px",fontSize:12,color:T.under,textAlign:"center"}}>
               {pnError}
             </div>
           )}
@@ -892,7 +895,7 @@ function HomeScreen({rhythm,profileName,userWeek,strengthDaySessions,onEditWeek,
               </button>
               <ConsentLine id="consent-home" style={{ marginTop: 10 }} />
               {pnError && (
-                <div style={{marginTop:10,fontSize:12,color:T.heat[4]}}>
+                <div style={{marginTop:10,fontSize:12,color:T.under}}>
                   {pnError}
                 </div>
               )}
@@ -974,7 +977,7 @@ function HomeScreen({rhythm,profileName,userWeek,strengthDaySessions,onEditWeek,
         <div style={{margin:"16px 24px 0",textAlign:"center"}}>
           <button
             onClick={handleResetTap}
-            style={{...linkBtn,fontSize:12,padding:"6px 10px",color:resetArmed?T.heat[4]:T.ink2,textDecoration:"underline",textUnderlineOffset:3}}>
+            style={{...linkBtn,fontSize:12,padding:"6px 10px",color:resetArmed?T.under:T.ink2,textDecoration:"underline",textUnderlineOffset:3}}>
             {resetArmed ? "Tap again to reset accessories to defaults" : "Reset accessories to defaults"}
           </button>
         </div>

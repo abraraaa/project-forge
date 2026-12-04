@@ -213,7 +213,7 @@ describe("TrainerView: signing in", () => {
     typeName("coachkim");
     fireEvent.click(screen.getByText("Sign in with Face ID"));
     await flush();
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Coach on Heatwayve");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Heatwayve for trainers");
     for (const line of [
       "See your clients' training, never their photos, bodyweight, sleep or why they're on a breather, and change their plan when they allow it. They approve you with Face ID, can stop any time, and see you as coachkim.",
       "You're 18 or over.",
@@ -1412,7 +1412,7 @@ describe("TrainerView: one way back at each level", () => {
     typeName("coachkim");
     fireEvent.click(screen.getByText("Sign in with Face ID"));
     await flush();
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Coach on Heatwayve");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Heatwayve for trainers");
     expect(container.querySelector(".forge-wide-solo").firstElementChild).toBe(screen.getByRole("button", { name: "Profile" }));
     cleanup();
     server.routes["POST /api/trainer/clients"] = { status: 403, body: { needsTerms: true } };

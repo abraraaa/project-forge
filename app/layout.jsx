@@ -98,7 +98,7 @@ export const viewport = {
   // var(--ground) in globals.css — that ground tone IS what tints the
   // toolbar. DO NOT remove the html/body background thinking themeColor
   // covers it. (This exact trap already caused a regression once.)
-  // Bone & Ember: a media pair so browsers that DO honour theme-color
+  // Sand & Ember: a media pair so browsers that DO honour theme-color
   // follow the mode contract.
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#DED5C5" },

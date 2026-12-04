@@ -46,14 +46,14 @@ describe("volume landmarks", () => {
     vi.stubEnv("HEATWAYVE_REVISED_LANDMARKS", "2026-11-29");
     const { default: Dated } = await import("../app/volume-landmarks/page.jsx");
     render(<Dated />);
-    expect(screen.getByText("Volume landmarks · Last reviewed 29 November 2026")).toBeTruthy();
+    expect(screen.getByText("Weekly sets · Last reviewed 29 November 2026")).toBeTruthy();
     cleanup();
 
     vi.resetModules();
     vi.stubEnv("HEATWAYVE_REVISED_LANDMARKS", "");
     const { default: Undated } = await import("../app/volume-landmarks/page.jsx");
     render(<Undated />);
-    expect(screen.getAllByText("Volume landmarks").find((el) => el.tagName === "DIV")).toBeTruthy();
+    expect(screen.getAllByText("Weekly sets").find((el) => el.tagName === "DIV")).toBeTruthy();
     expect(document.body.textContent).not.toContain("Last reviewed");
     vi.unstubAllEnvs();
     vi.resetModules();

@@ -86,7 +86,7 @@ function trainerRowFor(share, dots) {
 // Notice sublines, from GET /api/sync/notices (ProfileView): counts appear as
 // words in the row, never a badge. Anything but a positive count is nothing new.
 const bugsSub = (dots) => (newCount(dots?.bugs) ? `${dots.bugs} new since you looked` : "The list — fill or kill");
-const applicationsSub = (dots) => (newCount(dots?.applications) ? `${dots.applications} waiting` : "Approve or deny coaches");
+const applicationsSub = (dots) => (newCount(dots?.applications) ? `${dots.applications} waiting` : "Approve or deny trainers");
 const clientsSub = (dots) => (dots?.clients === true ? "A client trained since you looked" : "See clients who share with you");
 
 // Opening the trainer side after a decision marks it seen: an UPDATE of
@@ -405,8 +405,8 @@ export default function ProfileScreen({existing,current,onActivate,onCancel,body
   const availabilityPip = () => {
     if (availability === "checking")     return { colour: T.ink2,    glyph: null,    label: "checking" };
     if (availability === "available")    return { colour: T.ink2,    glyph: "check", label: existing.some(e=>e.toLowerCase()===name.trim().toLowerCase()) ? "on this device" : "available" };
-    if (availability === "taken")        return { colour: T.heat[4], glyph: "cross", label: "taken" };
-    if (availability === "invalid")      return { colour: T.heat[4], glyph: "cross", label: "invalid" };
+    if (availability === "taken")        return { colour: T.under, glyph: "cross", label: "taken" };
+    if (availability === "invalid")      return { colour: T.under, glyph: "cross", label: "invalid" };
     if (availability === "network-err")  return { colour: T.ink2,    glyph: "info",  label: "offline" };
     return null;
   };
@@ -491,7 +491,7 @@ export default function ProfileScreen({existing,current,onActivate,onCancel,body
           <div id="name-status" role="status" aria-live="polite"
             style={{marginTop:10,minHeight:16,fontSize:12,fontFamily:T.text,color:pip?.colour || T.ink2,display:"flex",alignItems:"center",gap:6,transition:`color 180ms ${T.ease}`}}>
             {submitError ? (
-              <span style={{color:T.heat[4]}}>{submitError}</span>
+              <span style={{color:T.under}}>{submitError}</span>
             ) : pip ? (
               <span>{pip.label === "available" && "Available. This will be your username."}
                     {pip.label === "on this device" && "Welcome back"}
@@ -611,8 +611,8 @@ export default function ProfileScreen({existing,current,onActivate,onCancel,body
           <Link href="/profile/coach"
             style={{padding:"15px 2px",borderTop:`1px solid ${T.rule}`,borderBottom:`1px solid ${T.rule}`,display:"flex",alignItems:"center",justifyContent:"space-between",textDecoration:"none",color:"inherit"}}>
             <div>
-              <div style={{fontSize:15,fontWeight:500,color:T.ink}}>Talk it through</div>
-              <div style={{fontSize:12,color:T.ink2,marginTop:2}}>Your numbers, your AI</div>
+              <div style={{fontSize:15,fontWeight:500,color:T.ink}}>AI coach</div>
+              <div style={{fontSize:12,color:T.ink2,marginTop:2}}>Talk it through</div>
             </div>
             <Glyph name="arrowRight" size={13} color={T.ink3}/>
           </Link>
@@ -804,7 +804,7 @@ export default function ProfileScreen({existing,current,onActivate,onCancel,body
             </div>
             <ConsentLine id="consent-profile" style={{ marginTop: 12 }} />
             {passkeyError && (
-              <div style={{marginTop:12,fontSize:12,color:T.heat[4]}}>
+              <div style={{marginTop:12,fontSize:12,color:T.under}}>
                 {passkeyError}
               </div>
             )}
@@ -863,7 +863,7 @@ export default function ProfileScreen({existing,current,onActivate,onCancel,body
       {current && (
         <Fade d={295}>
           <button type="button" onClick={handleDeleteTap}
-            style={{width:"100%",padding:"15px 2px",background:"none",border:"none",borderBottom:`1px solid ${T.rule}`,display:"block",cursor:"pointer",textAlign:"left",fontFamily:T.text,fontSize:15,color:deleteArmed?T.heat[4]:T.ink3}}>
+            style={{width:"100%",padding:"15px 2px",background:"none",border:"none",borderBottom:`1px solid ${T.rule}`,display:"block",cursor:"pointer",textAlign:"left",fontFamily:T.text,fontSize:15,color:deleteArmed?T.under:T.ink3}}>
             {deleteArmed ? "Tap again to delete this profile" : "Delete this profile"}
           </button>
         </Fade>
@@ -1118,13 +1118,13 @@ export default function ProfileScreen({existing,current,onActivate,onCancel,body
               Authentication required
             </div>
             <div id="auth-title" style={{...DISPLAY,fontSize:28,color:T.ink,marginBottom:12}}>
-              Verify it&apos;s you
+              Passkey
             </div>
             <p style={{fontSize:13,color:T.ink2,marginBottom:24,lineHeight:1.55}}>
-              This profile has a passkey. Use Face ID, Touch ID, or your device PIN to continue.
+              Verify it&apos;s you. This profile has a passkey. Use Face ID, Touch ID, or your device PIN to continue.
             </p>
             {passkeyError && (
-              <div style={{marginBottom:16,fontSize:13,color:T.heat[4]}}>
+              <div style={{marginBottom:16,fontSize:13,color:T.under}}>
                 {passkeyError}
               </div>
             )}
@@ -1183,7 +1183,7 @@ export default function ProfileScreen({existing,current,onActivate,onCancel,body
             )}
 
             {wipeError && (
-              <div style={{marginBottom:16,fontSize:13,color:T.heat[4],lineHeight:1.5}}>
+              <div style={{marginBottom:16,fontSize:13,color:T.under,lineHeight:1.5}}>
                 {wipeError}
               </div>
             )}
@@ -1193,8 +1193,8 @@ export default function ProfileScreen({existing,current,onActivate,onCancel,body
                 <button
                   disabled={wipeBusy}
                   onClick={()=>wipeProfile(confirmWipe,{cloud:false})}
-                  style={{padding:"16px",background:T.surface,border:"none",boxShadow:`inset 0 0 0 1px ${T.heat[4]}`,borderRadius:T.r,cursor:wipeBusy?"default":"pointer",textAlign:"left",opacity:wipeBusy?0.5:1,fontFamily:T.text}}>
-                  <div style={{fontSize:15,fontWeight:500,color:T.heat[4],lineHeight:1.3,marginBottom:3}}>
+                  style={{padding:"16px",background:T.surface,border:"none",boxShadow:`inset 0 0 0 1px ${T.under}`,borderRadius:T.r,cursor:wipeBusy?"default":"pointer",textAlign:"left",opacity:wipeBusy?0.5:1,fontFamily:T.text}}>
+                  <div style={{fontSize:15,fontWeight:500,color:T.under,lineHeight:1.3,marginBottom:3}}>
                     {wipeBusy ? "Deleting…" : "Delete this profile"}
                   </div>
                   <div style={{fontSize:13,color:T.ink2,lineHeight:1.5}}>
@@ -1217,8 +1217,8 @@ export default function ProfileScreen({existing,current,onActivate,onCancel,body
               <button
                 disabled={wipeBusy}
                 onClick={()=>wipeProfile(confirmWipe,{cloud:true})}
-                style={{padding:"16px",background:T.surface,border:"none",boxShadow:`inset 0 0 0 1px ${T.heat[4]}`,borderRadius:T.r,cursor:wipeBusy?"default":"pointer",textAlign:"left",opacity:wipeBusy?0.5:1,fontFamily:T.text}}>
-                <div style={{fontSize:15,fontWeight:500,color:T.heat[4],lineHeight:1.3,marginBottom:3}}>
+                style={{padding:"16px",background:T.surface,border:"none",boxShadow:`inset 0 0 0 1px ${T.under}`,borderRadius:T.r,cursor:wipeBusy?"default":"pointer",textAlign:"left",opacity:wipeBusy?0.5:1,fontFamily:T.text}}>
+                <div style={{fontSize:15,fontWeight:500,color:T.under,lineHeight:1.3,marginBottom:3}}>
                   {wipeBusy ? "Wiping…" : "Full wipe, cloud and device"}
                 </div>
                 <div style={{fontSize:13,color:T.ink2,lineHeight:1.5}}>

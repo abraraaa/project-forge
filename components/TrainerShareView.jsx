@@ -722,7 +722,7 @@ export default function TrainerShareView() {
           {kicker}
           {body.open ? (
             // ShareApprove carries the page heading: "Add a trainer", then whose code it is.
-            <ShareApprove name={current} title="Add a trainer" lead={notice} onDone={toProfile} onCancel={toProfile} />
+            <ShareApprove name={current} title="New trainer" lead={notice} onDone={toProfile} onCancel={toProfile} />
           ) : notice || (
             <p tabIndex={-1} ref={seen ? focusOnMount : undefined} style={{ ...line, outline: "none" }}>No trainer sees your training.</p>
           )}

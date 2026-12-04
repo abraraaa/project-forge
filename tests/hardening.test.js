@@ -347,7 +347,7 @@ describe("hygiene", () => {
 
   it("the rejected staged manifest is gone, not lying in wait", () => {
     // The staged manifest carried a stale palette; the live manifest now
-    // carries the Bone & Ember bone ground (light is the identity — the
+    // carries the Sand & Ember sand ground (light is the identity — the
     // launch splash and Android chrome read this value).
     expect(() => read("public/heatwayve/manifest-staged.webmanifest")).toThrow();
     expect(read("public/manifest.json")).toContain("#DED5C5");

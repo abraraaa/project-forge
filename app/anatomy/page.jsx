@@ -50,9 +50,9 @@ export default function AnatomyIndexPage() {
         <div style={{ fontSize: 13, color: T.ink2, marginBottom: 8 }}>
           <span style={{ fontFamily: T.measured }}>{muscles.length}</span> muscles
         </div>
-        <h1 style={{ ...DISPLAY, fontSize: 38, color: T.ink, margin: 0 }}>Explore your anatomy</h1>
+        <h1 style={{ ...DISPLAY, fontSize: 38, color: T.ink, margin: 0 }}>Anatomy</h1>
         <p style={{ fontSize: 16, color: T.ink2, marginTop: 14, lineHeight: 1.6 }}>
-          Everyone can hand you a list of exercises for a body part. Fewer can
+          Where you&rsquo;ll feel it, and why. Everyone can hand you a list of exercises for a body part. Fewer can
           tell you how much of a set each one actually credits — which is the
           number that decides whether your week adds up, and the reason your
           arms are probably doing more than you think.

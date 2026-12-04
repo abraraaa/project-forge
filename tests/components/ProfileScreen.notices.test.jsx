@@ -53,8 +53,8 @@ describe("Profile rows read the notices as words", () => {
   it.each([
     ["one waiting", { applications: 1 }, "1 waiting"],
     ["three waiting", { applications: 3 }, "3 waiting"],
-    ["none", {}, "Approve or deny coaches"],
-    ["no answer", null, "Approve or deny coaches"],
+    ["none", {}, "Approve or deny trainers"],
+    ["no answer", null, "Approve or deny trainers"],
   ])("Trainer applications, %s", async (_, noticeDots, line) => {
     render(<ProfileScreen {...base} noticeDots={noticeDots} />);
     await screen.findByText("Passkey enabled");
@@ -76,7 +76,7 @@ describe("Profile rows read the notices as words", () => {
     render(<ProfileScreen {...base} noticeDots={{ bugs: 0, applications: "4", clients: 1 }} />);
     await screen.findByText("Passkey enabled");
     expect(sub("Bug reports")).toBe("The list — fill or kill");
-    expect(sub("Trainer applications")).toBe("Approve or deny coaches");
+    expect(sub("Trainer applications")).toBe("Approve or deny trainers");
   });
 
   it.each([
@@ -152,7 +152,7 @@ describe("ProfileView fetches the notices once per visit", () => {
     await waitFor(() => expect(spy.mock.calls.filter(([url]) => notices(url))).toHaveLength(1));
     await screen.findByText("Passkey enabled");
     expect(sub("Bug reports")).toBe("The list — fill or kill");
-    expect(sub("Trainer applications")).toBe("Approve or deny coaches");
+    expect(sub("Trainer applications")).toBe("Approve or deny trainers");
     expect(sub("Your clients")).toBe("See clients who share with you");
     expect(document.body.textContent).not.toMatch(/since you looked|waiting|Something new/);
   });

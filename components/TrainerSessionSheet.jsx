@@ -20,7 +20,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { useEffect, useId, useRef, useState } from "react";
-import { T, DISPLAY, heatForRpe, heatMarkHeight } from "@/lib/tokens";
+import { T, DISPLAY, heatMark, heatMarkHeight } from "@/lib/tokens";
 import { BTN, Card, Fade, MonoNums } from "@/components/ui";
 import Glyph from "@/components/Glyph";
 import { useModalA11y, haptic } from "@/lib/a11y";
@@ -165,7 +165,7 @@ function FeltStepper({ value, sent, label, onChange }) {
     <div role="group" aria-label={`Felt, ${label}`} style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
       {btn(-1, "minus", "Easier", value <= RPE_TRACK.min)}
       <span style={{ display: "inline-flex", alignItems: "flex-end", gap: 6, minWidth: 64, justifyContent: "center" }}>
-        <span aria-hidden="true" style={{ width: 4, height: heatMarkHeight(value), background: heatForRpe(value), borderRadius: T.rMark, marginBottom: 3 }}/>
+        <span aria-hidden="true" style={{ width: 4, height: heatMarkHeight(value), ...heatMark(value), borderRadius: T.rMark, marginBottom: 3 }}/>
         <span aria-live="polite" style={{ fontSize: 13, color: value === sent ? T.ink2 : T.ink }}>
           felt <span style={{ fontFamily: T.measured }}>{value}</span>
         </span>

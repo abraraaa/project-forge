@@ -30,7 +30,7 @@ import { todayLocalIso, jsDow, mondayOfWeekIso, addDaysIso } from "@/lib/dates";
 import InstallWalkthrough, { canWalkthroughInstall } from "@/components/InstallWalkthrough";
 import { getThemePreference, stampTheme } from "@/lib/theme";
 import BreatherModal from "@/components/BreatherModal";
-import { T, DISPLAY, heatForRpe, heatMarkHeight } from "@/lib/tokens";
+import { T, DISPLAY, heatMarkHeight, heatMark } from "@/lib/tokens";
 import { shouldOfferDeload, startDeload, dismissDeloadOffer, repTargetRepairs } from "@/lib/progression";
 import { applySessionToEngine } from "@/lib/session-engine";
 import { scheduledPlan, deloadSessionSets, NO_DELOAD_SETS } from "@/lib/programme-resolve";
@@ -2112,7 +2112,7 @@ export function RetrospectiveSessionSheet({date, bodyweight, workingWeights, mus
                               color: sel ? T.ink : T.ink2,
                               display:"flex",alignItems:"center",justifyContent:"center",gap:7,
                             }}>
-                            <span aria-hidden="true" style={{width:14,height:heatMarkHeight(o.rpe)-1,background:heatForRpe(o.rpe),borderRadius:T.rMark,opacity:sel?1:0.5}}/>
+                            <span aria-hidden="true" style={{width:14,height:heatMarkHeight(o.rpe)-1,...heatMark(o.rpe),borderRadius:T.rMark,opacity:sel?1:0.5}}/>
                             {o.label}
                           </button>
                         );

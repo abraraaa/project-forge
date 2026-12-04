@@ -3,7 +3,7 @@
 // metadataBase from app/layout.jsx making the URL absolute), so no binary
 // asset ships in the repo and the card stays in step with the palette.
 //
-// Bone & Ember: ink on uncoated bone, the mark as the one accent.
+// Sand & Ember: ink on the sand ground, the mark as the one accent.
 // Satori can't load the app's webfonts without bundling font files, so the
 // card leans on scale rather than the display face. Colours come from the
 // literal hex tables in lib/tokens.js (plain data, no imports, edge-safe).

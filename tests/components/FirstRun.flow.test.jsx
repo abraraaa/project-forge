@@ -467,7 +467,7 @@ describe("the first-run intro opens on the launch masthead's head", () => {
     const intro = head(render(<ForgeApp />).container);
     expect.soft(screen.queryByText("The programme")).toBeNull();
     expect.soft(intro.h1).toBe("Heatwayve");
-    expect.soft(intro.kicker).toBe("Train with intention.");
+    expect.soft(intro.kicker).toBe("Train with purpose. Feel it work.");
     expect.soft(intro.lede).toBe("Evidence-based strength training that adjusts to what you actually lifted and keeps every muscle’s weekly volume honest.");
     for (const k of ["kicker", "kickerStyle", "h1", "h1Style", "lede", "ledeStyle"]) expect.soft(intro[k], k).toBe(masthead[k]);
     expect.soft(intro.h1Style).toContain("font-size: 45px");

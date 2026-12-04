@@ -145,7 +145,7 @@ export default function FirstRun({
         <Fade d={140}>
           <div style={{ flex: 1, display: "flex", justifyContent: "center", alignItems: "center", flexDirection: "column", gap: 12, minHeight: 80 }}>
             {passkeyError && (
-              <div style={{ alignSelf: "stretch", fontSize: 12, color: T.heat[4], lineHeight: 1.5 }}>
+              <div style={{ alignSelf: "stretch", fontSize: 12, color: T.under, lineHeight: 1.5 }}>
                 {passkeyError}
               </div>
             )}

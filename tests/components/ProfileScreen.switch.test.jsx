@@ -287,7 +287,7 @@ describe("Profile: Delete this profile", () => {
     await settle();
     fireEvent.click(row()); fireEvent.click(row());
     await act(async () => { fireEvent.click(within(screen.getByRole("dialog")).getByText("Full wipe, cloud and device")); });
-    const verify = () => screen.getByRole("dialog", { name: "Verify it's you" });
+    const verify = () => screen.getByRole("dialog", { name: "Passkey" });
     await act(async () => { fireEvent.click(within(verify()).getByText("Authenticate")); });
     expect(within(verify()).getByText(copy)).toBeTruthy();
     expect(document.body.textContent).not.toContain("SENTINEL");
@@ -303,14 +303,14 @@ describe("Profile: Delete this profile", () => {
     const openVerify = async () => {
       fireEvent.click(row()); fireEvent.click(row());
       await act(async () => { fireEvent.click(within(screen.getByRole("dialog")).getByText("Full wipe, cloud and device")); });
-      return screen.getByRole("dialog", { name: "Verify it's you" });
+      return screen.getByRole("dialog", { name: "Passkey" });
     };
     let verify = await openVerify();
     await act(async () => { fireEvent.click(within(verify).getByText("Authenticate")); });
     expect(within(verify).getByText("Face ID didn't go through. Try again.")).toBeTruthy();
     expect(document.body.textContent).not.toContain("Authentication cancelled");
     fireEvent.click(verify.parentElement);
-    expect(screen.queryByRole("dialog", { name: "Verify it's you" })).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "Passkey" })).toBeNull();
     verify = await openVerify();
     expect(within(verify).queryByText("Face ID didn't go through. Try again.")).toBeNull();
   });
