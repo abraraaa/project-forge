@@ -250,7 +250,11 @@ export default function TrainerClientView({ client, view, lastLooked = null, now
   const [openLift, setOpenLift] = useState(null);
   const shownLift = openLift && lifts.includes(openLift) ? openLift : lifts[0];
   const [shown, setShown] = useState(PAGE);
-  const newestFirst = useMemo(() => [...sessions].reverse(), [sessions]);
+  // Sessions and the days started with every set skipped, newest first.
+  const newestFirst = useMemo(() => {
+    const skippedDays = (Array.isArray(view?.skipped) ? view.skipped : []).map((date) => ({ id: `skipped:${date}`, date, allSkipped: true }));
+    return [...sessions, ...skippedDays].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)).reverse();
+  }, [sessions, view]);
 
   // The Sharing sheet: the export and Stop seeing, whose confirm is its second step.
   const [sharing, setSharing] = useState(false);
@@ -468,7 +472,7 @@ export default function TrainerClientView({ client, view, lastLooked = null, now
             <p data-notes-off="" style={{ fontSize: 13, color: T.ink2, lineHeight: 1.5, margin: "0 0 4px" }}>{name || "They"} {name ? "has" : "have"} notes off.</p>
           )}
           <div className="forge-cv-sessions">
-            {newestFirst.slice(0, shown).map((s) => (
+            {newestFirst.slice(0, shown).map((s) => s.allSkipped ? <SkippedDayRow key={s.id} date={s.date}/> : (
               <SessionRow key={s.id} session={s} note={sessionNotes.get(s.id) ?? null}
                 onNote={notesOn ? () => setNoteSheet({ kind: NOTE_KIND, target: s.id, title: `Note · ${isoDayLabel(s.date)}${s.scheduledLetter ? ` · ${s.scheduledLetter}` : ""}` }) : undefined}/>
             ))}
@@ -1045,6 +1049,16 @@ function NoteLine({ label, note }) {
 
 /** "1 set skipped", "3 sets skipped". */
 export const skippedWords = (n) => `${n} ${n === 1 ? "set" : "sets"} skipped`;
+
+/** A day the client started a session and skipped every set: no record, so no sets and no note. */
+function SkippedDayRow({ date }) {
+  return (
+    <div data-skipped-day={date} style={{ borderTop: `1px solid ${T.ruleFaint}`, padding: "12px 0" }}>
+      <div style={{ fontSize: 15, fontWeight: 500, color: T.ink }}><Nums text={isoDayLabel(date)}/></div>
+      <div style={{ fontSize: 13, color: T.ink2, marginTop: 2 }}>Started, all skipped</div>
+    </div>
+  );
+}
 
 function SessionRow({ session, note = null, onNote }) {
   const head = [isoDayLabel(session.date), session.scheduledLetter, BAND[session.readiness] || "Readiness not logged"]

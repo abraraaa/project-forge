@@ -2270,6 +2270,16 @@ describe("TrainerClientView: effort marks, dates and the rhythm's start", () => 
     expect(summary.getAttribute("aria-label")).toBe(`Weekly sessions against plan, the latest ${summary.querySelectorAll("li").length} weeks, oldest first`);
   });
 
+  it("a day started with every set skipped reads as its own line among the sessions", () => {
+    const v = view([rec(1), rec(8)]);
+    v.skipped = [ago(4)];
+    render(<TrainerClientView client={client} view={v}/>);
+    tab("Sessions");
+    const order = [...document.querySelectorAll("[data-session], [data-skipped-day]")].map((el) => el.getAttribute("data-session") ?? el.getAttribute("data-skipped-day"));
+    expect(order).toEqual([ago(1), ago(4), ago(8)]);
+    expect(document.querySelector(`[data-skipped-day="${ago(4)}"]`)?.textContent).toMatch(/Started, all skipped$/);
+  });
+
   it("rhythmSince drops the weeks before the first record, and keeps all without records", () => {
     const weeks = ["2026-10-05", "2026-10-12", "2026-10-19", "2026-10-26"].map((mondayIso) => ({ mondayIso }));
     expect(rhythmSince(weeks, [{ date: "2026-10-21" }, { date: "2026-10-28" }]).map((w) => w.mondayIso)).toEqual(["2026-10-19", "2026-10-26"]);

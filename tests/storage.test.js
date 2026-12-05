@@ -50,6 +50,7 @@ const INVENTORY = {
   F:  { disposition: "synced", keys: ["focus"] },
   BW: { disposition: "synced", keys: ["bw"] },
   TS:   { disposition: "synced", keys: ["trainingState"] },
+  SK:   { disposition: "synced", keys: ["skippedDays"], note: "dates a session was started and every set skipped; never history, sent only once one exists" },
   Days: { disposition: "synced", keys: ["days", "daysProjected"], note: "unified Day completion entity (date-keyed); replaces dayDone/bonusDone/weekDone projection during cutover" },
   PN:   { disposition: "device-local", keys: ["passkeyNudge"], reason: "per-device nudge cadence" },
   PQ: { disposition: "device-local", keys: ["pendingPushes"], reason: "retry queue, derived from failures on this device" },
@@ -91,6 +92,7 @@ describe("storage durability contract", () => {
       TS:   ["trainingState"],
       Days: ["days"],
       Bk:   ["breaks"],
+      SK:   ["skippedDays"],
     };
     for (const [store, fields] of Object.entries(required)) {
       for (const field of fields) {
