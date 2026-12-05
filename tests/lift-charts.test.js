@@ -18,9 +18,9 @@ describe("LiftCharts", () => {
     expect(typeof LiftCharts.InkSpark).toBe("function");
   });
 
-  it("knows nothing about the viewer: imports React and tokens only", () => {
+  it("knows nothing about the viewer: imports React, tokens and dates only", () => {
     const imports = [...read("components/LiftCharts.jsx").matchAll(/^import .* from "([^"]+)";$/gm)].map((m) => m[1]);
-    expect(imports).toEqual(["react", "@/lib/tokens"]);
+    expect(imports).toEqual(["react", "@/lib/tokens", "@/lib/dates"]);
   });
 
   it("the Lab imports both and defines neither", () => {

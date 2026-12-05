@@ -703,7 +703,7 @@ describe("the plan: only on a grant with changes on", () => {
     expect(withPlan.plan).toEqual(projectPlan(data, { todayIso: TODAY, rows: [], used: 0, freeAt: null }));
     expect(withPlan.edits).toBe("on");
     expect(withPlan).not.toHaveProperty("ran");
-    expect(VIEW_KEYS.root).toEqual(["window", "breaks", "schedule", "sessions", "tops", "plan", "ran", "edits"]);
+    expect(VIEW_KEYS.root).toEqual(["window", "breaks", "schedule", "sessions", "tops", "skipped", "plan", "ran", "edits"]);
   });
 
   it("the edits status: on with the trainer's changes read; unavailable when they could not be; fresh on the old consent; off", () => {
