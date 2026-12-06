@@ -52,6 +52,20 @@ describe("held versus offline", () => {
     expect(SyncStatus.get().state).toBe("pushing");
   });
 
+  it("a reason goes with its attempt: a later success, or a new queueing, leaves none behind", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 409 })));
+    await blobPush("Sam", { weights: {} });
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ ok: true }), { status: 200 })));
+    await blobPush("Sam", { weights: {} });
+    expect(JSON.parse(localStorage.getItem("forge:pushFail") || "{}")).not.toHaveProperty("Sam");
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 409 })));
+    await blobPush("Sam", { weights: {} });
+    PQ.add("Sam");   // queued again for another reason
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ meta: {}, history: [] }), { status: 200 })));
+    await blobPull("Sam");
+    expect(SyncStatus.get().state).toBe("pushing");
+  });
+
   it("a 5xx is held too", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 503 })));
     await blobPush("Sam", { weights: {} });
