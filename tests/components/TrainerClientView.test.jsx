@@ -57,8 +57,9 @@ import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 import TrainerClientView, {
   setsLine, rhythmCellText, refusalText, noHistoryText, leadLine, warningText, sessionStatusText, sessionRunLine, trainerStatusText,
-  glanceParts, kickerText, isNewBest,
+  glanceParts, kickerText, isNewBest, setEfforts, rhythmSince,
 } from "../../components/TrainerClientView.jsx";
+import { isoDayMonth } from "../../lib/dates.js";
 import Glyph from "../../components/Glyph.jsx";
 import { T } from "../../lib/tokens.js";
 import { projectForTrainer } from "../../lib/trainer-plan.js";
@@ -2170,10 +2171,10 @@ describe("TrainerClientView: the tabs", () => {
     const panels = [...document.querySelectorAll('[role="tabpanel"]')];
     expect(panels.map((p) => /** @type {HTMLElement} */ (p).hidden)).toEqual([false, true, true, true]);
     expect(screen.getAllByRole("tabpanel")).toHaveLength(1);
-    const rhythm = { name: "Weekly sessions against plan, oldest first" };
-    expect(screen.queryByRole("list", rhythm)).toBeNull();
+    const sessionsShown = () => [...document.querySelectorAll('[data-section="sessions"]')].some((el) => !el.closest("[hidden]"));
+    expect(sessionsShown()).toBe(false);
     tab("Sessions");
-    expect(screen.getByRole("list", rhythm)).toBeTruthy();
+    expect(sessionsShown()).toBe(true);
     expect(screen.queryByRole("button", { name: /Review|No changes yet/ })).toBeNull();
   });
 
@@ -2239,5 +2240,50 @@ describe("TrainerClientView: the tabs", () => {
     expect(within(sheet).getAllByRole("button").map((b) => b.textContent?.trim())).toEqual(["Download CSV", "Stop seeing Sam's training", "Done"]);
     // The hint lines are gone.
     expect(document.body.textContent).not.toMatch(/Oldest first|opens where you left it/);
+  });
+});
+
+describe("TrainerClientView: effort marks, dates and the rhythm's start", () => {
+  it("setEfforts reads RPE per counted set, RIR as 10 − RIR, null where none", () => {
+    expect(setEfforts({ sets: [{ weight: 100, reps: 5, rpe: 6 }, { weight: 100, reps: 5, rir: 1 }, { weight: 100, reps: 5 }, null] }))
+      .toEqual([6, 9, null]);
+    expect(setEfforts({})).toEqual([]);
+  });
+
+  it("chart dates read as day and month", () => {
+    expect(isoDayMonth("2026-11-27")).toBe("27 Nov");
+    expect(isoDayMonth("2026-01-05")).toBe("5 Jan");
+    expect(isoDayMonth("")).toBe("");
+  });
+
+  it("Sessions shows the long rhythm past eight weeks, and leaves a short one to the summary row", () => {
+    const rhythm = { name: "Weekly sessions against plan, oldest first" };
+    render(<TrainerClientView client={client} view={view()}/>);
+    tab("Sessions");
+    expect(screen.getByRole("list", rhythm).querySelectorAll("li")).toHaveLength(24);
+    cleanup();
+    render(<TrainerClientView client={client} view={view([rec(1), rec(8)])}/>);
+    tab("Sessions");
+    expect(screen.queryByRole("list", rhythm)).toBeNull();
+    const summary = /** @type {HTMLElement} */ (document.querySelector("[data-summary-rhythm]"));
+    expect(summary.querySelectorAll("li").length).toBeLessThanOrEqual(3);
+    expect(summary.getAttribute("aria-label")).toBe(`Weekly sessions against plan, the latest ${summary.querySelectorAll("li").length} weeks, oldest first`);
+  });
+
+  it("a day started with every set skipped reads as its own line among the sessions", () => {
+    const v = view([rec(1), rec(8)]);
+    v.skipped = [ago(4)];
+    render(<TrainerClientView client={client} view={v}/>);
+    tab("Sessions");
+    const order = [...document.querySelectorAll("[data-session], [data-skipped-day]")].map((el) => el.getAttribute("data-session") ?? el.getAttribute("data-skipped-day"));
+    expect(order).toEqual([ago(1), ago(4), ago(8)]);
+    expect(document.querySelector(`[data-skipped-day="${ago(4)}"]`)?.textContent).toMatch(/Started, all skipped$/);
+  });
+
+  it("rhythmSince drops the weeks before the first record, and keeps all without records", () => {
+    const weeks = ["2026-10-05", "2026-10-12", "2026-10-19", "2026-10-26"].map((mondayIso) => ({ mondayIso }));
+    expect(rhythmSince(weeks, [{ date: "2026-10-21" }, { date: "2026-10-28" }]).map((w) => w.mondayIso)).toEqual(["2026-10-19", "2026-10-26"]);
+    expect(rhythmSince(weeks, [{ date: "2026-10-18" }]).map((w) => w.mondayIso)).toEqual(["2026-10-12", "2026-10-19", "2026-10-26"]);
+    expect(rhythmSince(weeks, [])).toBe(weeks);
   });
 });

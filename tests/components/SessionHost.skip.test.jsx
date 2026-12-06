@@ -17,7 +17,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: () => {}, push:
 vi.mock("@vercel/analytics", () => ({ track: () => {} }));
 
 import SessionHost from "../../components/SessionHost.jsx";
-import { P, D, H, BW, SessionIntent } from "../../lib/storage.js";
+import { P, D, H, BW, SK, SessionIntent } from "../../lib/storage.js";
 
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
@@ -232,6 +232,8 @@ describe("a session with every set skipped", () => {
     }
     expect(H.get(WHO).length).toBe(before);
     expect(D.load(WHO)).toBeNull();
+    // Only the mark for the trainer: today's date, once.
+    expect(Object.keys(SK.getRaw(WHO))).toHaveLength(1);
   });
 });
 

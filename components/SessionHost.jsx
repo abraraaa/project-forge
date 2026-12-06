@@ -1017,7 +1017,13 @@ export default function SessionHost({ mode = null } = {}) {
     // Quit does: no history, no day marked.
     const lifted = Object.values(draftLogRef.current?.blocks ?? {})
       .some((b) => Object.values(b?.exercises ?? {}).some((e) => (e?.sets || []).length > 0));
-    if (draftLogRef.current && !lifted) { handleQuit(); return; }
+    if (draftLogRef.current && !lifted) {
+      // Started, though: when sets were skipped, the date gets one mark (never
+      // history) so the trainer sees it. A trainer running it was there.
+      if (!coached && Object.keys(draftLogRef.current.skips ?? {}).length) /** @type {any} */ (sinks).allSkipped?.(draftLogRef.current.date);
+      handleQuit();
+      return;
+    }
     // Coached: no writes here. The record goes to Review; Back returns to the
     // session with the draft as it was (finaliseDraft is pure).
     if (coached) {
