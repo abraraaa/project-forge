@@ -618,12 +618,12 @@ export default function TrainerShareView() {
               </button>
               {/* What this share is now, in the approval's own rows: the
                   sessions, trend and client list always; with changes on,
-                  also the plan, the top sets and what they can change; with
-                  them off, that they can't. Behind the row, never removed. */}
+                  also the plan (the change control below says the rest);
+                  with them off, that they can't. Behind the row, never removed. */}
               <div id="hw-share-sees" hidden={!seesOpen}>
                 <ul aria-label={`What ${who} sees`} style={{ listStyle: "none", margin: "0 0 12px", padding: 0 }}>
                   {(edits?.on
-                    ? [0, 1, 2, 7, 8, 9].map((i) => SHARE_COPY.rows[i])
+                    ? [0, 1, 2, 7].map((i) => SHARE_COPY.rows[i])
                     : [SHARE_COPY.rows[0], SHARE_COPY.rows[1], SHARE_COPY.rows[2], ...(edits ? ["Can't change your plan."] : [])]
                   ).map((row) => (
                     <li key={row} style={{ padding: "12px 2px", borderBottom: `1px solid ${T.rule}`, fontSize: 14, color: T.ink, lineHeight: 1.5 }}>{row}</li>

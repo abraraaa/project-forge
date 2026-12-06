@@ -325,6 +325,16 @@ export default function SessionHost({ mode = null } = {}) {
           setsOnCurrent = setsHere;
         }
       }
+      // A superset round in hand at the reload (markRound): back to that
+      // round, at B or at its rating, while the draft still says the round
+      // before it is the last one done. Anything else is stale and goes.
+      const rd = draft.round;
+      const rdIdx = rd && typeof rd === "object" ? session.blocks.findIndex((b) => b.id === rd.block) : -1;
+      const rdType = session.blocks[rdIdx]?.type;
+      const inRound = rdIdx !== -1 && (rdType === "superset" || rdType === "finisher")
+        && Number.isInteger(rd.n) && rd.n >= 1 && (rd.at === "B" || rd.at === "rate")
+        && loggedOnBlock(draft, rd.block) === rd.n - 1;
+      if (rd && !inRound) delete draft.round;
       draftLogRef.current = draft;
       // The plan carries the last logged set of each lift, as it did before
       // the refresh. A pure bodyweight lift's weight is its added load, kept
@@ -338,6 +348,11 @@ export default function SessionHost({ mode = null } = {}) {
           if (ex.loadType !== "bodyweight" && typeof lastSet.weight === "number") seedW[ex.name] = lastSet.weight;
         }
       }
+      // The round in hand keeps what its sides were set to when it was marked.
+      if (inRound) {
+        Object.assign(seedW, rd.w && typeof rd.w === "object" ? rd.w : {});
+        Object.assign(seedR, rd.r && typeof rd.r === "object" ? rd.r : {});
+      }
       // A coached draft also kept today's plan as it stood: laid over the seed,
       // so a reload loses nothing.
       setSessionWeights(coached ? { ...seedW, ...(mode.entry?.sessionWeights || {}) } : seedW);
@@ -349,6 +364,15 @@ export default function SessionHost({ mode = null } = {}) {
       setReadiness(draft.readiness);
       setReadinessReason(draft.readinessReason);
       if (draft.travel === true) setTravelState(true);
+      if (inRound) {
+        setBlockIdx(rdIdx);
+        setSetNum(rd.n);
+        setPhase(rd.at === "B" ? "B" : "A");
+        setSsRoundDone(rd.at === "rate");
+        setRoundSkips(Array.isArray(rd.skips) ? rd.skips.filter((s) => s === "A" || s === "B") : []);
+        setFlow("session");
+        return;
+      }
       setBlockIdx(resumeBlockIdx);
       // Unclamped, as in handleJumpToBlock.
       setSetNum(setsOnCurrent + 1);
@@ -750,8 +774,36 @@ export default function SessionHost({ mode = null } = {}) {
     setRestActive(true);
   };
 
+  // A superset round in hand: A logged or let go and B to come, or both sides
+  // in and the round waiting for its rating. Nothing is a set until the
+  // rating, so the round sits on the draft beside the sets (draft.round, never
+  // in blocks), and a reload lands back in it (resumeFromDraft). Cleared when
+  // the round is rated or skipped whole, or the lifter leaves the block.
+  // at: "B" | "rate", or null to clear.
+  const markRound = (at, skips = []) => {
+    const d = draftLogRef.current;
+    if (!d) return;
+    if (at === null) {
+      if (!d.round) return;
+      delete d.round;
+    } else {
+      const names = [["A", block.exA], ["B", block.exB]]
+        .filter(([side]) => at === "rate" || side === "A")
+        .map(([side, ex]) => resolveExFn(block.id, side, ex)?.name).filter(Boolean);
+      const w = {}, r = {};
+      for (const n of names) {
+        if (Object.hasOwn(sessionWeights, n)) w[n] = sessionWeights[n];
+        if (Object.hasOwn(sessionReps, n)) r[n] = sessionReps[n];
+      }
+      d.round = { block: block.id, n: setNum, at, skips, w, r };
+    }
+    sinks.draft.save(d, { swaps: sessionSwaps, sessionWeights, sessionReps });
+  };
+
   const commitLog = (rpe) => {
     maybeFlash(rpe);
+    // The round's sets go in now; the round in hand is spent.
+    if (draftLogRef.current) delete draftLogRef.current.round;
     // A superset side skipped this round is recorded as skipped, never as a
     // set at the round's rating.
     const exes = isSS
@@ -779,10 +831,12 @@ export default function SessionHost({ mode = null } = {}) {
         // Rest is between rounds; B follows A without one, so the clock stops
         // here rather than running out mid-B.
         setRestActive(false);
+        markRound("B", roundSkips);
         setPhase("B"); return;
       }
       // Superset or finisher, the round is rated once, after B; commitLog
       // saves both sides with that rating.
+      markRound("rate", roundSkips);
       setPhase("A");
       setSsRoundDone(true);
       return;
@@ -813,16 +867,19 @@ export default function SessionHost({ mode = null } = {}) {
         // As Log A does: rest is between rounds, so the clock stops here
         // rather than running out unseen during B.
         setRestActive(false);
+        markRound("B", skipped);
         setRoundSkips(skipped); setPhase("B"); return;
       }
       setPhase("A");
       if (!skipped.includes("A")) {
         // A was done: the round is rated on A alone.
+        markRound("rate", skipped);
         setRoundSkips(skipped);
         setSsRoundDone(true);
         return;
       }
       // Both sides let go: the round is behind the lifter, with nothing to rate.
+      delete draftLogRef.current.round;
       writeRoundSkips(skipped);
       setRoundSkips([]);
     } else {
@@ -850,7 +907,10 @@ export default function SessionHost({ mode = null } = {}) {
   };
   const handleUndoRoundSkip = (side) => {
     if (!roundSkips.includes(side)) return;
-    setRoundSkips((p) => p.filter((x) => x !== side));
+    const left = roundSkips.filter((x) => x !== side);
+    // Back to A: nothing of the round is in hand. Back to B: A still is.
+    if (side === "A") markRound(null); else markRound("B", left);
+    setRoundSkips(left);
     setSsRoundDone(false);
     setPhase(side);
   };
@@ -859,6 +919,7 @@ export default function SessionHost({ mode = null } = {}) {
   const handleNext = () => {
     const target = nextUnfinishedIdx(activeSession, draftLogRef.current, blockIdx);
     if (target === null) { finishSession(); return; }
+    markRound(null); // a half-done round is left behind, as it always was
     setBlockIdx(target);
     setSetNum(loggedOnBlock(draftLogRef.current, activeSession.blocks[target].id) + 1);
     setPhase("A");
@@ -877,6 +938,7 @@ export default function SessionHost({ mode = null } = {}) {
     if (!activeSession?.blocks?.[targetIdx]) return;
     const targetBlock = activeSession.blocks[targetIdx];
     const pairs = loggedOnBlock(draftLogRef.current, targetBlock.id);
+    markRound(null);
     setBlockIdx(targetIdx);
     setRoundSkips([]);
     // Unclamped: clamping landed you on the last set of a finished block,

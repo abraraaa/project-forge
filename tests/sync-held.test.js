@@ -1,0 +1,36 @@
+// @vitest-environment jsdom
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { blobPush, PQ, SyncStatus, SYNC_STATE_HELD } from "../lib/storage.js";
+import { notePasskey } from "../lib/passkeyless.js";
+
+// A push the server answered but didn't take is held, not offline; a push
+// that never reached the server is offline. Both keep the queue.
+describe("held versus offline", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    notePasskey("Sam", true);
+    SyncStatus._set({ state: "idle", lastSync: null, error: null });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("a 409 after the server's own retries is held, and queued", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ error: "stale" }), { status: 409 })));
+    expect(await blobPush("Sam", { weights: {} })).toBe(false);
+    expect(SyncStatus.get().state).toBe(SYNC_STATE_HELD);
+    expect(SyncStatus.get().error).toBeNull();
+    expect(PQ.get()).toContain("Sam");
+  });
+
+  it("a 5xx is held too", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 503 })));
+    await blobPush("Sam", { weights: {} });
+    expect(SyncStatus.get().state).toBe(SYNC_STATE_HELD);
+  });
+
+  it("a push that never reached the server stays offline", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("Failed to fetch"); }));
+    await blobPush("Sam", { weights: {} });
+    expect(SyncStatus.get().state).toBe("error");
+    expect(PQ.get()).toContain("Sam");
+  });
+});

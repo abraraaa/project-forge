@@ -83,10 +83,10 @@ describe("the page's order", () => {
     expect(screen.queryByRole("list", { name: "What Jo sees" })).toBeNull();
     const region = /** @type {HTMLElement} */ (document.getElementById(/** @type {string} */ (row.getAttribute("aria-controls"))));
     expect(region.hidden).toBe(true);
-    expect(region.textContent).toContain("They can change your working weights");
+    expect(region.textContent).toContain("Your current working weights");
     fireEvent.click(row);
     expect(row.getAttribute("aria-expanded")).toBe("true");
-    expect(screen.getByRole("list", { name: "What Jo sees" }).querySelectorAll("li")).toHaveLength(6);
+    expect(screen.getByRole("list", { name: "What Jo sees" }).querySelectorAll("li")).toHaveLength(4);
     expect(screen.getByText("Sharing since 3 September.")).toBeTruthy();
     // Stop sharing is a house quiet button, one tap away throughout.
     expect([stop.className, stop.style.height, stop.style.fontSize, stop.style.color]).toEqual(["forge-press forge-tint", "46px", "14px", "var(--ink)"]);
@@ -149,7 +149,7 @@ describe("the list", () => {
     expect(screen.getByText("A big drop from your last top set.").style.color).toBe("var(--ink-2)");
   });
 
-  it("with changes on, the live line says what they see and can change; off, that they can't", async () => {
+  it("with changes on, the live line says what they see (the control below says they can change it); off, that they can't", async () => {
     server.status = status();
     await renderView();
     const sees = () => {
@@ -162,8 +162,6 @@ describe("the list", () => {
       "Your main-lift trend and bests over the last 12 months.",
       "On their client list: when you last trained, your sessions this week against your plan, and your 28-day rhythm.",
       "Your current working weights, reps and main lifts for every lift in your programme, whether you're on a deload, and your planned week up to 4 weeks ahead.",
-      "Each lift's most recent top set, however long ago. It keeps their changes within safe limits.",
-      "They can change your working weights, reps and main lifts from your next session on, within the app's limits.",
     ]);
     cleanup();
     server.status = status({ edits: { on: false, since: null } });
