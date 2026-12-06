@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { blobPush, PQ, SyncStatus, SYNC_STATE_HELD } from "../lib/storage.js";
+import { blobPush, blobPull, PQ, SyncStatus, SYNC_STATE_HELD } from "../lib/storage.js";
 import { notePasskey } from "../lib/passkeyless.js";
 
 // A push the server answered but didn't take is held, not offline; a push
@@ -19,6 +19,17 @@ describe("held versus offline", () => {
     expect(SyncStatus.get().state).toBe(SYNC_STATE_HELD);
     expect(SyncStatus.get().error).toBeNull();
     expect(PQ.get()).toContain("Sam");
+  });
+
+  it("a pull that lands while the push is still queued stays held, not Synced", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 409 })));
+    await blobPush("Sam", { weights: {} });
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ meta: {}, history: [] }), { status: 200 })));
+    await blobPull("Sam");
+    expect(SyncStatus.get().state).toBe(SYNC_STATE_HELD);
+    PQ.clear("Sam");
+    await blobPull("Sam");
+    expect(SyncStatus.get().state).toBe("idle");
   });
 
   it("a 5xx is held too", async () => {
