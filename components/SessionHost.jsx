@@ -360,6 +360,9 @@ export default function SessionHost({ mode = null } = {}) {
       // Best-available baseline for the Done diff — the original pre-session
       // snapshot isn't stored on the draft. See ForgeApp's old resume note.
       setSessionStartWeights({ ...source.weights() });
+      // Own device: today's swaps ride on the draft (the coached sink keeps
+      // its own), so a reload logs the lift that was picked.
+      if (!coached && draft.sessionSwaps && typeof draft.sessionSwaps === "object") setSessionSwaps(draft.sessionSwaps);
       setActiveSessionIdx(idx);
       setReadiness(draft.readiness);
       setReadinessReason(draft.readinessReason);
@@ -802,6 +805,18 @@ export default function SessionHost({ mode = null } = {}) {
     }
     sinks.draft.save(d, { swaps: sessionSwaps, sessionWeights, sessionReps });
   };
+  // Own device: a swap goes on the draft as it's made, so a reload keeps it.
+  // The coached sink already keeps swaps beside its draft.
+  useEffect(() => {
+    const d = draftLogRef.current;
+    if (!d || coached) return;
+    const had = d.sessionSwaps ?? {};
+    if (JSON.stringify(had) === JSON.stringify(sessionSwaps)) return;
+    if (Object.keys(sessionSwaps).length) d.sessionSwaps = sessionSwaps; else delete d.sessionSwaps;
+    sinks.draft.save(d, { swaps: sessionSwaps, sessionWeights, sessionReps });
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- saves on a swap only
+  }, [sessionSwaps, coached, sinks]);
+
   // A drum change while the round is in hand (B set up before it's logged)
   // goes with it, so a reload keeps that too.
   useEffect(() => {
