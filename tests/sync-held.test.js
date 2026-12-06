@@ -32,6 +32,16 @@ describe("held versus offline", () => {
     expect(SyncStatus.get().state).toBe("idle");
   });
 
+  it("a pull keeps the push's own reason: a 413 or an offline push stays an error", async () => {
+    for (const fail of [async () => new Response("", { status: 413 }), async () => { throw new TypeError("Failed to fetch"); }]) {
+      vi.stubGlobal("fetch", vi.fn(fail));
+      await blobPush("Sam", { weights: {} });
+      vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ meta: {}, history: [] }), { status: 200 })));
+      await blobPull("Sam");
+      expect(SyncStatus.get().state).toBe("error");
+    }
+  });
+
   it("a 5xx is held too", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 503 })));
     await blobPush("Sam", { weights: {} });
