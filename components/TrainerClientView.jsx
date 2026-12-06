@@ -20,7 +20,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { Fragment, useEffect, useEffectEvent, useId, useMemo, useRef, useState } from "react";
-import { T, DISPLAY } from "@/lib/tokens";
+import { T, DISPLAY, heatMark, heatMarkHeight } from "@/lib/tokens";
 import { pressLiftHandlers } from "@/lib/press-lift";
 import { useInlineModalA11y } from "@/lib/a11y";
 import Glyph from "@/components/Glyph";
@@ -30,7 +30,7 @@ import { mainLiftTrend } from "@/lib/analytics";
 import { auditHistoryVolume, AUDIT_MUSCLE_ORDER } from "@/lib/volume-audit";
 import { makeDayContext, weeklyStrength } from "@/lib/day-state";
 import { isResting } from "@/lib/breaks";
-import { localDateStr, todayLocalIso, addDaysIso } from "@/lib/dates";
+import { localDateStr, todayLocalIso, addDaysIso, isoDayMonth } from "@/lib/dates";
 import { runsWeekFor, SELF_REF } from "@/lib/trainer-view";
 import { ledgerFor, ledgerKg, ledgerReps, ledgerRepsText, ledgerSetText, ledgerVolumeText, ledgerSetsShown, ledgerMarkText } from "@/lib/trainer-ledger";
 import { exportFilename } from "@/lib/trainer-export";
@@ -53,12 +53,6 @@ export const SR_ONLY = /** @type {import("react").CSSProperties} */ ({
   position: "absolute", width: 1, height: 1, padding: 0, margin: -1,
   overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap", border: 0,
 });
-
-/** "29 Sep" from an ISO date. @param {string} iso */
-export function isoDayMonth(iso) {
-  const [, m, d] = String(iso).split("-").map(Number);
-  return m && d ? `${d} ${MON[m - 1]}` : "";
-}
 
 /** "Mon 29 Sep" from an ISO date. @param {string} iso */
 export function isoDayLabel(iso) {
@@ -138,6 +132,27 @@ export function setsParts(ex) {
 }
 
 /**
+ * One exercise's effort per counted set, on the RPE scale (a RIR-only set
+ * reads 10 − RIR), null where none was logged: what the row's heat marks draw.
+ */
+export function setEfforts(ex) {
+  return (Array.isArray(ex?.sets) ? ex.sets : []).filter(counted)
+    .map((s) => (typeof s.rpe === "number" ? s.rpe : typeof s.rir === "number" ? 10 - s.rir : null));
+}
+
+/** The set log's heat marks, one per set, as the athlete's ledger draws them. The RPE words carry the value. */
+function EffortTicks({ efforts }) {
+  if (!efforts.some((e) => e !== null)) return null;
+  return (
+    <span aria-hidden="true" data-effort-marks="" style={{ display: "inline-flex", flexWrap: "wrap", alignItems: "flex-end", gap: 4, marginLeft: 10, verticalAlign: "baseline" }}>
+      {efforts.map((e, i) => e === null
+        ? <span key={i} style={{ width: 14, height: 3, background: T.rule, borderRadius: T.rMark }}/>
+        : <span key={i} style={{ width: 14, height: heatMarkHeight(e), ...heatMark(e), borderRadius: T.rMark }}/>)}
+    </span>
+  );
+}
+
+/**
  * One exercise's sets as one line: "100 × 5, 5, 5 · RPE 8, 8, 8.5".
  * @param {any} ex
  */
@@ -209,8 +224,8 @@ export default function TrainerClientView({ client, view, lastLooked = null, now
 
   const resting = isResting(breaks);
   const weeks = useMemo(() => (todayIso
-    ? weeklyStrength(makeDayContext({ todayIso, history: sessions, breaks, weekFor: runsWeekFor(view?.schedule) }), { weeks: 24 })
-    : []), [todayIso, sessions, breaks, view]);
+    ? rhythmSince(weeklyStrength(makeDayContext({ todayIso, history: sessions, breaks, weekFor: runsWeekFor(view?.schedule) }), { weeks: 24 }), [...tops, ...sessions])
+    : []), [todayIso, sessions, tops, breaks, view]);
   // The line leaves cooked sessions out, as the Lab does; the bests count them.
   const line = useMemo(() => mainLiftTrend([...tops, ...sessions]), [tops, sessions]);
   const all = useMemo(() => mainLiftTrend([...tops, ...sessions], { includeCooked: true }), [tops, sessions]);
@@ -235,7 +250,11 @@ export default function TrainerClientView({ client, view, lastLooked = null, now
   const [openLift, setOpenLift] = useState(null);
   const shownLift = openLift && lifts.includes(openLift) ? openLift : lifts[0];
   const [shown, setShown] = useState(PAGE);
-  const newestFirst = useMemo(() => [...sessions].reverse(), [sessions]);
+  // Sessions and the days started with every set skipped, newest first.
+  const newestFirst = useMemo(() => {
+    const skippedDays = (Array.isArray(view?.skipped) ? view.skipped : []).map((date) => ({ id: `skipped:${date}`, date, allSkipped: true }));
+    return [...sessions, ...skippedDays].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)).reverse();
+  }, [sessions, view]);
 
   // The Sharing sheet: the export and Stop seeing, whose confirm is its second step.
   const [sharing, setSharing] = useState(false);
@@ -417,13 +436,16 @@ export default function TrainerClientView({ client, view, lastLooked = null, now
           </div>
         )}
 
-        {/* Rhythm: all 24 weeks, in eucalyptus */}
-        <div style={tabTop} data-section="rhythm">
-          <div style={kicker}>Rhythm, last <Nums text="24"/> weeks</div>
-          <ol className="forge-wide-rhythm" aria-label="Weekly sessions against plan, oldest first">
-            {weeks.map((w) => <RhythmCell key={w.mondayIso} week={w}/>)}
-          </ol>
-        </div>
+        {/* Rhythm: up to 24 weeks, from their first session, in eucalyptus.
+            Eight weeks or fewer is the summary row already above the tabs. */}
+        {weeks.length > 8 && (
+          <div style={tabTop} data-section="rhythm">
+            <div style={kicker}>Rhythm, last <Nums text={String(weeks.length)}/> weeks</div>
+            <ol className="forge-wide-rhythm" aria-label="Weekly sessions against plan, oldest first">
+              {weeks.map((w) => <RhythmCell key={w.mondayIso} week={w}/>)}
+            </ol>
+          </div>
+        )}
 
         {/* Under minimum: only when flagged */}
         {under.length > 0 && (
@@ -450,7 +472,7 @@ export default function TrainerClientView({ client, view, lastLooked = null, now
             <p data-notes-off="" style={{ fontSize: 13, color: T.ink2, lineHeight: 1.5, margin: "0 0 4px" }}>{name || "They"} {name ? "has" : "have"} notes off.</p>
           )}
           <div className="forge-cv-sessions">
-            {newestFirst.slice(0, shown).map((s) => (
+            {newestFirst.slice(0, shown).map((s) => s.allSkipped ? <SkippedDayRow key={s.id} date={s.date}/> : (
               <SessionRow key={s.id} session={s} note={sessionNotes.get(s.id) ?? null}
                 onNote={notesOn ? () => setNoteSheet({ kind: NOTE_KIND, target: s.id, title: `Note · ${isoDayLabel(s.date)}${s.scheduledLetter ? ` · ${s.scheduledLetter}` : ""}` }) : undefined}/>
             ))}
@@ -555,6 +577,20 @@ export default function TrainerClientView({ client, view, lastLooked = null, now
   );
 }
 
+/**
+ * The rhythm from the week of the client's first record on: weeks before
+ * anything was logged aren't missed weeks, so they aren't drawn as 0/3.
+ * The 12-month tops count, so a client with older history keeps all 24.
+ * @param {any[]} weeks  oldest first, { mondayIso, ... }
+ * @param {any[]} records  sessions and tops, each with a date
+ */
+export function rhythmSince(weeks, records) {
+  const dates = records.map((r) => r?.date).filter((d) => typeof d === "string" && d).sort();
+  if (!dates.length) return weeks;
+  const first = dates[0];
+  return weeks.filter((w) => addDaysIso(w.mondayIso, 6) >= first);
+}
+
 // One week. Filled in eucalyptus by the share of the plan done (adherence
 // isn't effort, so it stays off the heat ramp); a
 // week a breather took entirely reads as rest. The words are printed, so the
@@ -644,7 +680,7 @@ function ClientSummary({ weeks, name, run, unsent, onRunSession }) {
   return (
     <div data-summary="">
       {recent.length > 0 && (
-        <ol data-summary-rhythm="" className="forge-summary-rhythm" aria-label="Weekly sessions against plan, the latest 8 weeks, oldest first"
+        <ol data-summary-rhythm="" className="forge-summary-rhythm" aria-label={`Weekly sessions against plan, the latest ${recent.length === 1 ? "week" : `${recent.length} weeks`}, oldest first`}
           style={{ ...summaryRow, display: "grid", gap: 4, listStyle: "none", padding: 0, marginBottom: 0 }}>
           {recent.map((w) => <RhythmCell key={w.mondayIso} week={w}/>)}
         </ol>
@@ -1014,6 +1050,16 @@ function NoteLine({ label, note }) {
 /** "1 set skipped", "3 sets skipped". */
 export const skippedWords = (n) => `${n} ${n === 1 ? "set" : "sets"} skipped`;
 
+/** A day the client started a session and skipped every set: no record, so no sets and no note. */
+function SkippedDayRow({ date }) {
+  return (
+    <div data-skipped-day={date} style={{ borderTop: `1px solid ${T.ruleFaint}`, padding: "12px 0" }}>
+      <div style={{ fontSize: 15, fontWeight: 500, color: T.ink }}><Nums text={isoDayLabel(date)}/></div>
+      <div style={{ fontSize: 13, color: T.ink2, marginTop: 2 }}>Started, all skipped</div>
+    </div>
+  );
+}
+
 function SessionRow({ session, note = null, onNote }) {
   const head = [isoDayLabel(session.date), session.scheduledLetter, BAND[session.readiness] || "Readiness not logged"]
     .filter(Boolean).join(" · ");
@@ -1027,11 +1073,11 @@ function SessionRow({ session, note = null, onNote }) {
     for (const ex of b?.exercises || []) {
       const parts = setsParts(ex);
       if (!parts) continue;
-      rows.push({ name: ex.name || "Exercise", ...parts, skipped: skipped.get(ex.name) ?? null });
+      rows.push({ name: ex.name || "Exercise", ...parts, efforts: setEfforts(ex), skipped: skipped.get(ex.name) ?? null });
       skipped.delete(ex.name);
     }
   }
-  for (const [name, sets] of skipped) rows.push({ name, work: null, feel: null, skipped: sets });
+  for (const [name, sets] of skipped) rows.push({ name, work: null, feel: null, efforts: null, skipped: sets });
   return (
     <div data-session={session.date} style={{ borderTop: `1px solid ${T.ruleFaint}`, padding: "12px 0" }}>
       <div style={{ fontSize: 15, fontWeight: 500, color: T.ink }}><Nums text={head}/></div>
@@ -1045,7 +1091,13 @@ function SessionRow({ session, note = null, onNote }) {
           {r.work && (
             <div style={{ fontSize: 15, color: T.ink }}>
               <Nums text={r.work}/>
-              {r.feel && <span style={{ fontSize: 13, color: T.ink2, marginLeft: 8 }}><Nums text={r.feel}/></span>}
+              {/* Effort words and their marks move to the next line together; a run too long for the pane wraps inside. */}
+              {r.feel && (
+                <span style={{ display: "inline-block", maxWidth: "100%", fontSize: 13, color: T.ink2, marginLeft: 8 }}>
+                  <Nums text={r.feel}/>
+                  {r.efforts && <EffortTicks efforts={r.efforts}/>}
+                </span>
+              )}
             </div>
           )}
           {r.skipped && <div data-skipped="" style={{ fontSize: 13, color: T.ink2 }}><Nums text={skippedWords(r.skipped)}/></div>}
