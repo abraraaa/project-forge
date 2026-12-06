@@ -27,6 +27,14 @@ describe("held versus offline", () => {
     expect(SyncStatus.get().state).toBe(SYNC_STATE_HELD);
   });
 
+  it("a 413 or 400 fails the same way every time, so it is never held", async () => {
+    for (const status of [413, 400]) {
+      vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status })));
+      await blobPush("Sam", { weights: {} });
+      expect(SyncStatus.get().state).toBe("error");
+    }
+  });
+
   it("a push that never reached the server stays offline", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("Failed to fetch"); }));
     await blobPush("Sam", { weights: {} });
