@@ -37,6 +37,9 @@ export function SyncStatusCard({ profile, hasPasskey = undefined }) {
   const handleRetry = async () => {
     if (retrying) return;
     setRetrying(true);
+    // The held or failed push first (a delta-era pull alone never sends it),
+    // then the pull.
+    await pushNow(profile).catch(() => {});
     await backgroundSync(profile, {
       onUpdate: () => {}, // State is handled by the parent component
     });

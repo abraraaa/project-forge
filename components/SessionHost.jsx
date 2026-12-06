@@ -780,6 +780,17 @@ export default function SessionHost({ mode = null } = {}) {
   // in blocks), and a reload lands back in it (resumeFromDraft). Cleared when
   // the round is rated or skipped whole, or the lifter leaves the block.
   // at: "B" | "rate", or null to clear.
+  // What the round's sides are set to on the drum, by lift name.
+  const roundPlan = (b) => {
+    const w = {}, r = {};
+    for (const [side, ex] of [["A", b.exA], ["B", b.exB]]) {
+      const n = resolveExFn(b.id, side, ex)?.name;
+      if (!n) continue;
+      if (Object.hasOwn(sessionWeights, n)) w[n] = sessionWeights[n];
+      if (Object.hasOwn(sessionReps, n)) r[n] = sessionReps[n];
+    }
+    return { w, r };
+  };
   const markRound = (at, skips = []) => {
     const d = draftLogRef.current;
     if (!d) return;
@@ -787,18 +798,23 @@ export default function SessionHost({ mode = null } = {}) {
       if (!d.round) return;
       delete d.round;
     } else {
-      const names = [["A", block.exA], ["B", block.exB]]
-        .filter(([side]) => at === "rate" || side === "A")
-        .map(([side, ex]) => resolveExFn(block.id, side, ex)?.name).filter(Boolean);
-      const w = {}, r = {};
-      for (const n of names) {
-        if (Object.hasOwn(sessionWeights, n)) w[n] = sessionWeights[n];
-        if (Object.hasOwn(sessionReps, n)) r[n] = sessionReps[n];
-      }
-      d.round = { block: block.id, n: setNum, at, skips, w, r };
+      d.round = { block: block.id, n: setNum, at, skips, ...roundPlan(block) };
     }
     sinks.draft.save(d, { swaps: sessionSwaps, sessionWeights, sessionReps });
   };
+  // A drum change while the round is in hand (B set up before it's logged)
+  // goes with it, so a reload keeps that too.
+  useEffect(() => {
+    const d = draftLogRef.current;
+    const rd = d?.round;
+    const b = rd ? activeSession?.blocks?.find((x) => x.id === rd.block) : null;
+    if (!b) return;
+    const plan = roundPlan(b);
+    if (JSON.stringify(plan) === JSON.stringify({ w: rd.w, r: rd.r })) return;
+    d.round = { ...rd, ...plan };
+    sinks.draft.save(d, { swaps: sessionSwaps, sessionWeights, sessionReps });
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- roundPlan reads the deps listed
+  }, [sessionWeights, sessionReps, activeSession, resolveExFn, sinks, sessionSwaps]);
 
   const commitLog = (rpe) => {
     maybeFlash(rpe);

@@ -228,6 +228,22 @@ describe("a reload mid-round keeps your place", () => {
     expect(screen.getByText("Log A — into B")).toBeTruthy();
   });
 
+  it("B set up on the drum before it's logged survives the reload", () => {
+    start();
+    mainsDone();
+    tap(/^Next: /);
+    tap("Log A — into B");
+    fireEvent.click(screen.getAllByLabelText(/^Add .* kg$/)[0]);
+    const before = D.load(WHO).draft.round;
+    expect(Object.keys(before.w).length).toBeGreaterThan(0);
+    reload();
+    expect(kicker(/^Round 1 of 3 · Superset B$/)).toBeTruthy();
+    const [name, kg] = Object.entries(before.w)[0];
+    tap("Log B — round done");
+    tap(/Log at/);
+    expect(D.load(WHO).draft.blocks.ass1.exercises[name].sets[0].weight).toBe(kg);
+  });
+
   it("with both sides in, a reload brings the round back to its rating", () => {
     start();
     mainsDone();
