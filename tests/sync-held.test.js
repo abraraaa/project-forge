@@ -60,8 +60,12 @@ describe("held versus offline", () => {
     expect(JSON.parse(localStorage.getItem("forge:pushFail") || "{}")).not.toHaveProperty("Sam");
     vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 409 })));
     await blobPush("Sam", { weights: {} });
-    PQ.add("Sam");   // queued again for another reason
+    PQ.add("Sam");   // re-asserted while still queued: the reason stands
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ meta: {}, history: [] }), { status: 200 })));
+    await blobPull("Sam");
+    expect(SyncStatus.get().state).toBe(SYNC_STATE_HELD);
+    PQ.clear("Sam");
+    PQ.add("Sam");   // a fresh entry starts with no reason
     await blobPull("Sam");
     expect(SyncStatus.get().state).toBe("pushing");
   });
