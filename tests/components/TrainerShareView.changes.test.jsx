@@ -161,7 +161,7 @@ describe("the list", () => {
       "Your sessions, sets, RPE and how you felt, from the last 24 weeks.",
       "Your main-lift trend and bests over the last 12 months.",
       "On their client list: when you last trained, your sessions this week against your plan, and your 28-day rhythm.",
-      "Your current working weights, reps and main lifts for every lift in your programme, whether you're on a deload, and your planned week up to 4 weeks ahead.",
+      "Your current working weights, reps and main lifts for every lift in your programme, whether you're on a deload, your planned week up to 4 weeks ahead, and each lift's most recent top set, however long ago.",
     ]);
     cleanup();
     server.status = status({ edits: { on: false, since: null } });

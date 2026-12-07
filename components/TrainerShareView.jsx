@@ -29,7 +29,7 @@ import { fetchWithTimeout } from "@/lib/net";
 import { authenticatePasskey } from "@/lib/webauthn";
 import { todayLocalIso, localDateStr, addDaysIso } from "@/lib/dates";
 import { timedTargetFor } from "@/lib/programme";
-import { SHARE_COPY, shareCovers } from "@/lib/trainer-terms";
+import { SHARE_COPY, SHARE_VIEW_PLAN_ROW, shareCovers } from "@/lib/trainer-terms";
 import { keepsAtWords } from "@/components/TrainerSessionSheet";
 import { REACTIONS, REACTION_WORDS } from "@/lib/trainer-notes";
 
@@ -618,12 +618,13 @@ export default function TrainerShareView() {
               </button>
               {/* What this share is now, in the approval's own rows: the
                   sessions, trend and client list always; with changes on,
-                  also the plan (the change control below says the rest);
+                  also the plan with each lift's top set (the change control
+                  below says the rest);
                   with them off, that they can't. Behind the row, never removed. */}
               <div id="hw-share-sees" hidden={!seesOpen}>
                 <ul aria-label={`What ${who} sees`} style={{ listStyle: "none", margin: "0 0 12px", padding: 0 }}>
                   {(edits?.on
-                    ? [0, 1, 2, 7].map((i) => SHARE_COPY.rows[i])
+                    ? [SHARE_COPY.rows[0], SHARE_COPY.rows[1], SHARE_COPY.rows[2], SHARE_VIEW_PLAN_ROW]
                     : [SHARE_COPY.rows[0], SHARE_COPY.rows[1], SHARE_COPY.rows[2], ...(edits ? ["Can't change your plan."] : [])]
                   ).map((row) => (
                     <li key={row} style={{ padding: "12px 2px", borderBottom: `1px solid ${T.rule}`, fontSize: 14, color: T.ink, lineHeight: 1.5 }}>{row}</li>
