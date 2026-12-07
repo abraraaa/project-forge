@@ -48,6 +48,10 @@ export default function Page() {
               don&rsquo;t have to train to failure, and how the next session earns its weight.
             </li>
             <li style={{ marginTop: 12 }}>
+              <Link href="/why-one-programme" style={LINK}>Why one programme</Link> — the few
+              variables that build strength and muscle, and why we tune one programme instead of selling fifty.
+            </li>
+            <li style={{ marginTop: 12 }}>
               Compared with <Link href="/compare/hevy" style={LINK}>Hevy</Link>,{" "}
               <Link href="/compare/strong" style={LINK}>Strong</Link> and{" "}
               <Link href="/compare/rp-hypertrophy" style={LINK}>RP Hypertrophy</Link> — who should pick which.
