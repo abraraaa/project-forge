@@ -223,7 +223,7 @@ export default function ForgeApp(){
   // PWA install prompt (iOS needs custom UI; Android gets the OS prompt for free)
   const [showIosInstall,setShowIosInstall]=useState(false);
   // Sync status for subtle UI indicator
-  const [syncState,setSyncState]=useState("idle"); // "idle" | "pulling" | "pushing" | "error"
+  const [syncState,setSyncState]=useState("idle"); // "idle" | "pulling" | "pushing" | "error" | "held" | "needsAuth"
   // In-flight draft from a prior, interrupted session — shown as a resume card on home
   const [pendingDraft,setPendingDraft]=useState(null); // { draft, ageMs, setCount } | null
   // Bodyweight state — loaded from BW helper, used for bodyweight movements

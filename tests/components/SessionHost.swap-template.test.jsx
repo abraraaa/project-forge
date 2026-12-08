@@ -8,7 +8,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: () => {}, push:
 vi.mock("@vercel/analytics", () => ({ track: () => {} }));
 
 import SessionHost from "../../components/SessionHost.jsx";
-import { P, H, SessionIntent } from "../../lib/storage.js";
+import { P, H, D, SessionIntent } from "../../lib/storage.js";
 import { catalogueTemplateWeight } from "../../lib/programme-resolve.js";
 
 afterEach(cleanup);
@@ -62,6 +62,20 @@ describe("a swap into a template-start lift", () => {
     toLateralRaise({ [OHP]: 50, "Cable Lateral Raise": 12.5 });
     swapTo("Cable Lateral Raise");
     expect(shownKg()).toBe("12.5");
+  });
+
+  it("a reload keeps the swap: the round resumes on the picked lift, and logs it", () => {
+    toLateralRaise({ [OHP]: 50 });
+    swapTo("Cable Lateral Raise");
+    cleanup();
+    render(<SessionHost />);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Cable Lateral Raise");
+    fireEvent.click(screen.getByText("Log B — round done"));
+    fireEvent.click(screen.getByText(/Log at/).closest("button"));
+    const d = D.load(WHO).draft;
+    const names = Object.values(d.blocks).flatMap((b) => Object.keys(b.exercises));
+    expect(names).toContain("Cable Lateral Raise");
+    expect(names).not.toContain("Lateral Raise");
   });
 
   it("the template must be in the swapped lift's own load maths", () => {

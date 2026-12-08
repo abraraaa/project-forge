@@ -37,6 +37,9 @@ export function SyncStatusCard({ profile, hasPasskey = undefined }) {
   const handleRetry = async () => {
     if (retrying) return;
     setRetrying(true);
+    // The held or failed push first (a delta-era pull alone never sends it),
+    // then the pull.
+    await pushNow(profile).catch(() => {});
     await backgroundSync(profile, {
       onUpdate: () => {}, // State is handled by the parent component
     });
@@ -57,6 +60,9 @@ export function SyncStatusCard({ profile, hasPasskey = undefined }) {
     pulling: "Syncing…",
     pushing: "Saving…",
     error: "Offline",
+    // The server answered but didn't take it yet (lib/storage.js heldBack):
+    // online, queued, and it goes with the next push.
+    held: "Held on this device",
     // J1 (2026-07-26): not a failure. Nothing is lost and nothing is broken —
     // this device just hasn't proved the profile is its own yet, so the work
     // stays here rather than travelling. Named for what's true, not for what
@@ -71,6 +77,7 @@ export function SyncStatusCard({ profile, hasPasskey = undefined }) {
     pulling: T.under,
     pushing: T.under,
     error: T.under,
+    held: T.under,
     needsAuth: T.under,
   };
 
@@ -102,9 +109,14 @@ export function SyncStatusCard({ profile, hasPasskey = undefined }) {
               Last sync: {formatTime(status.lastSync)}
             </div>
           )}
-          {status.error && (
+          {status.state === "error" && (
             <div style={{ fontSize: 11, color: T.ink2, marginTop: 2 }}>
               Will retry when online
+            </div>
+          )}
+          {status.state === "held" && (
+            <div style={{ fontSize: 11, color: T.ink2, marginTop: 2 }}>
+              Goes up with the next sync
             </div>
           )}
           {status.state === "needsAuth" && (
@@ -116,7 +128,7 @@ export function SyncStatusCard({ profile, hasPasskey = undefined }) {
           )}
         </div>
       </div>
-      {status.state === "error" && (
+      {(status.state === "error" || status.state === "held") && (
         <button
           onClick={handleRetry}
           disabled={retrying}
