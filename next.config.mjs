@@ -12,6 +12,7 @@ const nextConfig = {
     HEATWAYVE_REVISED_HOME: REVISED.home ?? "",
     HEATWAYVE_REVISED_LIBRARY_PAGES: REVISED.libraryPages ?? "",
     HEATWAYVE_REVISED_OVERLOAD: REVISED.overload ?? "",
+    HEATWAYVE_REVISED_ONE_PROGRAMME: REVISED.oneProgramme ?? "",
     HEATWAYVE_REVISED_COMPARE: JSON.stringify(REVISED.compare ?? {}),
   },
   // React Compiler (stable in Next 16, top-level config). Auto-memoises
