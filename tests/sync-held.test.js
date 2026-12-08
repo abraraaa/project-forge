@@ -42,14 +42,14 @@ describe("held versus offline", () => {
     }
   });
 
-  it("the reason outlives a reload with the queue; with none on file, a pull claims nothing", async () => {
+  it("the reason outlives a reload with the queue; with none on file, the write reads held", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 413 })));
     await blobPush("Sam", { weights: {} });
     expect(JSON.parse(localStorage.getItem("forge:pushFail")).Sam.state).toBe("error");
     localStorage.removeItem("forge:pushFail");   // a queue from before this version
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ meta: {}, history: [] }), { status: 200 })));
     await blobPull("Sam");
-    expect(SyncStatus.get().state).toBe("pushing");
+    expect(SyncStatus.get().state).toBe(SYNC_STATE_HELD);
   });
 
   it("a reason goes with its attempt: a later success, or a new queueing, leaves none behind", async () => {
@@ -67,7 +67,7 @@ describe("held versus offline", () => {
     PQ.clear("Sam");
     PQ.add("Sam");   // a fresh entry starts with no reason
     await blobPull("Sam");
-    expect(SyncStatus.get().state).toBe("pushing");
+    expect(SyncStatus.get().state).toBe(SYNC_STATE_HELD);
   });
 
   it("a 5xx is held too", async () => {
