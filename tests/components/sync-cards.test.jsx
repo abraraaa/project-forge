@@ -83,6 +83,26 @@ describe("SyncStatusCard: the resting state is named honestly, not as an alarm",
   });
 });
 
+describe("SyncStatusCard: a push the server held back is not Offline", () => {
+  it("reads 'Held on this device', says when it goes, and offers Retry", () => {
+    SyncStatus._set({ state: "held", error: null });
+    const { container } = render(<SyncStatusCard profile="sam" />);
+    expect(screen.getByText("Held on this device")).toBeTruthy();
+    expect(screen.getByText("Goes up with the next sync")).toBeTruthy();
+    expect(screen.getByText("Retry")).toBeTruthy();
+    expect(screen.queryByText("Offline")).toBeNull();
+    expect(screen.queryByText("Will retry when online")).toBeNull();
+    expect(dotOf(container).style.background).toBe(T.under);
+  });
+
+  it("genuinely offline keeps 'Offline'", () => {
+    SyncStatus._set({ state: "error", error: "Failed to fetch" });
+    render(<SyncStatusCard profile="sam" />);
+    expect(screen.getByText("Offline")).toBeTruthy();
+    expect(screen.getByText("Will retry when online")).toBeTruthy();
+  });
+});
+
 describe("SyncNowRow: in the resting state with a passkey, Sync now runs the ceremony", () => {
   it("offers the ceremony in the subtitle", () => {
     SyncStatus._set({ state: "needsAuth", error: null });

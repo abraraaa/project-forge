@@ -203,3 +203,74 @@ describe("the last round gets the final-set line", () => {
     expect(flashed()).toBeTruthy();
   });
 });
+
+describe("a reload mid-round keeps your place", () => {
+  // The host remounts with no intent and a live draft: as a refresh does.
+  const reload = () => { cleanup(); render(<SessionHost />); };
+
+  it("after Log A, a reload lands on B of the same round; the rating saves both sides", () => {
+    start();
+    mainsDone();
+    tap(/^Next: /);
+    logRound();
+    tap("Log A — into B");
+    // Nothing of the round is a set yet.
+    expect(D.load(WHO).draft.blocks.ass1.exercises).toSatisfy((ex) => Object.values(ex).every((e) => e.sets.length === 1));
+    reload();
+    expect(kicker(/^Round 2 of 3 · Superset B$/)).toBeTruthy();
+    tap("Log B — round done");
+    tap(/Log at/);
+    const saved = Object.values(D.load(WHO).draft.blocks.ass1.exercises);
+    expect(saved.map((e) => e.sets.length)).toEqual([2, 2]);
+    expect(D.load(WHO).draft.round).toBeUndefined();
+    // The last round begins on A.
+    expect(kicker(/^Last round · Superset A$/)).toBeTruthy();
+    expect(screen.getByText("Log A — into B")).toBeTruthy();
+  });
+
+  it("B set up on the drum before it's logged survives the reload", () => {
+    start();
+    mainsDone();
+    tap(/^Next: /);
+    tap("Log A — into B");
+    fireEvent.click(screen.getAllByLabelText(/^Add .* kg$/)[0]);
+    const before = D.load(WHO).draft.round;
+    expect(Object.keys(before.w).length).toBeGreaterThan(0);
+    reload();
+    expect(kicker(/^Round 1 of 3 · Superset B$/)).toBeTruthy();
+    const [name, kg] = Object.entries(before.w)[0];
+    tap("Log B — round done");
+    tap(/Log at/);
+    expect(D.load(WHO).draft.blocks.ass1.exercises[name].sets[0].weight).toBe(kg);
+  });
+
+  it("with both sides in, a reload brings the round back to its rating", () => {
+    start();
+    mainsDone();
+    tap(/^Next: /);
+    tap("Log A — into B");
+    tap("Log B — round done");
+    reload();
+    expect(screen.getByText("How hard was that round?")).toBeTruthy();
+    expect(kicker(/^Round 1 of 3 · Superset$/)).toBeTruthy();
+  });
+
+  it("A let go, then a reload: B of the same round, and the skip still stands", () => {
+    start();
+    mainsDone();
+    tap(/^Next: /);
+    tap(/^Skip/);
+    reload();
+    expect(kicker(/^Round 1 of 3 · Superset B$/)).toBeTruthy();
+    tap("Log B — round done");
+    tap(/Log at/);
+    const d = D.load(WHO).draft;
+    expect(Object.values(d.blocks.ass1.exercises).map((e) => e.sets.length)).toEqual([1]);
+    expect(Object.values(d.skips.ass1).flat()).toEqual([expect.objectContaining({ n: 1 })]);
+  });
+
+  it("the round in hand never reaches the record", async () => {
+    const { finaliseDraft } = await import("../../lib/storage.js");
+    expect(finaliseDraft({ startedAt: Date.now(), blocks: {}, round: { block: "ass1", n: 1, at: "B" } })).not.toHaveProperty("round");
+  });
+});
