@@ -1112,7 +1112,7 @@ export default function SessionHost({ mode = null } = {}) {
         onCommitted: (engine) => {
           if (engine?.justCompletedDeload) {
             const mains = SESSIONS.flatMap((s) => applyMainLiftsToSession(s, mainLifts).blocks.filter((b) => b.type === "main").map((b) => b.ex.name));
-            setDeloadLine(deloadCompleteLine(mains, activeDeload));
+            setDeloadLine(deloadCompleteLine(mains, activeDeload, [...history, sessionRecord]));
             setActiveDeload(null);
             setShowDeloadComplete(true);
           } else if (engine?.deloadEnded) {
