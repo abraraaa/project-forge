@@ -292,11 +292,11 @@ describe("Day A memory stored before the re-pair reads in place (no write)", () 
 describe("Strong drops Day A's lunge, keeps the landmine press as a single and keeps the row", () => {
   const names = (session) => session.blocks.map((b) => (b.ex ? b.ex.name : `${b.exA.name} ↔ ${b.exB.name}`));
 
-  it("Day A under Strong: squat, bench, landmine press, hip extension with row, finisher", () => {
+  it("Day A under Strong: squat, bench, hip extension with row, landmine press, finisher", () => {
     expect([...STRONG_DROPPED_SLOTS].sort()).toEqual(["ass1-A", "bss2-A", "css3-B"]);
     expect(names(applyFocusToSession(SESSIONS[0], "Strong"))).toEqual([
-      "Barbell Back Squat", "Barbell Bench Press", "Landmine Press",
-      "45-Degree Hip Extension ↔ Chest-Supported DB Row", "Hanging Leg Raise ↔ Standing Calf Raise",
+      "Barbell Back Squat", "Barbell Bench Press",
+      "45-Degree Hip Extension ↔ Chest-Supported DB Row", "Landmine Press", "Hanging Leg Raise ↔ Standing Calf Raise",
     ]);
   });
 
@@ -307,8 +307,8 @@ describe("Strong drops Day A's lunge, keeps the landmine press as a single and k
     };
     const day = applyFocusToSession(applyRotationToSession(SESSIONS[0], OWNER), "Strong", OWNER);
     expect(names(day)).toEqual([
-      "Barbell Back Squat", "Barbell Bench Press", "Landmine Press",
-      "Barbell Glute Bridge ↔ Meadows Row", "Hanging Leg Raise ↔ Standing Calf Raise",
+      "Barbell Back Squat", "Barbell Bench Press",
+      "Barbell Glute Bridge ↔ Meadows Row", "Landmine Press", "Hanging Leg Raise ↔ Standing Calf Raise",
     ]);
   });
 

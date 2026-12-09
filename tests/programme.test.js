@@ -693,9 +693,9 @@ describe("applyFocusToSession", () => {
     // straight-set block (STRONG_SINGLE_BLOCKS) and gives each main a fourth
     // set.
     const single = (day, id) => applyFocusToSession(SESSIONS[day], "Strong").blocks.find(b => b.id === id);
-    it("Day A: ass1 keeps the landmine press as a single block", () => {
+    it("Day A: ass1 keeps the landmine press as a single block, after the row superset", () => {
       const out = applyFocusToSession(SESSIONS[0], "Strong");
-      expect(out.blocks.map(b => b.id)).toEqual(["a1", "a2", "ass1", "ass2", "afin"]);
+      expect(out.blocks.map(b => b.id)).toEqual(["a1", "a2", "ass2", "ass1", "afin"]);
       const b = single(0, "ass1");
       expect(b).toMatchObject({ type: "single", label: "Accessory", slot: "ass1-B", rest: STRONG_SINGLE_REST, sets: 3 });
       expect(b.ex.name).toBe("Landmine Press");
