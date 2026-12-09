@@ -12,13 +12,13 @@ describe("deload complete names what was held", () => {
   it("names the snapshotted main lifts trained in the window that come back by load", () => {
     const records = [rec("2026-12-07", ["Barbell Back Squat", "Barbell Bench Press"]), rec("2026-12-09", ["Hex Bar Deadlift", "Pull-Up"])];
     expect(deloadCompleteLine(all, deload, records))
-      .toBe("Deload complete. Barbell Back Squat, Barbell Bench Press and Hex Bar Deadlift ran lighter for a week; next time they come back at 90%.");
+      .toBe("Deload complete. Barbell Back Squat, Barbell Bench Press and Hex Bar Deadlift ran lighter for a week; each returns at 90% on its first session back.");
   });
 
   it("never names a lift skipped during the deload, or trained outside it", () => {
     const records = [rec("2026-12-01", ["Barbell Bench Press"]), rec("2026-12-09", ["Barbell Back Squat"])];
     expect(deloadCompleteLine(all, deload, records))
-      .toBe("Deload complete. Barbell Back Squat ran lighter for a week; next time it comes back at 90%.");
+      .toBe("Deload complete. Barbell Back Squat ran lighter for a week; it returns at 90% on its first session back.");
   });
 
   it("falls back to the plain line with nothing to name", () => {
