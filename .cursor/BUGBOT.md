@@ -44,7 +44,7 @@ In `decideMovement`, a moderate miss is `DROP_5` and a heavy miss is `DROP_10`. 
 
 Assisted lifts progress by taking assistance away (`progressesByLoad`). The ordinary `computeNextPrescription` path must see the catalogue `loadType` (`knownContext` in `lib/session-engine.js`), not only whatever the record stored. An assisted add that increases the assisting weight is the wrong direction.
 
-Power lifts never climb. Below-MEV copy is "less still counts, it just builds more slowly". Do not claim a muscle grows nothing under MEV, and do not bring back "junk volume" (`tests/acsm-copy.test.js`). Deload copy that promises less volume has to match the set count the card actually prescribes.
+A power lift's rep target never climbs on a stall (Power Clean stays at 3). Its load still adds when the set clears the power RIR threshold (Power Clean adds at RIR 3). Below-MEV copy is "less still counts, it just builds more slowly". Do not claim a muscle grows nothing under MEV, and do not bring back "junk volume" (`tests/acsm-copy.test.js`). Deload copy that promises less volume has to match the set count the card actually prescribes.
 
 A new live exercise whose name matches `TRAVEL_PATTERNS` in `lib/travel.js` needs an explicit `TRAVEL_TWINS` entry. Those patterns run after the twins and will send a rear-delt "pec deck" to Sliding Fly (chest), or a rear-delt row down the `\brow\b` path.
 
@@ -68,6 +68,6 @@ The older line "Evidence-based training built around effective stimulus. Less ju
 Flag any change that loosens a protection. Do not recommend loosening one.
 
 - Passkeys (`lib/auth-server.js`) are an optional lock on destructive operations and the photo layer, not an account system. A credential counts only when it has a stored `publicKey` (`hasRealPasskey`). Legacy id-only credentials are not a lock. Login verifies the assertion. HMAC challenges fail closed when the secret is missing. Do not drop the signature check, widen who counts as authenticated, or skip the gate on sync DELETE.
-- Cron and operator routes (`app/api/cron/*`, `app/api/diag/*`, `app/api/indexnow`) require `Authorization: Bearer CRON_SECRET` and fail closed when it is unset. Do not make them public, skip the check, or log the secret.
+- `app/api/cron/*`, `app/api/indexnow`, and the cron-backed diag routes (`db-import`, `identity-backfill`, `name-census`, `passkey-census`) require `Authorization: Bearer CRON_SECRET` and fail closed when it is unset. `app/api/diag/identity-backfill/admin`, `identity-backfill/apply`, and `diag/trainers` use `requireAdminCeremony` instead, and that is the gate to keep. Do not make any of these public, skip their check, or log the secret. A ceremony-gated route is not missing `CRON_SECRET`.
 - Vercel Deployment Protection stays on for preview deployments. Flag a change that turns it off, commits a protection-bypass secret, sends `x-vercel-protection-bypass`, or makes a preview URL public. Do not suggest disabling it so a review can reach the deployment.
 - Do not weaken `lib/rate-limit.js`, the trainer gate (`lib/trainer-session.js`), or cookie flags that `tests/privacy.test.js` pins.
