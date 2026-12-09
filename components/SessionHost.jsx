@@ -52,7 +52,7 @@ import {
   applyRotationToSession, applySwapsToSession, applyFocusToSession, applyMainLiftsToSession, applyRestToSession,
   WEEK, nextStrengthIdx,
 } from "@/lib/programme";
-import { deloadDayOf, deloadBaseWeight, liveDeload, isFinalSetMiss, lastSessionNote, ADOPT_AFTER_SESSIONS, repTargetRepairs } from "@/lib/progression";
+import { deloadDayOf, deloadBaseWeight, liveDeload, deloadCompleteLine, isFinalSetMiss, lastSessionNote, ADOPT_AFTER_SESSIONS, repTargetRepairs } from "@/lib/progression";
 import { SESSION_COPY } from "@/lib/session-copy";
 import { deriveTravelSession } from "@/lib/travel";
 import { getLiftProfile, getLoadType, parseTimedReps, ADD_THRESHOLD_RIR, STEP_SIZES, addedLoadFor } from "@/lib/lift-translations";
@@ -220,6 +220,7 @@ export default function SessionHost({ mode = null } = {}) {
   useEffect(() => () => clearTimeout(announceTimerRef.current), []);
   const [sessionStartWeights, setSessionStartWeights] = useState({});
   const [showDeloadComplete, setShowDeloadComplete] = useState(false);
+  const [deloadLine, setDeloadLine] = useState(null);
   // The finished session's own record, for the Done screen's stated line.
   const [doneRecord, setDoneRecord] = useState(null);
   const [returnGapDays, setReturnGapDays] = useState(null);
@@ -1110,6 +1111,8 @@ export default function SessionHost({ mode = null } = {}) {
         // from LS when home remounts.
         onCommitted: (engine) => {
           if (engine?.justCompletedDeload) {
+            const mains = SESSIONS.flatMap((s) => applyMainLiftsToSession(s, mainLifts).blocks.filter((b) => b.type === "main").map((b) => b.ex.name));
+            setDeloadLine(deloadCompleteLine(mains, activeDeload));
             setActiveDeload(null);
             setShowDeloadComplete(true);
           } else if (engine?.deloadEnded) {
@@ -1221,7 +1224,7 @@ export default function SessionHost({ mode = null } = {}) {
           workingWeights={workingWeights} sessionStartWeights={sessionStartWeights}
           userWeek={userWeek || WEEK}
           onHome={() => { setShowDeloadComplete(false); setReturnGapDays(null); withNavTransition(() => router.replace("/"), "nav-back"); }}
-          deloadCompleted={showDeloadComplete} returnGapDays={returnGapDays} record={doneRecord} history={history}
+          deloadCompleted={showDeloadComplete} deloadLine={deloadLine} returnGapDays={returnGapDays} record={doneRecord} history={history}
         />
       )}
       {sessionOverviewOpen && flow === "session" && (

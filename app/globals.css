@@ -881,6 +881,25 @@ body.forge-diag-no-pluslighter ::view-transition-new(root) {
   .hw-rest-ring { transition: none !important; }
 }
 
+/* Rest that runs out ends on one slow out-breath, not mid-breath. */
+@keyframes hwExhale {
+  from { transform: scale(1.035); }
+  to   { transform: scale(1); }
+}
+.hw-exhale {
+  animation: hwExhale 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hw-exhale.hw-rest-ring { transition-duration: 600ms !important; }
+}
+
+/* A finished block's set ticks close their gaps into one bar. */
+.hw-seal { transition: gap 320ms cubic-bezier(0.22, 1, 0.36, 1); }
+@media (prefers-reduced-motion: reduce) {
+  .hw-exhale { animation: none; }
+  .hw-seal { transition: none; }
+}
+
 /* Breathe hook class — rest ring. Kept as a class so reduced-motion can
    kill it above. */
 .hw-breathe {
