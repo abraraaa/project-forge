@@ -1278,8 +1278,14 @@ function SwapOverlay({activeEx,session,swapKey,onSwap,onClose}){
 // The drum is what you did: it edits today's plan (the host's session layer),
 // which the log reads and the next set inherits. It never writes the
 // prescription; the dot on the reps wheel marks that.
+// The lift the drum edits. A main lift or a single block carries one lift,
+// on ex; a superset or finisher carries two.
+export function drumExFor(block,exName){
+  if(!block.exA&&!block.exB) return block.ex;
+  return exName===block.exA?.name?block.exA:block.exB;
+}
 function DrumEditOverlay({target,planWeights,setPlanWeights,planReps,setPlanReps,prescribedReps={},addedLoads,setAddedLoad,block,onClose}){
-  const ex=block.type==="main"?block.ex:(target.exName===block.exA?.name?block.exA:block.exB);
+  const ex=drumExFor(block,target.exName);
   // Load type, not ex.weight: null means no prescribed load, not unloadable.
   const targetLt=target?.loadType ?? getLoadType(ex);
   const hasWeight=acceptsAddedWeight(targetLt);
