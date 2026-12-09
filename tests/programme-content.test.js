@@ -116,6 +116,12 @@ describe("#59 — Strong keeps hamstrings AND the pull-up", () => {
     expect(swapOptionsFor("Machine Hamstring Curl", SESSIONS[1], "bss2-B").map((o) => o.name)).toContain("Swiss Ball Leg Curl");
   });
 
+  it("a Nordic curl in the kept slot can swap back to the machine or seated curl", () => {
+    const nordicB = applyFocusToSession(applyRotationToSession(SESSIONS[1], { "bss2-B": { name: "Nordic Curl" } }), "Strong");
+    const opts = swapOptionsFor("Nordic Curl", nordicB, "bss2-B").map((o) => o.name);
+    expect(opts.sort()).toEqual(["Machine Hamstring Curl", "Seated Leg Curl"]);
+  });
+
   it("Forged and Sculpt keep the Bulgarian superset", () => {
     for (const focus of ["Forged", "Sculpt"]) {
       const s = applyFocusToSession(SESSIONS[1], focus);
