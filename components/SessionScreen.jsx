@@ -1510,6 +1510,7 @@ export function DoneScreen({session,profileName,workingWeights,sessionStartWeigh
               <span style={{display:"inline-block",width:6,height:6,borderRadius:"50%",background:T.under}}/>
               {syncState.state === "error" ? "Saved on this device, syncs when online"
                 : syncState.state === "held" ? "Saved on this device, goes up with the next sync"
+                : syncState.state === "waiting" ? "Saved, checks for updates on the next sync"
                 : "Saved on this device"}
             </>
           )}

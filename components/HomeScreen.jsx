@@ -327,7 +327,7 @@ function HomeScreen({rhythm,profileName,userWeek,strengthDaySessions,onEditWeek,
             </div>
             <StreakLine rhythm={rhythm} resting={resting}/>
           </div>
-          <button onClick={onProfile} aria-label={`Profile, ${profileName}${noticeLit ? ", something new" : ""}${syncState === "error" || syncState === "held" ? ", not synced" : ""}`} style={{...linkBtn,display:"flex",flexDirection:"column",alignItems:"flex-start",justifyContent:"center",gap:3,textAlign:"left",...hitArea(34, 57),minWidth:0,marginLeft:0,marginRight:0}}>
+          <button onClick={onProfile} aria-label={`Profile, ${profileName}${noticeLit ? ", something new" : ""}${syncState === "error" || syncState === "held" ? ", not synced" : syncState === "waiting" ? ", waiting to sync" : ""}`} style={{...linkBtn,display:"flex",flexDirection:"column",alignItems:"flex-start",justifyContent:"center",gap:3,textAlign:"left",...hitArea(34, 57),minWidth:0,marginLeft:0,marginRight:0}}>
             {/* The notice dot rides the kicker, never the name line: solid
                 ink, still, so it can't be read as sync (name line) or heat.
                 Out of flow, 5px after the word, so lighting it moves nothing. */}
@@ -339,7 +339,7 @@ function HomeScreen({rhythm,profileName,userWeek,strengthDaySessions,onEditWeek,
               <span style={{minWidth:0,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{profileName}</span>
               {syncState === "pulling" || syncState === "pushing" ? (
                 <span style={{width:6,height:6,flexShrink:0,borderRadius:"50%",background:T.ink3,animation:"pulse 1s ease-in-out infinite"}}/>
-              ) : syncState === "error" || syncState === "held" ? (
+              ) : syncState === "error" || syncState === "held" || syncState === "waiting" ? (
                 <span style={{width:6,height:6,flexShrink:0,borderRadius:"50%",background:T.under}}/>
               ) : null}
               <Glyph name="arrowRight" size={12} style={{flexShrink:0}}/>

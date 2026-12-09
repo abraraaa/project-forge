@@ -101,14 +101,17 @@ describe("the label follows the queue", () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it("a pull 5xx with nothing queued reads Synced, not Offline, and keeps the last sync time", async () => {
+  it("a pull 5xx with nothing queued reads Waiting, not Offline, and keeps the last sync time", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ ok: true }), { status: 200 })));
     await blobPush("Sam", { weights: {} });
     const at = SyncStatus.get().lastSync;
     vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 503 })));
     await blobPull("Sam");
-    expect(SyncStatus.get().state).toBe("idle");
+    expect(SyncStatus.get().state).toBe("waiting");
     expect(SyncStatus.get().lastSync).toBe(at);
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ meta: {}, history: [] }), { status: 200 })));
+    await blobPull("Sam");
+    expect(SyncStatus.get().state).toBe("idle");
   });
 
   it("a pull failure doesn't overwrite a held push", async () => {
@@ -186,5 +189,26 @@ describe("bugbot follow-ups", () => {
     await backgroundSync("Sam");
     expect(PQ.get()).toContain("Sam");
     expect(JSON.parse(localStorage.getItem("forge:pushFail") || "{}")).not.toHaveProperty("Sam");
+  });
+});
+
+describe("a queued write whose reason couldn't be saved", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    notePasskey("Sam", true);
+    SyncStatus._set({ state: "idle", lastSync: null, error: null, profile: null });
+  });
+  afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+
+  it("keeps the push's own error, not held", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("Failed to fetch"); }));
+    const set = Storage.prototype.setItem;
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (k, v) {
+      if (k === "forge:pushFail") throw new DOMException("full", "QuotaExceededError");
+      return set.call(this, k, v);
+    });
+    await blobPush("Sam", { weights: {} });
+    expect(PQ.get()).toContain("Sam");
+    expect(SyncStatus.get().state).toBe("error");
   });
 });

@@ -109,6 +109,19 @@ describe("SyncStatusCard: a push the server held back is not Offline", () => {
   });
 });
 
+describe("SyncStatusCard: every write up, the last pull missed", () => {
+  it("reads 'Waiting', says when it checks again, and offers Retry", () => {
+    SyncStatus._set({ state: "pullMiss", error: "Pull failed: 503", profile: "sam" });
+    const { container } = render(<SyncStatusCard profile="sam" />);
+    expect(screen.getByText("Waiting")).toBeTruthy();
+    expect(screen.getByText(/^Checks again on the next sync/)).toBeTruthy();
+    expect(screen.getByText("Retry")).toBeTruthy();
+    expect(screen.queryByText("Offline")).toBeNull();
+    expect(screen.queryByText("Synced")).toBeNull();
+    expect(dotOf(container).style.background).toBe(T.under);
+  });
+});
+
 describe("SyncNowRow: in the resting state with a passkey, Sync now runs the ceremony", () => {
   it("offers the ceremony in the subtitle", () => {
     SyncStatus._set({ state: "needsAuth", error: null });
