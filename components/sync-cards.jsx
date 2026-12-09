@@ -63,6 +63,9 @@ export function SyncStatusCard({ profile, hasPasskey = undefined }) {
     // The server answered but didn't take it yet (lib/storage.js heldBack):
     // online, queued, and it goes with the next push.
     held: "Held on this device",
+    // Every write is up; the last pull didn't land (lib/storage.js
+    // _deriveSync). Not Synced, not Offline: it checks again next sync.
+    waiting: "Waiting",
     // J1 (2026-07-26): not a failure. Nothing is lost and nothing is broken —
     // this device just hasn't proved the profile is its own yet, so the work
     // stays here rather than travelling. Named for what's true, not for what
@@ -78,6 +81,7 @@ export function SyncStatusCard({ profile, hasPasskey = undefined }) {
     pushing: T.under,
     error: T.under,
     held: T.under,
+    waiting: T.under,
     needsAuth: T.under,
   };
 
@@ -119,6 +123,11 @@ export function SyncStatusCard({ profile, hasPasskey = undefined }) {
               Goes up with the next sync
             </div>
           )}
+          {status.state === "waiting" && (
+            <div style={{ fontSize: 11, color: T.ink2, marginTop: 2 }}>
+              Checks again on the next sync{status.lastSync ? ` · last synced ${formatTime(status.lastSync)}` : ""}
+            </div>
+          )}
           {status.state === "needsAuth" && (
             <div style={{ fontSize: 11, color: T.ink2, marginTop: 2 }}>
               {hasPasskey
@@ -128,7 +137,7 @@ export function SyncStatusCard({ profile, hasPasskey = undefined }) {
           )}
         </div>
       </div>
-      {(status.state === "error" || status.state === "held") && (
+      {(status.state === "error" || status.state === "held" || status.state === "waiting") && (
         <button
           onClick={handleRetry}
           disabled={retrying}
