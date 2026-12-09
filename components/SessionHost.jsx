@@ -57,6 +57,7 @@ import { SESSION_COPY } from "@/lib/session-copy";
 import { deriveTravelSession } from "@/lib/travel";
 import { getLiftProfile, getLoadType, parseTimedReps, ADD_THRESHOLD_RIR, STEP_SIZES, addedLoadFor } from "@/lib/lift-translations";
 import { restRemaining, restDeadline } from "@/lib/rest-clock";
+import { markTickLand } from "@/lib/tick-land";
 import { unfinishedBlocks, nextUnfinishedIdx, loggedOnBlock, leadExerciseName } from "@/lib/session-progress";
 import { pickFlashLine, isPullMovement } from "@/lib/set-flash";
 import { EXERCISE_ANATOMY } from "@/lib/exercise-anatomy";
@@ -1110,6 +1111,7 @@ export default function SessionHost({ mode = null } = {}) {
         // After the writes, before the push. Home-screen mirrors re-derive
         // from LS when home remounts.
         onCommitted: (engine) => {
+          markTickLand(sessionRecord.date);
           if (engine?.justCompletedDeload) {
             const mains = SESSIONS.flatMap((s) => applyMainLiftsToSession(s, mainLifts).blocks.filter((b) => b.type === "main").map((b) => b.ex.name));
             setDeloadLine(deloadCompleteLine(mains, activeDeload, [...history, sessionRecord]));

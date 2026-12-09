@@ -34,6 +34,7 @@ import { SO_FAR, splitWeekSoFar } from "@/lib/chart-style";
 import { fetchWithTimeout } from "@/lib/net";
 import { resetConfigFor } from "@/lib/profile-actions";
 import { useTodayAnchor } from "@/lib/use-today-iso";
+import { tickLandsOn, spendTickLand } from "@/lib/tick-land";
 
 // Human-readable "X ago" — tuned for < 12h windows (draft expiry cutoff).
 function formatAgo(ms) {
@@ -196,6 +197,9 @@ function HomeScreen({rhythm,profileName,userWeek,strengthDaySessions,onEditWeek,
   // card's time of day.
   const { todayIso, nowMs } = useTodayAnchor();
   const todayIdx = mondayIndex(new Date(nowMs)); // 0=Mon..6=Sun, the WEEK convention
+  // Back from today's session: its tick fills in its day key once.
+  const [tickLands] = useState(() => tickLandsOn(todayIso));
+  useEffect(() => { if (tickLands) spendTickLand(); }, [tickLands]);
 
   // Notices: polled on mount and whenever the app returns to the foreground,
   // at most once per NOTICE_FLOOR_MS per profile. Memory only. The result is
@@ -378,7 +382,7 @@ function HomeScreen({rhythm,profileName,userWeek,strengthDaySessions,onEditWeek,
                   transition:`color 200ms ${T.ease}`,lineHeight:1,
                 }}>{DAY_NAMES[i].slice(0,3).toLowerCase()}</span>
                 <span style={{position:"relative",width:18,height:9,display:"flex",alignItems:"flex-end",justifyContent:"center"}}>
-                  <span style={{
+                  <span data-lands={isDone&&isToday&&tickLands||undefined} className={isDone&&isToday&&tickLands?"hw-tick-land":undefined} style={{
                     width:18,height:isDone?5:3,
                     background:key,
                     opacity:isDone?1:isToday||isView?0.9:0.45,

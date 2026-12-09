@@ -893,10 +893,21 @@ body.forge-diag-no-pluslighter ::view-transition-new(root) {
   .hw-exhale.hw-rest-ring { transition-duration: 600ms !important; }
 }
 
+/* Back on Home after a session, today's tick fills in its day key once,
+   from the left, after the strip has faded up. */
+@keyframes hwTickLand {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
+}
+.hw-tick-land {
+  transform-origin: left center;
+  animation: hwTickLand 520ms cubic-bezier(0.22, 1, 0.36, 1) 320ms both;
+}
+
 /* A finished block's set ticks close their gaps into one bar. */
 .hw-seal { transition: gap 320ms cubic-bezier(0.22, 1, 0.36, 1); }
 @media (prefers-reduced-motion: reduce) {
-  .hw-exhale { animation: none; }
+  .hw-exhale, .hw-tick-land { animation: none; }
   .hw-seal { transition: none; }
 }
 
