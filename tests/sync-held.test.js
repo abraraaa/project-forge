@@ -162,3 +162,29 @@ describe("a push whose queue entry didn't land", () => {
     expect(SyncStatus.get().state).toBe("error");
   });
 });
+
+describe("bugbot follow-ups", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    notePasskey("Sam", true);
+    SyncStatus._set({ state: "idle", lastSync: null, error: null, profile: null });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("after a reload, before any call, a queued write for the active profile still reads its reason", () => {
+    localStorage.setItem("forge:active", JSON.stringify("Sam"));
+    localStorage.setItem("forge:pendingPushes", JSON.stringify(["Sam"]));
+    localStorage.setItem("forge:pushFail", JSON.stringify({ Sam: { state: "error", error: "Failed to fetch" } }));
+    expect(SyncStatus.get().state).toBe("error");
+  });
+
+  it("a 401 pull after an offline miss doesn't file the old miss", async () => {
+    H.save("Sam", [{ id: "2026-12-01T10:00:00.000Z", date: "2026-12-01", sets: [] }]);
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("Failed to fetch"); }));
+    await blobPull("Sam");
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 401 })));
+    await backgroundSync("Sam");
+    expect(PQ.get()).toContain("Sam");
+    expect(JSON.parse(localStorage.getItem("forge:pushFail") || "{}")).not.toHaveProperty("Sam");
+  });
+});
