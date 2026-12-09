@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { blobPush, blobPull, PQ, SyncStatus, SYNC_STATE_HELD } from "../lib/storage.js";
+import { blobPush, blobPull, backgroundSync, H, PQ, SyncStatus, SYNC_STATE_HELD } from "../lib/storage.js";
 import { notePasskey } from "../lib/passkeyless.js";
 
 // A push the server answered but didn't take is held, not offline; a push
@@ -89,5 +89,55 @@ describe("held versus offline", () => {
     await blobPush("Sam", { weights: {} });
     expect(SyncStatus.get().state).toBe("error");
     expect(PQ.get()).toContain("Sam");
+  });
+});
+
+// The label is read off this device's queue, not the last call's outcome.
+describe("the label follows the queue", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    notePasskey("Sam", true);
+    SyncStatus._set({ state: "idle", lastSync: null, error: null, profile: null });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("a pull 5xx with nothing queued reads Synced, not Offline, and keeps the last sync time", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ ok: true }), { status: 200 })));
+    await blobPush("Sam", { weights: {} });
+    const at = SyncStatus.get().lastSync;
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 503 })));
+    await blobPull("Sam");
+    expect(SyncStatus.get().state).toBe("idle");
+    expect(SyncStatus.get().lastSync).toBe(at);
+  });
+
+  it("a pull failure doesn't overwrite a held push", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 409 })));
+    await blobPush("Sam", { weights: {} });
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("Failed to fetch"); }));
+    await blobPull("Sam");
+    expect(SyncStatus.get().state).toBe(SYNC_STATE_HELD);
+  });
+
+  it("history queued after a missed pull takes the miss: offline reads error, a 5xx reads held", async () => {
+    H.save("Sam", [{ id: "2026-12-01T10:00:00.000Z", date: "2026-12-01", sets: [] }]);
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("Failed to fetch"); }));
+    await backgroundSync("Sam");
+    expect(PQ.get()).toContain("Sam");
+    expect(SyncStatus.get().state).toBe("error");
+    PQ.clear("Sam");
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 502 })));
+    await backgroundSync("Sam");
+    expect(SyncStatus.get().state).toBe(SYNC_STATE_HELD);
+  });
+
+  it("subscribers hear the queue move", async () => {
+    const seen = [];
+    const off = SyncStatus.subscribe(s => seen.push(s.state));
+    SyncStatus._set({ profile: "Sam" });
+    PQ.add("Sam");
+    PQ.clear("Sam");
+    off();
+    expect(seen.slice(-2)).toEqual([SYNC_STATE_HELD, "idle"]);
   });
 });

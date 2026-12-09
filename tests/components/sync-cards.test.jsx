@@ -30,14 +30,15 @@ vi.mock("@/lib/storage", async (importOriginal) => ({
 }));
 
 import { SyncStatusCard, SyncNowRow } from "../../components/sync-cards.jsx";
-import { SyncStatus, backgroundSync, pushNow } from "@/lib/storage";
+import { SyncStatus, PQ, backgroundSync, pushNow } from "@/lib/storage";
 import { authenticatePasskey } from "@/lib/webauthn";
 import { T } from "@/lib/tokens";
 
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
-  SyncStatus._set({ state: "idle", lastSync: null, error: null });
+  localStorage.clear();
+  SyncStatus._set({ state: "idle", lastSync: null, error: null, profile: null });
 });
 
 // The status dot is the only 8px circle in the card.
@@ -85,7 +86,10 @@ describe("SyncStatusCard: the resting state is named honestly, not as an alarm",
 
 describe("SyncStatusCard: a push the server held back is not Offline", () => {
   it("reads 'Held on this device', says when it goes, and offers Retry", () => {
-    SyncStatus._set({ state: "held", error: null });
+    // At rest the label is read off the queue: a queued write, its push held.
+    PQ.add("sam");
+    localStorage.setItem("forge:pushFail", JSON.stringify({ sam: { state: "held", error: null } }));
+    SyncStatus._set({ state: "held", error: null, profile: "sam" });
     const { container } = render(<SyncStatusCard profile="sam" />);
     expect(screen.getByText("Held on this device")).toBeTruthy();
     expect(screen.getByText("Goes up with the next sync")).toBeTruthy();
@@ -96,7 +100,9 @@ describe("SyncStatusCard: a push the server held back is not Offline", () => {
   });
 
   it("genuinely offline keeps 'Offline'", () => {
-    SyncStatus._set({ state: "error", error: "Failed to fetch" });
+    PQ.add("sam");
+    localStorage.setItem("forge:pushFail", JSON.stringify({ sam: { state: "error", error: "Failed to fetch" } }));
+    SyncStatus._set({ state: "error", error: "Failed to fetch", profile: "sam" });
     render(<SyncStatusCard profile="sam" />);
     expect(screen.getByText("Offline")).toBeTruthy();
     expect(screen.getByText("Will retry when online")).toBeTruthy();
