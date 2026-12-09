@@ -273,24 +273,22 @@ describe("computeWeeklyVolume / auditVolume — focus parameter", () => {
     expect(b).toEqual(a);
   });
 
-  it("Strong reduces total accessory volume — Biceps drops under MEV, Triceps holds the floor", () => {
+  it("Strong moves volume from accessories to the mains: the lunge, Bulgarian and skullcrusher go, the curl stays", () => {
     const baseAudit   = auditVolume(SESSIONS, { focus: "Forged" });
     const strongAudit = auditVolume(SESSIONS, { focus: "Strong" });
-    // Glutes drop (the lunge goes with ass1, the Bulgarian with bss2)
+    // Glutes drop (the lunge goes from ass1, the Bulgarian from bss2)
     expect(strongAudit.perMuscle.Glutes.sets).toBeLessThan(baseAudit.perMuscle.Glutes.sets);
-    // Biceps + Triceps drop substantially (css3 = DB Curl + Skullcrusher dropped)
-    expect(strongAudit.perMuscle.Biceps.sets).toBeLessThan(baseAudit.perMuscle.Biceps.sets);
+    // The skullcrusher goes; the presses' fourth sets hold Triceps on its floor.
     expect(strongAudit.perMuscle.Triceps.sets).toBeLessThan(baseAudit.perMuscle.Triceps.sets);
-    // The trade-off the user explicitly accepts: arms ride at or below the
-    // floor. Biceps sits under MEV; Triceps is lifted onto it by the
-    // side-delt finisher's third set (bfin-A is its superset partner), so it
-    // is held to the floor rather than under it. (This is the template week;
-    // rotations keep it there via the solver's STRONG_PRESS_ONLY_SLOTS.)
-    const biceps = strongAudit.flags.find(f => f.muscle === "Biceps");
-    expect(biceps?.status).toBe("under_mev");
     expect(strongAudit.perMuscle.Triceps.sets).toBeGreaterThanOrEqual(VOLUME_TARGETS.Triceps.mev);
-    expect(strongAudit.perMuscle.Triceps.sets).toBeLessThanOrEqual(VOLUME_TARGETS.Triceps.mev + 1);
+    // The curl stays as css3's single: Biceps keeps its sets and its floor.
+    expect(strongAudit.perMuscle.Biceps.sets).toBe(baseAudit.perMuscle.Biceps.sets);
+    expect(strongAudit.perMuscle.Biceps.sets).toBeGreaterThanOrEqual(VOLUME_TARGETS.Biceps.mev);
+    // The bench's fourth set, with the landmine press kept: more chest.
+    expect(strongAudit.perMuscle.Chest.sets).toBeGreaterThan(baseAudit.perMuscle.Chest.sets);
+    expect(strongAudit.flags.filter(f => f.status === "under_mev" || f.status === "over_mrv")).toEqual([]);
   });
+
 
   it("Sculpt with default config raises visible-muscle volume above baseline", () => {
     const baseAudit   = auditVolume(SESSIONS, { focus: "Forged" });

@@ -603,7 +603,7 @@ export function SessionScreen({session,block,blockIdx,totalBlocks,setNum,phase,i
   // Display face fence: never below 28px. Long names wrap rather than
   // shrinking under the fence. Capped at 32 so the working number leads.
   const nameFz   =Math.min(32,Math.max(28,340/(activeEx?.name?.length||10)));
-  const typeLabel={main:"Main lift",superset:"Superset",finisher:"Finisher"}[block.type];
+  const typeLabel={main:"Main lift",superset:"Superset",finisher:"Finisher",single:"Accessory"}[block.type];
   const currentW =getW(activeEx);
   const [historyOpen,setHistoryOpen]=useState(false);
   // Tempo discovery — a quiet chip beside the muscle tag, expanding to the
@@ -1221,7 +1221,7 @@ function SwapOverlay({activeEx,session,swapKey,onSwap,onClose}){
   // heavy-equivalents-only, so the anchor of every session answered "no
   // alternatives for the current filter". Travel is a session-level mode now
   // — see lib/travel.js and the readiness check-in.
-  const options=swapOptionsFor(activeEx?.name, session);
+  const options=swapOptionsFor(activeEx?.name, session, swapKey);
 
   const applySwap=(option)=>{
     // Inherit reps from the current slot — same movement pattern, same

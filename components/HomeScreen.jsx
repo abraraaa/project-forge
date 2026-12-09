@@ -613,7 +613,7 @@ function HomeScreen({rhythm,profileName,userWeek,strengthDaySessions,onEditWeek,
             <div style={{padding:"2px 24px 0"}}>
               {shownSession.blocks.filter(b => !mainBlocks.includes(b)).map((b)=>{
                 const rpe   = plannedRpe(b.type, b.type==="main" ? b.ex?.name : (b.exA||b.ex)?.name);
-                const name  = b.type==="main"
+                const name  = b.type==="main" || (b.ex && !b.exA)
                   ? b.ex.name
                   : `${(b.exA||b.ex).name} ↔ ${(b.exB||b.ex).name}`;
                 const p     = rowPlan(b.type==="main" ? b.ex : (b.exA||b.exB||b.ex), plan);

@@ -2,7 +2,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // Locks for the S&C content cluster (#58–#61, boss calls 2026-07-24):
 //   #58 swaps resolve their own loadType — never inherit the slot's
-//   #59 Strong keeps BOTH the pull-up and direct hamstring work (rescue sub)
+//   #59 Strong keeps BOTH the pull-up and direct hamstring work
 //   #60 day-B pairings kept deliberately (Decided)
 //   #61 Power Clean 4×3; Svend = total; same name → same vid + eq everywhere
 // ─────────────────────────────────────────────────────────────────────────────
@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 import {
   SESSIONS, EXERCISE_POOLS, SWAP_DB,
-  applySwapsToSession, applyFocusToSession, STRONG_SLOT_SUBSTITUTIONS,
+  applySwapsToSession, applyFocusToSession, applyRotationToSession, swapOptionsFor, STRONG_HEAVY_PICKS,
 } from "../lib/programme.js";
 import { swapLoadType } from "../lib/lift-translations.js";
 import { inferLoadType } from "../lib/storage.js";
@@ -78,44 +78,49 @@ describe("#58 — swap loadType resolution", () => {
 describe("#59 — Strong keeps hamstrings AND the pull-up", () => {
   const strongB = applyFocusToSession(SESSIONS[1], "Strong");
   const names = strongB.blocks.flatMap((b) => [b.ex?.name, b.exA?.name, b.exB?.name]).filter(Boolean);
+  const curl = (config) => applyFocusToSession(applyRotationToSession(SESSIONS[1], config), "Strong").blocks.find((b) => b.id === "bss2").ex;
 
-  it("day B under Strong: ham curl substituted in, pull-up survives, quad accessories are what's lost", () => {
+  it("day B under Strong: the ham curl runs as a single, pull-up and leg press survive, the Bulgarian is what's lost", () => {
     expect(names).toContain("Machine Hamstring Curl");
     expect(names).toContain("Pull-Up");
-    expect(names).not.toContain("Leg Press");
+    expect(names).toContain("Leg Press");
     expect(names).not.toContain("Bulgarian Split Squat");
   });
 
-  it("the substitution gets the Strong 6–8 rep + load treatment like every accessory", () => {
-    const exA = strongB.blocks.find((b) => b.id === "bss1").exA;
-    expect(exA.name).toBe("Machine Hamstring Curl");
-    expect(exA.reps).toBe("6-8");
-    expect(exA.weight).toBeGreaterThan(35); // pool default raised by the Strong bump
+  it("the kept curl gets the Strong 6–8 rep + load treatment like every accessory", () => {
+    const ex = curl({});
+    expect(ex.name).toBe("Machine Hamstring Curl");
+    expect(ex.reps).toBe("6-8");
+    expect(ex.weight).toBeGreaterThan(35); // pool default raised by the Strong bump
   });
 
   it("honours the leg-curl rotation when the pick is heavy-capable (boss, 2026-07-25)", () => {
-    const withNordic = applyFocusToSession(SESSIONS[1], "Strong", { "bss2-B": { name: "Nordic Curl" } });
-    const nordic = withNordic.blocks.find((b) => b.id === "bss1").exA;
+    const nordic = curl({ "bss2-B": { name: "Nordic Curl" } });
     expect(nordic.name).toBe("Nordic Curl");
-    expect(nordic.loadType).toBe("bodyweight"); // canonical pool metadata, not a duplicate literal
+    expect(nordic.loadType).toBe("bodyweight");
     expect(nordic.reps).toBe("6-8");
-
-    const withSeated = applyFocusToSession(SESSIONS[1], "Strong", { "bss2-B": { name: "Seated Leg Curl" } });
-    expect(withSeated.blocks.find((b) => b.id === "bss1").exA.name).toBe("Seated Leg Curl");
-
+    expect(curl({ "bss2-B": { name: "Seated Leg Curl" } }).name).toBe("Seated Leg Curl");
     // Light variants can't honestly carry a 6–8 prescription → fallback.
-    const withSlider = applyFocusToSession(SESSIONS[1], "Strong", { "bss2-B": { name: "Slider Leg Curl" } });
-    expect(withSlider.blocks.find((b) => b.id === "bss1").exA.name).toBe("Machine Hamstring Curl");
-    expect(STRONG_SLOT_SUBSTITUTIONS["bss1-A"].allowed).toEqual(
-      ["Machine Hamstring Curl", "Nordic Curl", "Seated Leg Curl"],
-    );
+    expect(curl({ "bss2-B": { name: "Slider Leg Curl" } }).name).toBe("Machine Hamstring Curl");
+    expect(STRONG_HEAVY_PICKS["bss2-B"].allowed).toEqual(["Machine Hamstring Curl", "Nordic Curl", "Seated Leg Curl"]);
   });
 
-  it("Forged and Sculpt are untouched by the substitution", () => {
+  it("a swap to a light curl under Strong runs as the fallback too", () => {
+    const swapped = applySwapsToSession(SESSIONS[1], { "bss2-B": { name: "Slider Leg Curl" } });
+    expect(applyFocusToSession(swapped, "Strong").blocks.find((b) => b.id === "bss2").ex.name).toBe("Machine Hamstring Curl");
+  });
+
+  it("the session's swap list for the kept curl offers only heavy picks", () => {
+    const opts = swapOptionsFor("Machine Hamstring Curl", strongB, "bss2-B").map((o) => o.name);
+    expect(opts.every((n) => STRONG_HEAVY_PICKS["bss2-B"].allowed.includes(n))).toBe(true);
+    expect(swapOptionsFor("Machine Hamstring Curl", SESSIONS[1], "bss2-B").map((o) => o.name)).toContain("Swiss Ball Leg Curl");
+  });
+
+  it("Forged and Sculpt keep the Bulgarian superset", () => {
     for (const focus of ["Forged", "Sculpt"]) {
       const s = applyFocusToSession(SESSIONS[1], focus);
       const n = s.blocks.flatMap((b) => [b.exA?.name, b.exB?.name]).filter(Boolean);
-      expect(n, focus).toContain("Leg Press");
+      expect(n, focus).toContain("Bulgarian Split Squat");
     }
   });
 });

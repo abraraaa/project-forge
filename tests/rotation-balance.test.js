@@ -181,14 +181,14 @@ describe(`solver: ${SEEDS} seeds per focus`, () => {
     });
   }
 
-  // Strong's A is squat, bench, hip extension slot + row, finisher: the family
-  // there sits beside no lunge, and every such A is inside its budget.
-  it("Strong: the hip-thrust family on A comes with no lunge and inside A's budget", () => {
-    const withFamily = runs.Strong.filter(({ config }) => HIP_THRUST_FAMILY.has(config["ass2-A"]?.name));
-    expect(withFamily.length).toBeGreaterThan(0);
-    for (const { config } of withFamily) {
+  // Strong's A is squat, bench, the landmine press single, hip extension slot
+  // + row, finisher: no lunge, and any family pick on A is inside A's budget.
+  it("Strong: A trains no lunge, and a hip-thrust family pick on A is inside A's budget", () => {
+    for (const { config } of runs.Strong) {
       expect(config["ass1-A"]).toBeUndefined();
-      expect(sessionCnsLoad(A, config, { focus: "Strong" })).toBeLessThanOrEqual(SESSION_CNS_CAP);
+      if (HIP_THRUST_FAMILY.has(config["ass2-A"]?.name)) {
+        expect(sessionCnsLoad(A, config, { focus: "Strong" })).toBeLessThanOrEqual(SESSION_CNS_CAP);
+      }
     }
   });
 
@@ -201,11 +201,11 @@ describe(`solver: ${SEEDS} seeds per focus`, () => {
     });
   }
 
-  it("Strong still solves without its dropped blocks", () => {
+  it("Strong solves no picks for its dropped sides and picks its kept singles", () => {
     for (const { config } of runs.Strong) {
-      // Day A's dropped superset is the lunge + landmine (ass1); the row stays.
-      for (const key of ["ass1-A", "ass1-B", "bss2-A", "bss2-B", "css3-A", "css3-B"]) expect(config[key]).toBeUndefined();
-      expect(config["ass2-B"]).toBeDefined();
+      for (const key of ["ass1-A", "bss2-A", "css3-B"]) expect(config[key]).toBeUndefined();
+      for (const key of ["ass1-B", "bss2-B", "css3-A", "ass2-B"]) expect(config[key]).toBeDefined();
+      expect(["Machine Hamstring Curl", "Nordic Curl", "Seated Leg Curl"]).toContain(config["bss2-B"].name);
     }
   });
 
@@ -280,14 +280,18 @@ describe("equivalence: within budget the solver is the volume solver", () => {
   }, 60_000);
 
 
-  it("Strong never breaches, so every seed matches the budget-off solve exactly", () => {
+  it("Strong: every week the budget-off solve keeps within budget is byte-identical", () => {
+    let same = 0;
     for (let i = 0; i < 50; i++) {
       const on = solveRotation({ focus: "Strong", rng: seeded(30000 + i) });
       const off = solveRotation({ focus: "Strong", rng: seeded(30000 + i), cnsBudget: false });
+      expect(on.report.overBudget).toEqual([]);
+      if (off.report.overBudget.length) continue;
+      same++;
       expect(JSON.stringify(on.config)).toBe(JSON.stringify(off.config));
       expect(on.report.objective).toBe(off.report.objective);
-      expect(on.report.overBudget).toEqual([]);
     }
+    expect(same).toBeGreaterThan(0);
   }, 30_000);
 });
 

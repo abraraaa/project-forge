@@ -1307,7 +1307,7 @@ function liveRecord(meta = S_META, idx = 0, { readiness = "normal", reason = nul
     for (const [k, suffix] of [["ex", ""], ["exA", "-A"], ["exB", "-B"]]) {
       const ex = b[k];
       if (!ex) continue;
-      const key = `${b.id}${suffix}`;
+      const key = k === "ex" && b.slot ? b.slot : `${b.id}${suffix}`;
       const loadType = getLoadType(ex);
       const weight = loadType === "bodyweight" ? null : planStartWeight(ex, { working: meta.weights, bodyweight: null, anchors: {} });
       const reps = targets[ex.name] ?? ex.reps;

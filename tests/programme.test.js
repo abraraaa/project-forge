@@ -15,7 +15,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { EXERCISE_ANATOMY } from "../lib/exercise-anatomy.js";
 import {
-  SESSIONS,
+  SESSIONS, STRONG_SINGLE_REST,
   EXERCISE_POOLS,
   SWAP_DB,
   WEEK,
@@ -689,27 +689,53 @@ describe("applyFocusToSession", () => {
   });
 
   describe("Strong", () => {
-    // Strong drops Day A's lunge + landmine superset and keeps the hip
-    // extension + row (STRONG_DROP_BLOCK_IDS).
-    it("drops ass1 on Day A; keeps a1 / a2 / ass2 / afin", () => {
+    // Strong keeps one lift of each day's lower-value superset as a
+    // straight-set block (STRONG_SINGLE_BLOCKS) and gives each main a fourth
+    // set.
+    const single = (day, id) => applyFocusToSession(SESSIONS[day], "Strong").blocks.find(b => b.id === id);
+    it("Day A: ass1 keeps the landmine press as a single block", () => {
       const out = applyFocusToSession(SESSIONS[0], "Strong");
-      const ids = out.blocks.map(b => b.id);
-      expect(ids).toEqual(["a1", "a2", "ass2", "afin"]);
-      expect(ids).not.toContain("ass1");
+      expect(out.blocks.map(b => b.id)).toEqual(["a1", "a2", "ass1", "ass2", "afin"]);
+      const b = single(0, "ass1");
+      expect(b).toMatchObject({ type: "single", label: "Accessory", slot: "ass1-B", rest: STRONG_SINGLE_REST, sets: 3 });
+      expect(b.ex.name).toBe("Landmine Press");
+      expect(b.exA).toBeUndefined();
+      expect(b.exB).toBeUndefined();
     });
 
-    it("drops bss2 on Day B; keeps b1 / b2 / bss1 / bfin", () => {
+    it("Day B: bss2 keeps the hamstring curl; bss1 keeps its leg press and pull-up", () => {
       const out = applyFocusToSession(SESSIONS[1], "Strong");
-      const ids = out.blocks.map(b => b.id);
-      expect(ids).toEqual(["b1", "b2", "bss1", "bfin"]);
-      expect(ids).not.toContain("bss2");
+      expect(out.blocks.map(b => b.id)).toEqual(["b1", "b2", "bss1", "bss2", "bfin"]);
+      expect(single(1, "bss2")).toMatchObject({ type: "single", slot: "bss2-B" });
+      expect(single(1, "bss2").ex.name).toBe("Machine Hamstring Curl");
+      const bss1 = single(1, "bss1");
+      expect([bss1.exA.name, bss1.exB.name]).toEqual(["Leg Press", "Pull-Up"]);
     });
 
-    it("drops css3 on Day C; keeps c1 / css1 / css2 / cfin", () => {
+    it("Day C: css3 keeps the curl", () => {
       const out = applyFocusToSession(SESSIONS[2], "Strong");
-      const ids = out.blocks.map(b => b.id);
-      expect(ids).toEqual(["c1", "css1", "css2", "cfin"]);
-      expect(ids).not.toContain("css3");
+      expect(out.blocks.map(b => b.id)).toEqual(["c1", "css1", "css2", "css3", "cfin"]);
+      expect(single(2, "css3")).toMatchObject({ type: "single", slot: "css3-A" });
+      expect(single(2, "css3").ex.name).toBe("DB Curl");
+    });
+
+    it("the kept lift follows the slot's rotation pick, at 6-8 and heavier", () => {
+      const pick = EXERCISE_POOLS["ass1-B"].pool.find(e => e.name !== "Landmine Press" && typeof e.weight === "number" && typeof e.reps === "number" && e.reps > 7);
+      const rotated = applyRotationToSession(SESSIONS[0], { "ass1-B": pick });
+      const b = applyFocusToSession(rotated, "Strong").blocks.find(x => x.id === "ass1");
+      expect(b.ex.name).toBe(pick.name);
+      expect(b.ex.reps).toBe("6-8");
+      expect(b.ex.weight).toBeGreaterThan(pick.weight);
+    });
+
+    it("every main lift takes four working sets; Power Clean already has four", () => {
+      for (const s of SESSIONS) {
+        for (const b of applyFocusToSession(s, "Strong").blocks.filter(x => x.type === "main")) {
+          const before = s.blocks.find(x => x.id === b.id);
+          expect(b.sets, b.ex.name).toBe(Math.max(4, before.sets));
+          expect(b.ex).toEqual(before.ex);
+        }
+      }
     });
 
     it("shifts surviving accessory reps to '6-8'; mains + finishers untouched", () => {
@@ -838,12 +864,8 @@ describe("applyFocusToSessions (programme-level wrapper)", () => {
   it("maps applyFocusToSession across every session in the array", () => {
     const out = applyFocusToSessions(SESSIONS, "Strong");
     expect(out).toHaveLength(SESSIONS.length);
-    // Day A / B / C all drop their respective superset (Day A's is the
-    // lunge + landmine, ass1)
-    expect(out[0].blocks.map(b => b.id)).not.toContain("ass1");
-    expect(out[0].blocks.map(b => b.id)).toContain("ass2");
-    expect(out[1].blocks.map(b => b.id)).not.toContain("bss2");
-    expect(out[2].blocks.map(b => b.id)).not.toContain("css3");
+    // Day A / B / C each run one superset as a single block.
+    expect(out.map(s => s.blocks.filter(b => b.type === "single").map(b => b.id))).toEqual([["ass1"], ["bss2"], ["css3"]]);
   });
 
   it("Forged is identity at the programme level too", () => {

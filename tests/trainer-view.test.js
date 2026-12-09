@@ -1394,7 +1394,7 @@ function ipadRecord(plan, idx, { programme = plan.programme, R = programme.reps 
     for (const [k, suffix] of [["ex", ""], ["exA", "-A"], ["exB", "-B"]]) {
       const ex = b[k];
       if (!ex) continue;
-      const key = `${b.id}${suffix}`;
+      const key = k === "ex" && b.slot ? b.slot : `${b.id}${suffix}`;
       const loadType = getLoadType(ex);
       const weight = loadType === "bodyweight" ? null : planStartWeight(ex, { working: W, bodyweight: null, anchors: {} });
       const reps = R[ex.name] ?? ex.reps;

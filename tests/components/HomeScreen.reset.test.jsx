@@ -1,10 +1,25 @@
 // @vitest-environment jsdom
 // Home's "Reset accessories to defaults" link is offered only when a reset
 // would change the week. A reset that has to re-plan (Strong with Romanian
-// Deadlift leaves the template under MEV on Quads) lands on a seeded week,
+// Deadlift, its template stubbed out of band below) lands on a seeded week,
 // and a block holding that week is where a reset lands, not drift.
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { render, screen, cleanup, act } from "@testing-library/react";
+// The template no longer breaks a band under any focus and main-lift choice
+// (tests/main-lift-replan.test.js pins that), so its band check is stubbed
+// here to report Quads for Strong with Romanian Deadlift on the template, as
+// it did before Strong's mains took a fourth set. Everything else is real.
+vi.mock("../../lib/rotation-solver.js", async (io) => {
+  const real = await io();
+  return {
+    ...real,
+    bandViolations: (config, opts = {}) => {
+      const v = real.bandViolations(config, opts);
+      const template = !config || Object.keys(config).length === 0;
+      return template && opts.focus === "Strong" && opts.mainLifts?.["Hex Bar Deadlift"] === "Romanian Deadlift" && !v.includes("Quads") ? [...v, "Quads"] : v;
+    },
+  };
+});
 import HomeScreen from "../../components/HomeScreen.jsx";
 import { WEEK } from "../../lib/programme.js";
 import { makeDayContext, resolveRange, sessionsFrom } from "../../lib/day-state.js";

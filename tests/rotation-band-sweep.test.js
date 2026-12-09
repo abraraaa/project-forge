@@ -55,27 +55,28 @@ describe("Strong sweep: every solved week in band and inside its CNS budget", ()
   }
 });
 
-describe("the complete repair on the week that found it", () => {
-  // Strong, Power Clean to Push Press, mulberry seed 252: the bounded pass spends
-  // its six swaps on soft drift and stops with Calves at 5.9. The complete
-  // repair changes one slot, css1-A DB Lateral Lunge to DB Walking Lunge.
+describe("the complete repair on a week that needs it", () => {
+  // Strong, Power Clean to Push Press, mulberry seed 46: the bounded pass stops
+  // with Side Delts at 5.8. The complete repair changes one slot, css2-B
+  // Single-Arm High Cable Row to Wide-Grip Cable Row. (The week that first
+  // found it, seed 252, solves in band since Strong's mains took a fourth set.)
   const solve = (completeRepair) =>
-    solveRotation({ focus: "Strong", mainLifts: { "Power Clean": "Push Press" }, rng: mulberry(252), completeRepair });
+    solveRotation({ focus: "Strong", mainLifts: { "Power Clean": "Push Press" }, rng: mulberry(46), completeRepair });
 
-  it("without it the week is under MEV on Calves", () => {
+  it("without it the week is under MEV on Side Delts", () => {
     const { report } = solve(false);
-    expect(report.outOfBand).toEqual(["Calves"]);
-    expect(report.volume.Calves).toBeCloseTo(5.9, 5);
+    expect(report.outOfBand).toEqual(["Side Delts"]);
+    expect(report.volume["Side Delts"]).toBeCloseTo(5.8, 5);
   });
 
   it("with it one slot changes and the week is in band", () => {
     const off = solve(false);
     const on = solve(true);
     const changed = Object.keys(on.config).filter((k) => on.config[k].name !== off.config[k]?.name);
-    expect(changed).toEqual(["css1-A"]);
-    expect([off.config["css1-A"].name, on.config["css1-A"].name]).toEqual(["DB Lateral Lunge", "DB Walking Lunge"]);
+    expect(changed).toEqual(["css2-B"]);
+    expect([off.config["css2-B"].name, on.config["css2-B"].name]).toEqual(["Single-Arm High Cable Row", "Wide-Grip Cable Row"]);
     expect(on.report.outOfBand).toEqual([]);
-    expect(on.report.volume.Calves).toBeGreaterThanOrEqual(6);
+    expect(on.report.volume["Side Delts"]).toBeGreaterThanOrEqual(6);
     expect(breaches(on.config, on.report.volume)).toEqual([]);
   });
 });

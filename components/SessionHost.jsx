@@ -457,7 +457,8 @@ export default function SessionHost({ mode = null } = {}) {
   const planReps = useMemo(() => ({ ...prescribedReps, ...sessionReps }), [prescribedReps, sessionReps]);
   const block   = activeSession.blocks[blockIdx];
   const isSS    = block.type === "superset" || block.type === "finisher";
-  const swapKey = isSS ? `${block.id}-${phase}` : block.id;
+  // A Strong single block keeps the slot it came from (block.slot).
+  const swapKey = isSS ? `${block.id}-${phase}` : (block.slot ?? block.id);
 
   const resolvedExA = isSS ? (block.exA ?? null) : null;
   const resolvedExB = isSS ? (block.exB ?? null) : null;
@@ -635,7 +636,7 @@ export default function SessionHost({ mode = null } = {}) {
   // ─── Set logging + advancement — verbatim from ForgeApp ───────────────────
   const pushSetToDraft = useCallback((ex, rpe) => {
     if (!draftLogRef.current || !ex) return;
-    let key = block.id;
+    let key = block.slot ?? block.id;
     if (isSS) {
       const resolvedA = resolveExFn(block.id, "A", block.exA);
       const resolvedB = resolveExFn(block.id, "B", block.exB);

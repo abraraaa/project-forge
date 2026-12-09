@@ -9,7 +9,7 @@ import {
   gripRuleBreaches, gripAllows, assertGripRule,
   readRotationConfig, pruneStaleRotationConfig, applyRotationToSession,
   applyFocusToSession, rotationDiff, FOCUS_OPTIONS, pushHistoryBlock, recentNamesFor,
-  STRONG_DROP_BLOCK_IDS, readRotationHistory,
+  STRONG_DROPPED_SLOTS, readRotationHistory,
 } from "../lib/programme.js";
 import { solveRotation, poolFor } from "../lib/rotation-solver.js";
 
@@ -289,13 +289,13 @@ describe("Day A memory stored before the re-pair reads in place (no write)", () 
   });
 });
 
-describe("Strong drops Day A's lunge superset and keeps the row", () => {
+describe("Strong drops Day A's lunge, keeps the landmine press as a single and keeps the row", () => {
   const names = (session) => session.blocks.map((b) => (b.ex ? b.ex.name : `${b.exA.name} ↔ ${b.exB.name}`));
 
-  it("Day A under Strong: squat, bench, hip extension with row, finisher", () => {
-    expect([...STRONG_DROP_BLOCK_IDS].sort()).toEqual(["ass1", "bss2", "css3"]);
+  it("Day A under Strong: squat, bench, landmine press, hip extension with row, finisher", () => {
+    expect([...STRONG_DROPPED_SLOTS].sort()).toEqual(["ass1-A", "bss2-A", "css3-B"]);
     expect(names(applyFocusToSession(SESSIONS[0], "Strong"))).toEqual([
-      "Barbell Back Squat", "Barbell Bench Press",
+      "Barbell Back Squat", "Barbell Bench Press", "Landmine Press",
       "45-Degree Hip Extension ↔ Chest-Supported DB Row", "Hanging Leg Raise ↔ Standing Calf Raise",
     ]);
   });
@@ -307,16 +307,16 @@ describe("Strong drops Day A's lunge superset and keeps the row", () => {
     };
     const day = applyFocusToSession(applyRotationToSession(SESSIONS[0], OWNER), "Strong", OWNER);
     expect(names(day)).toEqual([
-      "Barbell Back Squat", "Barbell Bench Press",
+      "Barbell Back Squat", "Barbell Bench Press", "Landmine Press",
       "Barbell Glute Bridge ↔ Meadows Row", "Hanging Leg Raise ↔ Standing Calf Raise",
     ]);
   });
 
-  it("the solver hands out no picks for the dropped lunge superset under Strong", () => {
+  it("the solver hands out no pick for the dropped lunge under Strong", () => {
     for (let i = 0; i < 6; i++) {
       const { config } = solveRotation({ focus: "Strong", rng: seeded(900 + i) });
       expect(config).not.toHaveProperty("ass1-A");
-      expect(config).not.toHaveProperty("ass1-B");
+      expect(config).toHaveProperty("ass1-B");
       expect(config).toHaveProperty("ass2-B");
     }
   });
