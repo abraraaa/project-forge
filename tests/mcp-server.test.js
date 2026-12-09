@@ -615,8 +615,10 @@ describe("resolvedProgramme behind describeProgramme (E8)", () => {
   // Re-captured 2026-11-16 for library data only (factors, templates, the
   // Triceps reference, template starts and the machine isolation ceiling),
   // and again for that day's pool edits and load types. Re-captured for
-  // Single-Leg Curl's retype to a cable lift: only its lines moved.
-  const BEFORE = { undefined: "96ef32d00cd28934", Forged: "7ba4f2c65faa080b", Strong: "d41c3401ff28c2e5", Sculpt: "35ac5def0fa48fac" };
+  // Single-Leg Curl's retype to a cable lift: only its lines moved. Strong
+  // re-captured 2026-12-09 for its four main sets and the kept single lifts;
+  // the tool code was unchanged.
+  const BEFORE = { undefined: "96ef32d00cd28934", Forged: "7ba4f2c65faa080b", Strong: "93c233dc187acb2d", Sculpt: "35ac5def0fa48fac" };
   const fixtures = e8Fixtures();
   // The day line came later; the rest of each text is pinned as it was.
   const undated = (text) => text.split("\n").filter((l) => !l.startsWith("Read on ")).join("\n");

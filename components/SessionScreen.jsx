@@ -603,7 +603,7 @@ export function SessionScreen({session,block,blockIdx,totalBlocks,setNum,phase,i
   // Display face fence: never below 28px. Long names wrap rather than
   // shrinking under the fence. Capped at 32 so the working number leads.
   const nameFz   =Math.min(32,Math.max(28,340/(activeEx?.name?.length||10)));
-  const typeLabel={main:"Main lift",superset:"Superset",finisher:"Finisher"}[block.type];
+  const typeLabel={main:"Main lift",superset:"Superset",finisher:"Finisher",single:"Accessory"}[block.type];
   const currentW =getW(activeEx);
   const [historyOpen,setHistoryOpen]=useState(false);
   // Tempo discovery — a quiet chip beside the muscle tag, expanding to the
@@ -1221,7 +1221,7 @@ function SwapOverlay({activeEx,session,swapKey,onSwap,onClose}){
   // heavy-equivalents-only, so the anchor of every session answered "no
   // alternatives for the current filter". Travel is a session-level mode now
   // — see lib/travel.js and the readiness check-in.
-  const options=swapOptionsFor(activeEx?.name, session);
+  const options=swapOptionsFor(activeEx?.name, session, swapKey);
 
   const applySwap=(option)=>{
     // Inherit reps from the current slot — same movement pattern, same
@@ -1278,8 +1278,14 @@ function SwapOverlay({activeEx,session,swapKey,onSwap,onClose}){
 // The drum is what you did: it edits today's plan (the host's session layer),
 // which the log reads and the next set inherits. It never writes the
 // prescription; the dot on the reps wheel marks that.
+// The lift the drum edits. A main lift or a single block carries one lift,
+// on ex; a superset or finisher carries two.
+export function drumExFor(block,exName){
+  if(!block.exA&&!block.exB) return block.ex;
+  return exName===block.exA?.name?block.exA:block.exB;
+}
 function DrumEditOverlay({target,planWeights,setPlanWeights,planReps,setPlanReps,prescribedReps={},addedLoads,setAddedLoad,block,onClose}){
-  const ex=block.type==="main"?block.ex:(target.exName===block.exA?.name?block.exA:block.exB);
+  const ex=drumExFor(block,target.exName);
   // Load type, not ex.weight: null means no prescribed load, not unloadable.
   const targetLt=target?.loadType ?? getLoadType(ex);
   const hasWeight=acceptsAddedWeight(targetLt);

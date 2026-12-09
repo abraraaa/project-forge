@@ -27,6 +27,21 @@ vi.mock("@/lib/storage", async (io) => ({
   flushPendingPushes: vi.fn(async () => {}),
   ensurePersistentStorage: vi.fn(async () => {}),
 }));
+// The template no longer breaks a band under any focus and main-lift choice
+// (tests/main-lift-replan.test.js pins that), so its band check is stubbed
+// here to report Quads for Strong with Romanian Deadlift on the template, as
+// it did before Strong's mains took a fourth set. Everything else is real.
+vi.mock("@/lib/rotation-solver", async (io) => {
+  const real = await io();
+  return {
+    ...real,
+    bandViolations: (config, opts = {}) => {
+      const v = real.bandViolations(config, opts);
+      const template = !config || Object.keys(config).length === 0;
+      return template && opts.focus === "Strong" && opts.mainLifts?.["Hex Bar Deadlift"] === "Romanian Deadlift" && !v.includes("Quads") ? [...v, "Quads"] : v;
+    },
+  };
+});
 // Home as its contract: the link's confirmed tap.
 vi.mock("@/components/HomeScreen", () => ({
   default: ({ profileName, onResetProgramme }) => (

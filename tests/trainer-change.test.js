@@ -18,6 +18,7 @@ import { STEP_SIZES, nextRung, weightStepForLoadType, CATEGORY_COLD_START_MAX_KG
 import {
   MAIN_LIFT_FUNCTIONAL_EQUIVALENTS, EXERCISE_POOLS, WEEK, SESSIONS, SWAP_DB,
   applyRotationToSession, applyMainLiftsToSession, applySwapsToSession, applyFocusToSession,
+  swapChoices,
 } from "@/lib/programme";
 import { repTargets, planStartWeight, validMainLifts } from "@/lib/programme-resolve";
 import { bandViolations } from "@/lib/rotation-solver";
@@ -1307,7 +1308,7 @@ function liveRecord(meta = S_META, idx = 0, { readiness = "normal", reason = nul
     for (const [k, suffix] of [["ex", ""], ["exA", "-A"], ["exB", "-B"]]) {
       const ex = b[k];
       if (!ex) continue;
-      const key = `${b.id}${suffix}`;
+      const key = k === "ex" && b.slot ? b.slot : `${b.id}${suffix}`;
       const loadType = getLoadType(ex);
       const weight = loadType === "bodyweight" ? null : planStartWeight(ex, { working: meta.weights, bodyweight: null, anchors: {} });
       const reps = targets[ex.name] ?? ex.reps;
@@ -1550,6 +1551,29 @@ describe("coached session: validateSessionSet, S1-S14", () => {
     // At most one exercise per slot.
     expect(vs(edit(swapped, (r) => { r.blocks[0].exercises.push(structuredClone(r.blocks[0].exercises[0])); }))).toBe("S7:exercise");
     expect(vs(edit(record0(), (r) => { r.blocks[2].exercises[0].fromPool = null; }))).toBe("S7:exercise");
+  });
+  it("S7: a Strong single takes only its heavy picks, from the swap list or the slot's pool", () => {
+    const meta = { ...S_META, userFocus: "Strong" };
+    const curl = (main) => main.blocks.find((b) => b.id === "bss2").exB;
+    const pick = (name) => (main) => {
+      const option = swapChoices(curl(main).name, "bss2-B", true).find((o) => o.name === name);
+      const loadType = swapLoadType(option);
+      return { "bss2-B": { name, muscle: option.muscle, reps: curl(main).reps, weight: loadType === getLoadType(curl(main)) ? curl(main).weight : null, vid: option.vid ?? null, loadType } };
+    };
+    // Seated Leg Curl is in the slot's pool, not in the machine curl's swap list.
+    expect(isSwapFor("Machine Hamstring Curl", "Seated Leg Curl")).toBe(false);
+    const seated = liveRecord(meta, 1, { swaps: pick("Seated Leg Curl") });
+    expect(exOf(seated, "Seated Leg Curl")).toMatchObject({ swapped: true, fromPool: "bss2-B" });
+    expect(vs(seated, { meta })).toBe("ok");
+    expect(vs(liveRecord(meta, 1, { swaps: pick("Nordic Curl") }), { meta })).toBe("ok");
+    // A light curl from a stale client: on the swap list, not a Strong pick.
+    expect(isSwapFor("Machine Hamstring Curl", "Swiss Ball Leg Curl")).toBe(true);
+    const light = edit(seated, (r) => {
+      const e = exOf(r, "Seated Leg Curl");
+      e.name = "Swiss Ball Leg Curl"; e.loadType = "bodyweight";
+      for (const st of e.sets) { st.loadType = "bodyweight"; st.weight = null; }
+    });
+    expect(vs(light, { meta })).toBe("S7:exercise");
   });
   it("S8: 1 to 10 sets a lift, one reach a session", () => {
     const ten = liveRecord(S_META, 2, { sets: MAX_SETS_PER_LIFT });
