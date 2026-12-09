@@ -141,3 +141,24 @@ describe("the label follows the queue", () => {
     expect(seen.slice(-2)).toEqual([SYNC_STATE_HELD, "idle"]);
   });
 });
+
+describe("a push whose queue entry didn't land", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    notePasskey("Sam", true);
+    SyncStatus._set({ state: "idle", lastSync: null, error: null, profile: null });
+  });
+  afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+
+  it("keeps the push's error when storage is full, never Synced", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("Failed to fetch"); }));
+    const set = Storage.prototype.setItem;
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (k, v) {
+      if (k === "forge:pendingPushes") throw new DOMException("full", "QuotaExceededError");
+      return set.call(this, k, v);
+    });
+    await blobPush("Sam", { weights: {} });
+    expect(PQ.get()).not.toContain("Sam");
+    expect(SyncStatus.get().state).toBe("error");
+  });
+});
