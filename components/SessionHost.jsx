@@ -52,11 +52,12 @@ import {
   applyRotationToSession, applySwapsToSession, applyFocusToSession, applyMainLiftsToSession, applyRestToSession,
   WEEK, nextStrengthIdx,
 } from "@/lib/programme";
-import { deloadDayOf, deloadBaseWeight, liveDeload, isFinalSetMiss, lastSessionNote, ADOPT_AFTER_SESSIONS, repTargetRepairs } from "@/lib/progression";
+import { deloadDayOf, deloadBaseWeight, liveDeload, deloadCompleteLine, isFinalSetMiss, lastSessionNote, ADOPT_AFTER_SESSIONS, repTargetRepairs } from "@/lib/progression";
 import { SESSION_COPY } from "@/lib/session-copy";
 import { deriveTravelSession } from "@/lib/travel";
 import { getLiftProfile, getLoadType, parseTimedReps, ADD_THRESHOLD_RIR, STEP_SIZES, addedLoadFor } from "@/lib/lift-translations";
 import { restRemaining, restDeadline } from "@/lib/rest-clock";
+import { markTickLand } from "@/lib/tick-land";
 import { unfinishedBlocks, nextUnfinishedIdx, loggedOnBlock, leadExerciseName } from "@/lib/session-progress";
 import { pickFlashLine, isPullMovement } from "@/lib/set-flash";
 import { EXERCISE_ANATOMY } from "@/lib/exercise-anatomy";
@@ -220,6 +221,7 @@ export default function SessionHost({ mode = null } = {}) {
   useEffect(() => () => clearTimeout(announceTimerRef.current), []);
   const [sessionStartWeights, setSessionStartWeights] = useState({});
   const [showDeloadComplete, setShowDeloadComplete] = useState(false);
+  const [deloadLine, setDeloadLine] = useState(null);
   // The finished session's own record, for the Done screen's stated line.
   const [doneRecord, setDoneRecord] = useState(null);
   const [returnGapDays, setReturnGapDays] = useState(null);
@@ -1109,7 +1111,10 @@ export default function SessionHost({ mode = null } = {}) {
         // After the writes, before the push. Home-screen mirrors re-derive
         // from LS when home remounts.
         onCommitted: (engine) => {
+          markTickLand(sessionRecord.date);
           if (engine?.justCompletedDeload) {
+            const mains = SESSIONS.flatMap((s) => applyMainLiftsToSession(s, mainLifts).blocks.filter((b) => b.type === "main").map((b) => b.ex.name));
+            setDeloadLine(deloadCompleteLine(mains, activeDeload, [...history, sessionRecord]));
             setActiveDeload(null);
             setShowDeloadComplete(true);
           } else if (engine?.deloadEnded) {
@@ -1135,6 +1140,9 @@ export default function SessionHost({ mode = null } = {}) {
   // resume). Powers the logged-set rows with their heat marks on the
   // session screen; for supersets the active exercise's side is shown.
   const [loggedSets, setLoggedSets] = useState([]);
+  // Whose sets the ledger shows: after a swap with nothing logged on the new
+  // lift, they are still the old lift's.
+  const [loggedFor, setLoggedFor] = useState(null);
   useEffect(() => {
     // Mirrors the mutable draft (external store) into render state after
     // each advance; keyed deps make it converge in one pass, no cascade.
@@ -1153,6 +1161,7 @@ export default function SessionHost({ mode = null } = {}) {
       if (li < logged.length) rows.push(logged[li]);
     }
     setLoggedSets(rows);
+    setLoggedFor(name ?? null);
   }, [flow, blockIdx, setNum, phase, block?.id, activeEx?.name]);
 
   // ─── Render ────────────────────────────────────────────────────────────────
@@ -1171,7 +1180,7 @@ export default function SessionHost({ mode = null } = {}) {
     // (the drum's dot marks it).
     planWeights, setPlanWeights: setSessionWeights, planReps, setPlanReps: setSessionReps,
     prescribedReps, coachLine: cardLine, travel,
-    history, loggedSets,
+    history, loggedSets, loggedFor,
     awaitRpe, ssRoundDone,
     restActive, restRemain, setRestActive, setRestRemain,
     onCommit: commitLog, onLog: handleLog, onSkip: handleSkip, roundSkips, blockSkipped: blockSkipped, canUndoSkip, onUndoSkip: handleUndoSkip, onUndoRoundSkip: handleUndoRoundSkip, onQuit: handleQuit,
@@ -1221,7 +1230,7 @@ export default function SessionHost({ mode = null } = {}) {
           workingWeights={workingWeights} sessionStartWeights={sessionStartWeights}
           userWeek={userWeek || WEEK}
           onHome={() => { setShowDeloadComplete(false); setReturnGapDays(null); withNavTransition(() => router.replace("/"), "nav-back"); }}
-          deloadCompleted={showDeloadComplete} returnGapDays={returnGapDays} record={doneRecord} history={history}
+          deloadCompleted={showDeloadComplete} deloadLine={deloadLine} returnGapDays={returnGapDays} record={doneRecord} history={history}
         />
       )}
       {sessionOverviewOpen && flow === "session" && (

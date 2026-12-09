@@ -29,7 +29,7 @@ import ScrollDrum, { SplitWeightDrum } from "@/components/ScrollDrum";
 import { recommendedReps, repTone } from "@/lib/rep-band";
 import { WEEK, swapOptionsFor } from "@/lib/programme";
 import { SyncStatus } from "@/lib/storage";
-import { recentForExercise, sessionSummaryLine, liftBests } from "@/lib/analytics";
+import { recentForExercise, sessionSummaryLine, newBestsIn } from "@/lib/analytics";
 import BestSet from "@/components/BestSet";
 import { isCountedSet } from "@/lib/counted-set";
 import { loggedOnBlock } from "@/lib/session-progress";
@@ -573,7 +573,7 @@ function RoundRecap({ round, of, label, sides, skipped = [], onEdit, onUndo }) {
 }
 
 // ─── Session ──────────────────────────────────────────────────────────────────
-export function SessionScreen({session,block,blockIdx,totalBlocks,setNum,phase,isSS,blockSets,nextExName=null,onNext,backTo=null,onJumpToBlock,activeEx,resolvedExA,resolvedExB,resolvedEx,swapKey,onSwap,showVid,setShowVid,getW,getR,editTarget,setEditTarget,planWeights={},setPlanWeights,planReps={},setPlanReps,prescribedReps={},coachLine=null,travel=false,history=[],loggedSets=[],awaitRpe,ssRoundDone,restActive,restRemain,setRestActive,setRestRemain,onCommit,onLog,onSkip,roundSkips=[],blockSkipped=false,canUndoSkip=false,onUndoSkip,onUndoRoundSkip,onQuit,onShowOverview,bodyweight,addedLoads={},setAddedLoad,canReach=false,reachStep=2.5,reachArmed=false,onTakeReach,onDeclineReach,deloadDay=null,deloadBase=null,maxSets=null}){
+export function SessionScreen({session,block,blockIdx,totalBlocks,setNum,phase,isSS,blockSets,nextExName=null,onNext,backTo=null,onJumpToBlock,activeEx,resolvedExA,resolvedExB,resolvedEx,swapKey,onSwap,showVid,setShowVid,getW,getR,editTarget,setEditTarget,planWeights={},setPlanWeights,planReps={},setPlanReps,prescribedReps={},coachLine=null,travel=false,history=[],loggedSets=[],loggedFor=null,awaitRpe,ssRoundDone,restActive,restRemain,setRestActive,setRestRemain,onCommit,onLog,onSkip,roundSkips=[],blockSkipped=false,canUndoSkip=false,onUndoSkip,onUndoRoundSkip,onQuit,onShowOverview,bodyweight,addedLoads={},setAddedLoad,canReach=false,reachStep=2.5,reachArmed=false,onTakeReach,onDeclineReach,deloadDay=null,deloadBase=null,maxSets=null}){
   const [swapEx,setSwapEx]=useState(null);
   const partnerEx=isSS?(phase==="A"?resolvedExB:resolvedExA):null;
   const vidEx    =isSS?(phase==="A"?resolvedExA:resolvedExB):resolvedEx;
@@ -623,6 +623,25 @@ export function SessionScreen({session,block,blockIdx,totalBlocks,setNum,phase,i
     () => recentForExercise(history, activeEx?.name, 3, { travel: !!travel }),
     [history, activeEx?.name, travel]
   );
+  // A main lift's best, said once, where it happened: today's sets on this
+  // lift beat every earlier one (the Done recap's newBestsIn, read early).
+  const todayIso=useTodayIso();
+  const liveBest=useMemo(()=>{
+    // Only this lift's own sets: after a swap the ledger can still hold the old one's.
+    if(block.type!=="main"||travel||!activeEx?.name||(loggedFor!=null&&loggedFor!==activeEx.name)||!loggedSets.some(isCountedSet)) return null;
+    const rec={date:todayIso,blocks:[{type:"main",exercises:[{name:activeEx.name,loadType:getLoadType(activeEx),sets:loggedSets}]}]};
+    return newBestsIn(history,rec)[activeEx.name]??null;
+  },[block.type,travel,activeEx,loggedSets,loggedFor,history,todayIso]);
+  // The rest ring's out-breath: rest that runs out (not one tapped away)
+  // ends on one slow exhale instead of stopping mid-breath, and Log answers
+  // it (hw-ready): a 1 px rise and a brief softening in tone, settling back
+  // to the commit black. Tone only, never a hue: commits stay black.
+  const [exhale,setExhale]=useState(false);
+  const [wasResting,setWasResting]=useState(restActive);
+  if(wasResting!==restActive){
+    setWasResting(restActive);
+    setExhale(!restActive&&restRemain===0);
+  }
   // A superset rests between rounds, so the ring sits with A; B follows A
   // without a break.
   const showRestHint=!isSS||phase==="A";
@@ -947,13 +966,20 @@ export function SessionScreen({session,block,blockIdx,totalBlocks,setNum,phase,i
       {/* Per-set progress ticks — pulled up under the weight block so the
           middle carries the session's state, not empty ground. Day-key
           coloured: a session identifier, not measured data. */}
-      <div style={{padding:"14px 20px 0",display:"flex",gap:6}}>
+      {/* A finished block seals: the gaps close and the ticks run together
+          into one bar. */}
+      <div data-sealed={blockDone||undefined} className="hw-seal" style={{padding:"14px 20px 0",display:"flex",gap:blockDone?0:6}}>
         {/* The last set's tick shows the day key faintly before it is logged. */}
         {Array.from({length:block.sets}).map((_,i)=>(
           <div key={i} data-tick={i} style={{flex:1,height:3,background:i<setNum-1||(lastSet&&i===setNum-1)?T.progress:T.rule,
             opacity:lastSet&&i===setNum-1?0.45:1,transition:`background 300ms ${T.ease}`}}/>
         ))}
       </div>
+      {liveBest&&(
+        <Fade>
+          <div style={{padding:"8px 20px 0",fontSize:12,color:T.ink2}}>Best: <BestSet best={liveBest}/></div>
+        </Fade>
+      )}
       </>}
 
       {/* The session ledger (§12.4) — the middle belongs to logged sets
@@ -1087,7 +1113,8 @@ export function SessionScreen({session,block,blockIdx,totalBlocks,setNum,phase,i
               <button
                 onClick={()=>{if(restActive){setRestActive(false);setRestRemain(block.rest);}else{setRestRemain(block.rest);setRestActive(true);}}}
                 aria-label={restActive?`Resting, ${restStr} left — tap to skip`:"Start rest timer"}
-                className={restActive?"hw-rest-ring hw-breathe":"hw-rest-ring"}
+                className={restActive?"hw-rest-ring hw-breathe":exhale?"hw-rest-ring hw-exhale":"hw-rest-ring"}
+                onAnimationEnd={(e)=>{if(e.animationName==="hwExhale") setExhale(false);}}
                 style={{width:58,height:58,flexShrink:0,borderRadius:"50%",
                   // The last ten seconds step the border from the day key to ink.
                   border:`1px solid ${restActive?(restRemain<=REST_LAST_SECONDS?T.ink:T.progress):T.rule}`,
@@ -1129,7 +1156,7 @@ export function SessionScreen({session,block,blockIdx,totalBlocks,setNum,phase,i
                 </button>
               </>
             ):(
-              <button ref={logBtnRef} className="forge-press forge-lift" {...pressLiftHandlers} onClick={()=>{haptic.tap();onLog();}}
+              <button ref={logBtnRef} className={exhale?"forge-press forge-lift hw-ready":"forge-press forge-lift"} {...pressLiftHandlers} onClick={()=>{haptic.tap();onLog();}}
                 style={{flex:1,height:56,background:T.commit,border:"none",borderRadius:T.r,cursor:"pointer",
                   display:"flex",alignItems:"center",justifyContent:"center",
                   fontFamily:T.text,fontSize:17,fontWeight:500,color:T.commitInk,boxShadow:T.elevStrong}}>
@@ -1391,7 +1418,7 @@ const NEXT_DAY_MSG = {
   ],
 };
 
-export function DoneScreen({session,profileName,workingWeights,sessionStartWeights={},userWeek=WEEK,onHome,deloadCompleted=false,returnGapDays=null,record=null,history=[]}){
+export function DoneScreen({session,profileName,workingWeights,sessionStartWeights={},userWeek=WEEK,onHome,deloadCompleted=false,deloadLine=null,returnGapDays=null,record=null,history=[]}){
   // `base` = what the user lifted at SESSION START (snapshotted at
   // readiness). Falls back to the current working weight if no snapshot.
   // A main lift with no counted set in the record was not trained today.
@@ -1404,18 +1431,7 @@ export function DoneScreen({session,profileName,workingWeights,sessionStartWeigh
   const summaryLine = sessionSummaryLine(record);
   // A main lift's new best: today's top set beats every earlier one
   // (liftBests over the history before today's record).
-  const newBests = useMemo(() => {
-    if (!record) return {};
-    const same = (a, b) => !!a && !!b && a.est1RM === b.est1RM && a.weight === b.weight && String(a.reps) === String(b.reps);
-    const prior = liftBests(history), mine = liftBests([record]), all = liftBests([...history, record]);
-    /** @type {Record<string, any>} */
-    const out = {};
-    for (const [name, b] of Object.entries(mine)) {
-      if (b.loadType === "assisted_bodyweight" || !prior[name]) continue;
-      if (same(all[name], b) && !same(prior[name], b)) out[name] = b;
-    }
-    return out;
-  }, [record, history]);
+  const newBests = useMemo(() => newBestsIn(history, record), [record, history]);
 
   // Pick a random headline pair, stable for this render
   const [hi] = useState(()=>DONE_HEADLINES[Math.floor(Math.random()*DONE_HEADLINES.length)]);
@@ -1479,7 +1495,7 @@ export function DoneScreen({session,profileName,workingWeights,sessionStartWeigh
       {deloadCompleted && (
         <Fade d={240}>
           <div style={{marginTop:24,textAlign:"center",fontSize:14,color:T.ink2}}>
-            Deload complete. Welcome back.
+            {deloadLine ?? "Deload complete. Welcome back."}
           </div>
         </Fade>
       )}
