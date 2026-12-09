@@ -633,7 +633,9 @@ export function SessionScreen({session,block,blockIdx,totalBlocks,setNum,phase,i
     return newBestsIn(history,rec)[activeEx.name]??null;
   },[block.type,travel,activeEx,loggedSets,loggedFor,history,todayIso]);
   // The rest ring's out-breath: rest that runs out (not one tapped away)
-  // ends on one slow exhale instead of stopping mid-breath.
+  // ends on one slow exhale instead of stopping mid-breath, and Log answers
+  // it (hw-ready): a 1 px rise and a brief softening in tone, settling back
+  // to the commit black. Tone only, never a hue: commits stay black.
   const [exhale,setExhale]=useState(false);
   const [wasResting,setWasResting]=useState(restActive);
   if(wasResting!==restActive){
@@ -1154,7 +1156,7 @@ export function SessionScreen({session,block,blockIdx,totalBlocks,setNum,phase,i
                 </button>
               </>
             ):(
-              <button ref={logBtnRef} className="forge-press forge-lift" {...pressLiftHandlers} onClick={()=>{haptic.tap();onLog();}}
+              <button ref={logBtnRef} className={exhale?"forge-press forge-lift hw-ready":"forge-press forge-lift"} {...pressLiftHandlers} onClick={()=>{haptic.tap();onLog();}}
                 style={{flex:1,height:56,background:T.commit,border:"none",borderRadius:T.r,cursor:"pointer",
                   display:"flex",alignItems:"center",justifyContent:"center",
                   fontFamily:T.text,fontSize:17,fontWeight:500,color:T.commitInk,boxShadow:T.elevStrong}}>

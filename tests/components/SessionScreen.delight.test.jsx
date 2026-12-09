@@ -75,9 +75,11 @@ describe("rest ends on an out-breath", () => {
     expect(ring().className).toContain("hw-breathe");
     rerender(<SessionScreen {...props({ setNum: 2, loggedSets: [set(100, 5)], restActive: false, restRemain: 0 })} />);
     expect(ring().className).toContain("hw-exhale");
+    expect(screen.getByText("Log set").closest("button").className).toContain("hw-ready");
     cleanup();
     const { rerender: r2 } = render(<SessionScreen {...props({ setNum: 2, loggedSets: [set(100, 5)], restActive: true, restRemain: 40 })} />);
     r2(<SessionScreen {...props({ setNum: 2, loggedSets: [set(100, 5)], restActive: false, restRemain: 180 })} />);
     expect(ring().className).not.toContain("hw-exhale");
+    expect(screen.getByText("Log set").closest("button").className).not.toContain("hw-ready");
   });
 });

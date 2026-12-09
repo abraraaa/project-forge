@@ -893,6 +893,15 @@ body.forge-diag-no-pluslighter ::view-transition-new(root) {
   .hw-exhale.hw-rest-ring { transition-duration: 600ms !important; }
 }
 
+/* Log answers the out-breath: it rises 1 px and softens a touch towards the
+   ground, then settles back to the commit colour. Tone, not hue. */
+@keyframes hwReady {
+  0%   { transform: translateY(0); background-color: var(--commit); }
+  35%  { transform: translateY(-1px); background-color: color-mix(in oklab, var(--commit) 86%, var(--ground)); }
+  100% { transform: translateY(0); background-color: var(--commit); }
+}
+.hw-ready { animation: hwReady 600ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+
 /* Back on Home after a session, today's tick fills in its day key once,
    from the left, after the strip has faded up. */
 @keyframes hwTickLand {
@@ -907,7 +916,7 @@ body.forge-diag-no-pluslighter ::view-transition-new(root) {
 /* A finished block's set ticks close their gaps into one bar. */
 .hw-seal { transition: gap 320ms cubic-bezier(0.22, 1, 0.36, 1); }
 @media (prefers-reduced-motion: reduce) {
-  .hw-exhale, .hw-tick-land { animation: none; }
+  .hw-exhale, .hw-tick-land, .hw-ready { animation: none; }
   .hw-seal { transition: none; }
 }
 
