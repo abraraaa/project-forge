@@ -50,6 +50,11 @@ describe("a best, said once, mid-session", () => {
     expect(screen.getByText(/^Best:/).textContent.replace(/\s+/g, " ")).toBe("Best: 105 kg × 4");
   });
 
+  it("never credits another lift's sets after a swap", () => {
+    render(<SessionScreen {...props({ setNum: 2, loggedSets: [set(105, 4)], loggedFor: "Barbell Front Squat" })} />);
+    expect(screen.queryByText(/^Best:/)).toBeNull();
+  });
+
   it("stays quiet when it doesn't, on a first-ever lift, or off a main lift", () => {
     render(<SessionScreen {...props({ setNum: 2, loggedSets: [set(100, 5)] })} />);
     expect(screen.queryByText(/^Best:/)).toBeNull();

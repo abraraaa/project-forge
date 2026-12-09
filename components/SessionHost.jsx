@@ -1138,6 +1138,9 @@ export default function SessionHost({ mode = null } = {}) {
   // resume). Powers the logged-set rows with their heat marks on the
   // session screen; for supersets the active exercise's side is shown.
   const [loggedSets, setLoggedSets] = useState([]);
+  // Whose sets the ledger shows: after a swap with nothing logged on the new
+  // lift, they are still the old lift's.
+  const [loggedFor, setLoggedFor] = useState(null);
   useEffect(() => {
     // Mirrors the mutable draft (external store) into render state after
     // each advance; keyed deps make it converge in one pass, no cascade.
@@ -1156,6 +1159,7 @@ export default function SessionHost({ mode = null } = {}) {
       if (li < logged.length) rows.push(logged[li]);
     }
     setLoggedSets(rows);
+    setLoggedFor(name ?? null);
   }, [flow, blockIdx, setNum, phase, block?.id, activeEx?.name]);
 
   // ─── Render ────────────────────────────────────────────────────────────────
@@ -1174,7 +1178,7 @@ export default function SessionHost({ mode = null } = {}) {
     // (the drum's dot marks it).
     planWeights, setPlanWeights: setSessionWeights, planReps, setPlanReps: setSessionReps,
     prescribedReps, coachLine: cardLine, travel,
-    history, loggedSets,
+    history, loggedSets, loggedFor,
     awaitRpe, ssRoundDone,
     restActive, restRemain, setRestActive, setRestRemain,
     onCommit: commitLog, onLog: handleLog, onSkip: handleSkip, roundSkips, blockSkipped: blockSkipped, canUndoSkip, onUndoSkip: handleUndoSkip, onUndoRoundSkip: handleUndoRoundSkip, onQuit: handleQuit,

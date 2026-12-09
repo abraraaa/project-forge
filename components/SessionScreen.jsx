@@ -573,7 +573,7 @@ function RoundRecap({ round, of, label, sides, skipped = [], onEdit, onUndo }) {
 }
 
 // ─── Session ──────────────────────────────────────────────────────────────────
-export function SessionScreen({session,block,blockIdx,totalBlocks,setNum,phase,isSS,blockSets,nextExName=null,onNext,backTo=null,onJumpToBlock,activeEx,resolvedExA,resolvedExB,resolvedEx,swapKey,onSwap,showVid,setShowVid,getW,getR,editTarget,setEditTarget,planWeights={},setPlanWeights,planReps={},setPlanReps,prescribedReps={},coachLine=null,travel=false,history=[],loggedSets=[],awaitRpe,ssRoundDone,restActive,restRemain,setRestActive,setRestRemain,onCommit,onLog,onSkip,roundSkips=[],blockSkipped=false,canUndoSkip=false,onUndoSkip,onUndoRoundSkip,onQuit,onShowOverview,bodyweight,addedLoads={},setAddedLoad,canReach=false,reachStep=2.5,reachArmed=false,onTakeReach,onDeclineReach,deloadDay=null,deloadBase=null,maxSets=null}){
+export function SessionScreen({session,block,blockIdx,totalBlocks,setNum,phase,isSS,blockSets,nextExName=null,onNext,backTo=null,onJumpToBlock,activeEx,resolvedExA,resolvedExB,resolvedEx,swapKey,onSwap,showVid,setShowVid,getW,getR,editTarget,setEditTarget,planWeights={},setPlanWeights,planReps={},setPlanReps,prescribedReps={},coachLine=null,travel=false,history=[],loggedSets=[],loggedFor=null,awaitRpe,ssRoundDone,restActive,restRemain,setRestActive,setRestRemain,onCommit,onLog,onSkip,roundSkips=[],blockSkipped=false,canUndoSkip=false,onUndoSkip,onUndoRoundSkip,onQuit,onShowOverview,bodyweight,addedLoads={},setAddedLoad,canReach=false,reachStep=2.5,reachArmed=false,onTakeReach,onDeclineReach,deloadDay=null,deloadBase=null,maxSets=null}){
   const [swapEx,setSwapEx]=useState(null);
   const partnerEx=isSS?(phase==="A"?resolvedExB:resolvedExA):null;
   const vidEx    =isSS?(phase==="A"?resolvedExA:resolvedExB):resolvedEx;
@@ -627,10 +627,11 @@ export function SessionScreen({session,block,blockIdx,totalBlocks,setNum,phase,i
   // lift beat every earlier one (the Done recap's newBestsIn, read early).
   const todayIso=useTodayIso();
   const liveBest=useMemo(()=>{
-    if(block.type!=="main"||travel||!activeEx?.name||!loggedSets.some(isCountedSet)) return null;
+    // Only this lift's own sets: after a swap the ledger can still hold the old one's.
+    if(block.type!=="main"||travel||!activeEx?.name||(loggedFor!=null&&loggedFor!==activeEx.name)||!loggedSets.some(isCountedSet)) return null;
     const rec={date:todayIso,blocks:[{type:"main",exercises:[{name:activeEx.name,loadType:getLoadType(activeEx),sets:loggedSets}]}]};
     return newBestsIn(history,rec)[activeEx.name]??null;
-  },[block.type,travel,activeEx,loggedSets,history,todayIso]);
+  },[block.type,travel,activeEx,loggedSets,loggedFor,history,todayIso]);
   // The rest ring's out-breath: rest that runs out (not one tapped away)
   // ends on one slow exhale instead of stopping mid-breath.
   const [exhale,setExhale]=useState(false);
