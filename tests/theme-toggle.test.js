@@ -74,7 +74,7 @@ describe("parse-time application (layout.jsx)", () => {
     expect(layout).toContain('":theme"');
     // color-scheme is the single mechanism — the script sets it inline
     // (inline beats stylesheet) and touches nothing else.
-    expect(layout).toMatch(/style\.colorScheme\s*=\s*t/);
+    expect(layout).toMatch(/style\.colorScheme\s*=\s*t==="light"\?"only light":t/);
     expect(layout).not.toContain("dataset.theme");
     // data-mode (the substrate's image key) is stamped for every state,
     // auto included — otherwise dark-auto launches paint the bone-tuned
@@ -102,8 +102,9 @@ describe("lib/theme.js — three states, per profile", () => {
     expect(window.localStorage.getItem("forge:sam:theme")).toBe('"dark"');
     expect(getThemePreference("sam")).toBe("dark");
 
+    // Picked light opts out of Safari's Adaptive Dark Mode.
     applyThemePreference("sam", "light");
-    expect(document.documentElement.style.colorScheme).toBe("light");
+    expect(document.documentElement.style.colorScheme).toBe("only light");
     expect(getThemePreference("sam")).toBe("light");
   });
 
@@ -168,6 +169,12 @@ describe("lib/theme.js — three states, per profile", () => {
       // Idempotent: re-stamping the same state must NOT mint a transition.
       stampTheme("dark");
       expect(vt).toHaveBeenCalledTimes(1);
+      // Browsers hand "only light" back as "light only": still idempotent.
+      stampTheme("light");
+      expect(vt).toHaveBeenCalledTimes(2);
+      document.documentElement.style.colorScheme = "light only";
+      stampTheme("light");
+      expect(vt).toHaveBeenCalledTimes(2);
     } finally {
       delete document.startViewTransition;
       stampTheme("auto");

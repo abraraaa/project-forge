@@ -152,7 +152,8 @@ export default function RootLayout({ children }) {
         {/* Appearance override, applied at PARSE time. The Profile toggle
             (lib/theme.js) stores a PER-PROFILE preference; profile
             resolution is itself just a localStorage read (forge:active),
-            so the active profile's mode lands before first paint. Without
+            so the active profile's mode lands before first paint. Picked light is
+            "only light" (see lib/theme.js stampTheme). Without
             this blocking script every launch would paint the system mode
             and then snap — the same flash class the inline background
             below exists to prevent. Auto stores nothing, so the default
@@ -160,7 +161,7 @@ export default function RootLayout({ children }) {
         <script
           dangerouslySetInnerHTML={{
             __html:
-              'try{var d=document.documentElement,p=JSON.parse(localStorage.getItem("forge:active")||"null"),t=p?JSON.parse(localStorage.getItem("forge:"+p+":theme")||"null"):null;if(t==="light"||t==="dark"){d.style.colorScheme=t}d.dataset.mode=(t==="light"||t==="dark")?t:(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light")}catch(e){}',
+              'try{var d=document.documentElement,p=JSON.parse(localStorage.getItem("forge:active")||"null"),t=p?JSON.parse(localStorage.getItem("forge:"+p+":theme")||"null"):null;if(t==="light"||t==="dark"){d.style.colorScheme=t==="light"?"only light":t}d.dataset.mode=(t==="light"||t==="dark")?t:(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light")}catch(e){}',
           }}
         />
         {/* Parse-time ground tone — see the <html> style note. One rule:
