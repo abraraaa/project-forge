@@ -1444,7 +1444,7 @@ function OnboardingScreen({ onContinue }) {
   return (
     <div style={{
       ...LAUNCH_COLUMN, paddingBottom: "max(28px, calc(env(safe-area-inset-bottom, 0px) + 16px))",
-      minHeight: "100svh", boxSizing: "border-box", display: "flex", flexDirection: "column",
+      minHeight: "calc(100svh - env(safe-area-inset-top, 0px))", boxSizing: "border-box", display: "flex", flexDirection: "column",
       background: "transparent",
       fontFamily: T.text, color: T.ink, WebkitFontSmoothing: "antialiased",
       position: "relative", overflow: "hidden",
@@ -1482,7 +1482,7 @@ function OnboardingScreen({ onContinue }) {
           </div>
         </div>
         <p style={{ fontSize: 16, color: T.ink2, lineHeight: 1.6, marginTop: 14 }}>
-          Say how each set felt. Easy, and next time the bar gets heavier. Hard, and it waits for you to catch up.
+          Say how each set felt. Easy, and next time the bar gets heavier. Hard, and it holds or eases back until you catch up.
         </p>
       </Fade>
 

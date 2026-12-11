@@ -44,6 +44,7 @@ const DAY_GROUPS = [
 // stays off the heat ramp: a warm neutral, deepest in the productive band
 // (MEV to MAV), a step lighter when high (MAV to MRV). Under-MEV keeps steel (the under-dosed outsider); beyond-MRV is
 // hatched, never just darker.
+const STRIPE = `repeating-linear-gradient(90deg, ${T.tint[3]} 0 2px, transparent 2px 4px)`;
 const BAND_COLOUR = {
   under_mev:  T.under,
   productive: `color-mix(in oklab, ${T.ink2} 62%, transparent)`,
@@ -906,7 +907,12 @@ function DoseCell({ muscle, sets, target, status, open, onToggle, rise = null })
   const mev = target ? (target.mev / barMax) * 100 : null;
   const mrv = target ? (target.mrv / barMax) * 100 : null;
   const over = target && sets > target.mrv;
-  const colour = status === "under_mev" ? T.under : status === "untargeted" ? T.tint[1] : status === "high" ? T.tint[2] : T.tint[3];
+  const mav = target ? (target.mav / barMax) * 100 : null;
+  const colour = status === "under_mev" ? T.under : status === "untargeted" ? T.tint[1] : T.tint[3];
+  // Past MAV a set still counts but buys less: that stretch is drawn in
+  // stripes of the same eucalyptus, so the mark keeps its contrast.
+  const pastMav = mav != null && sets > target.mav;
+  const solid = over ? mrv : fill;
   return (
     <div role="button" tabIndex={0} onClick={onToggle} aria-expanded={open}
       onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onToggle(); } }}
@@ -918,7 +924,8 @@ function DoseCell({ muscle, sets, target, status, open, onToggle, rise = null })
         <span style={{fontFamily:T.measured,fontSize:13,color:status==="under_mev"?T.under:T.ink}}>{sets}</span>
       </div>
       <div style={{position:"relative",height:6,marginTop:6,background:T.well}} aria-hidden="true">
-        <div className={rise != null ? "dose-rise" : undefined} style={{position:"absolute",left:0,top:0,height:6,width:`${over ? mrv : fill}%`,background:colour,...(rise != null ? { animationDelay: `${rise}ms` } : null)}}/>
+        <div className={rise != null ? "dose-rise" : undefined} style={{position:"absolute",left:0,top:0,height:6,width:`${pastMav ? mav : solid}%`,background:colour,...(rise != null ? { animationDelay: `${rise}ms` } : null)}}/>
+        {pastMav && <div className={rise != null ? "dose-rise" : undefined} style={{position:"absolute",left:`${mav}%`,top:0,height:6,width:`${solid - mav}%`,background:STRIPE,...(rise != null ? { animationDelay: `${rise}ms` } : null)}}/>}
         {over && <div style={{position:"absolute",left:`${mrv}%`,top:0,height:6,width:`${fill - mrv}%`,backgroundColor:T.heatOver,backgroundImage:HATCH.auto}}/>}
         {mev != null && <div style={{position:"absolute",left:`${mev}%`,top:-2,width:1,height:10,background:T.ink,opacity:0.35}}/>}
         {mrv != null && <div style={{position:"absolute",left:`${mrv}%`,top:-2,width:1,height:10,background:T.ink,opacity:0.35}}/>}
