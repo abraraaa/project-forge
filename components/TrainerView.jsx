@@ -204,11 +204,19 @@ function RhythmMark({ pct }) {
   );
 }
 
+/** When a look happens: read at the open's reply, never in render. */
+function lookTime() {
+  return Date.now();
+}
+
 /** "14:32", the device's own clock. @param {number} ms */
 function clockTime(ms) {
   const d = new Date(ms);
   return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 }
+
+/** Where the loading pane's hairlines stand, px apart: under the name, the tabs, then the first rows. */
+const PANE_RULES = [28, 44, 36, 36, 36];
 
 /** @type {import("react").CSSProperties} */
 const kickerStyle = { fontSize: 13, color: T.ink2, marginBottom: 8 };
@@ -454,11 +462,22 @@ export default function TrainerView() {
     if (!quiet) window.requestAnimationFrame?.(() => mainRef.current?.scrollIntoView?.({ block: "start", behavior: "smooth" }));
     const r = await call("/api/trainer/client", { ref: c.ref, today: todayLocalIso() });
     if (seq !== paneSeq.current) return;
-    if (r.status === 200 && r.body.view) setPane({ ref: c.ref, state: "ready", client: r.body.client, view: r.body.view, notes: r.body.notes ?? null, self: r.body.self === true });
+    if (r.status === 200 && r.body.view) {
+      setPane({ ref: c.ref, state: "ready", client: r.body.client, view: r.body.view, notes: r.body.notes ?? null, self: r.body.self === true });
+      // This open is now their last look: reopening before the roster
+      // reloads compares against it, so nothing seen is warmed as new twice.
+      if (r.body.self !== true) markLooked(c.ref);
+    }
     else if (r.status === 404) setPane({ ref: c.ref, state: "missing" });
     else if (r.status === 401) { reset(); setPhase("signedOut"); }
     else if (r.status === 403 && r.body.needsTerms) toTerms();
     else setPane({ ref: c.ref, state: "error" });
+  };
+
+  // An open is the trainer's newest look at that client.
+  const markLooked = (ref) => {
+    const at = lookTime();
+    setClients((cs) => cs.map((x) => (x.ref === ref ? { ...x, lastLooked: at } : x)));
   };
 
   const openRow = (i, c) => {
@@ -822,7 +841,15 @@ export default function TrainerView() {
             {clients.length === 0 ? EMPTY_ROSTER : "Pick a client to see their training."}
           </p>
         )}
-        {shown?.state === "loading" && <div role="status" style={{ fontSize: 13, color: T.ink2 }}>One moment</div>}
+        {shown?.state === "loading" && (
+          <div role="status" data-pane-wait="">
+            <span style={SR_ONLY}>One moment</span>
+            {PANE_RULES.map((top, i) => (
+              <span key={i} aria-hidden="true" className="forge-pane-rule"
+                style={{ display: "block", height: 1, background: T.ruleFaint, marginTop: top, width: i === 0 ? "46%" : "100%", animationDelay: `${150 + 70 * i}ms` }}/>
+            ))}
+          </div>
+        )}
         {(shown?.state === "missing" || shown?.state === "error") && (
           <div>
             <p style={{ fontSize: 15, color: T.ink, margin: "0 0 14px" }}>
@@ -837,6 +864,7 @@ export default function TrainerView() {
           </div>
         )}
         {shown?.state === "ready" && (
+          <div key={shown.ref} className="forge-pane-in" data-pane-in="">
           <TrainerClientView key={shown.ref} client={shown.client} view={shown.view} self={shown.self}
             lastLooked={open.lastLooked} now={loadedAt} onRemove={shown.self ? undefined : () => removeClient(shown.ref)}
             onChange={shown.self ? undefined : (body) => changePlan(shown.ref, body)}
@@ -848,6 +876,7 @@ export default function TrainerView() {
             onRunSession={shown.self ? undefined : (letter) => runSession(shown.ref, letter)}
             unsent={!shown.self && unsent?.ref === shown.ref ? unsent.draft : null}
             signal={!shown.self && selected >= 0 ? clients[selected].signal ?? null : null} onClose={closeClient}/>
+          </div>
         )}
       </div>
 

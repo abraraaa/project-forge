@@ -69,13 +69,13 @@ describe("login-verify quiet", () => {
     expect(res.status).toBe(200);
     expect(mintAuthToken.mock.calls).toEqual([
       [{ identity: IDENTITY, ttlMs: 3600000, credentialId: "c1" }],
-      [{ identity: IDENTITY, ttlMs: 7 * 86400000, scope: "photos" }],
+      [{ identity: IDENTITY, ttlMs: 3600000, scope: "photos" }],
       [{ identity: IDENTITY, ttlMs: 30 * 86400000, scope: "sync" }],
     ]);
     const cookies = Object.fromEntries(res.cookies.getAll().map((c) => [c.name, c]));
     expect(Object.keys(cookies).sort()).toEqual(["hw_photos", "hw_sync"]);
     expect(cookies.hw_photos).toMatchObject({
-      value: "tok-photos", httpOnly: true, secure: true, sameSite: "strict", path: "/api/photos", maxAge: 7 * 86400,
+      value: "tok-photos", httpOnly: true, secure: true, sameSite: "strict", path: "/api/photos", maxAge: 3600,
     });
     expect(cookies.hw_sync).toMatchObject({
       value: "tok-sync", httpOnly: true, secure: true, sameSite: "strict", path: "/api/sync", maxAge: 30 * 86400,

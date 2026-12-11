@@ -500,6 +500,20 @@ describe("TrainerView: a client", () => {
     expect(server.calls.some((c) => c.url.includes("hwg_"))).toBe(false);
   });
 
+  it("an open becomes the last look: reopening before the roster reloads hands the pane that open's time", async () => {
+    signedIn();
+    await mount();
+    fireEvent.click(screen.getByText("Alex"));
+    await flush();
+    expect(panes.props.at(-1).lastLooked).toBeNull();
+    const before = Date.now();
+    fireEvent.click(screen.getAllByText("Bea")[0]);
+    await flush();
+    fireEvent.click(screen.getAllByText("Alex")[0]);
+    await flush();
+    expect(panes.props.at(-1).lastLooked).toBeGreaterThanOrEqual(before - 5000);
+  });
+
   it("opens in the pane; history holds an index, the URL stays /trainer; Back clears it", async () => {
     signedIn();
     const { container } = await mount();
