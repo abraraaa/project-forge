@@ -22,8 +22,8 @@ export const metadata = pageMeta({
 });
 
 // How much of a set the movement credits in total, drawn: the primary
-// muscle's whole set in full eucalyptus, each secondary share after it in a
-// lighter step. Wide = a compound that feeds many muscles; short = isolation.
+// muscle's whole set in full eucalyptus, each secondary share after it in
+// striped eucalyptus. Wide = a compound that feeds many muscles; short = isolation.
 const CREDIT_MAX = 3;
 function CreditBar({ entry }) {
   const W = 64;
@@ -33,7 +33,9 @@ function CreditBar({ entry }) {
     <span role="img" aria-label={`Credits ${entry.totalCredit} sets across ${1 + entry.secondary.length} muscles`}
       style={{ display: "inline-flex", alignItems: "center", gap: 1, width: W, flexShrink: 0, alignSelf: "center" }}>
       <span style={{ width: px(1), height: 6, background: T.tint[3] }} />
-      {sec > 0 && <span style={{ width: px(sec), height: 6, background: T.tint[1] }} />}
+      {/* Secondary: full-strength eucalyptus in fine stripes, so it reads lighter
+          than the primary yet each mark keeps 3:1 on the ground. */}
+      {sec > 0 && <span style={{ width: px(sec), height: 6, background: "repeating-linear-gradient(90deg, var(--data) 0 2px, transparent 2px 4px)" }} />}
     </span>
   );
 }

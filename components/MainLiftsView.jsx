@@ -7,7 +7,8 @@ import { useRouter } from "next/navigation";
 import { withNavTransition } from "@/lib/nav-transitions";
 import { T, DISPLAY } from "@/lib/tokens";
 import { P, H } from "@/lib/storage";
-import { startWeightFor, deriveMuscleAnchors } from "@/lib/lift-translations";
+import { deriveMuscleAnchors } from "@/lib/lift-translations";
+import { planStartWeight, loadTypeOfName, catalogueTemplateWeight } from "@/lib/programme-resolve";
 import { saveMainLiftCore, stashRotationSummary } from "@/lib/profile-actions";
 import { isValidMainLiftChoice } from "@/lib/programme";
 import { Fade } from "@/components/ui";
@@ -27,7 +28,13 @@ export default function MainLiftsView() {
     const who = P.getActive();
     return { working: P.getWeights(who), anchors: deriveMuscleAnchors(H.get(who)) };
   });
-  const startKg = (name) => (basis ? startWeightFor({ name }, { ...basis, template: null }) : null);
+  // Same resolution a session uses: catalogue load maths (per_db snaps to
+  // whole kilos) and the lift's own template as the last rung.
+  const startKg = (name) => {
+    if (!basis) return null;
+    const loadType = loadTypeOfName(name);
+    return planStartWeight({ name, loadType }, { ...basis, template: catalogueTemplateWeight(name, loadType) });
+  };
 
   useEffect(() => {
     if (!current) router.replace("/");

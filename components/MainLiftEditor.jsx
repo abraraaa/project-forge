@@ -25,7 +25,7 @@ export default function MainLiftEditor({ mainLifts = {}, onChange, startKg = nul
                 return (
                   <button key={opt} onClick={()=>onChange(canonical, opt)}
                     aria-pressed={sel}
-                    aria-label={`${opt}${opt === canonical ? ", programme default" : ""}${kg ? `, ${sel ? "working at" : "starts at"} ${kg} kg` : ""}`}
+                    aria-label={`${opt}${opt === canonical ? ", programme default" : ""}${kg != null ? `, ${sel ? "working at" : "starts at"} ${kg} kg` : ""}`}
                     style={{
                       padding:"7px 11px",borderRadius:T.rSm,cursor:"pointer",
                       fontFamily:T.text,fontSize:13,

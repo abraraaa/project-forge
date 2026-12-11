@@ -23,7 +23,7 @@ export default function BandFigure({ muscle = "Chest" }) {
       aria-label={`${muscle}: MEV ${t.mev}, MAV ${t.mav}, MRV ${t.mrv} weighted sets per week`}>
       <div aria-hidden="true" style={{ position: "relative", height: 72 }}>
         <div style={{ position: "absolute", left: 0, right: 0, top: 28, height: 14, background: T.well }} />
-        <div style={{ position: "absolute", left: 0, width: pct(t.mev), top: 28, height: 14, background: T.under, opacity: 0.35 }} />
+        <div style={{ position: "absolute", left: 0, width: pct(t.mev), top: 28, height: 14, background: T.under }} />
         <div style={{ position: "absolute", left: pct(t.mev), width: `calc(${pct(t.mrv)} - ${pct(t.mev)})`, top: 28, height: 14, background: T.tint[3] }} />
         <div style={{ position: "absolute", left: pct(t.mrv), right: 0, top: 28, height: 14, backgroundColor: T.heatOver, backgroundImage: HATCH.auto, opacity: 0.6 }} />
         {tick("MEV", t.mev)}{tick("MAV", t.mav)}{tick("MRV", t.mrv)}

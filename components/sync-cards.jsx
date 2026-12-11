@@ -197,7 +197,7 @@ export function SyncNowRow({ profile, hasPasskey = undefined }) {
       ? "Tap to confirm it's you and resume"
       : status.lastSync
         // The status line above already says when; this row says what a tap does.
-        ? "Send and fetch everything now"
+        ? "Send your latest now"
         : "Never synced";
 
   return (
