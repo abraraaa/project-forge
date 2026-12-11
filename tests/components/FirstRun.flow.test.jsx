@@ -476,7 +476,7 @@ describe("the first-run intro opens on the launch masthead's head", () => {
     }
     expect.soft(intro.column.justifyContent).toBe("");
     // The rest of the intro is unchanged, after the lede.
-    expect(screen.getByText(/^Three strength sessions, A, B and C/)).toBeTruthy();
+    expect(screen.getByText(/^Three sessions\. A, B and C/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Begin" })).toBeTruthy();
   });
 });

@@ -41,20 +41,20 @@ const DAY_GROUPS = [
 ];
 
 // Band status → colour. Volume is planned work, not effort felt, so it
-// stays off the heat ramp: a warm neutral that deepens a step in the sweet
-// spot. Under-MEV keeps steel (the under-dosed outsider); beyond-MRV is
+// stays off the heat ramp: a warm neutral, deepest in the productive band
+// (MEV to MAV), a step lighter when high (MAV to MRV). Under-MEV keeps steel (the under-dosed outsider); beyond-MRV is
 // hatched, never just darker.
 const BAND_COLOUR = {
   under_mev:  T.under,
-  low:        `color-mix(in oklab, ${T.ink3} 45%, transparent)`,
-  optimal:    `color-mix(in oklab, ${T.ink2} 62%, transparent)`,
+  productive: `color-mix(in oklab, ${T.ink2} 62%, transparent)`,
+  high:       `color-mix(in oklab, ${T.ink3} 45%, transparent)`,
   over_mrv:   `color-mix(in oklab, ${T.ink2} 62%, transparent)`,
   untargeted: `color-mix(in oklab, ${T.ink3} 30%, transparent)`,
 };
 const BAND_LABEL = {
   under_mev:  "under MEV",
-  low:        "in productive band",
-  optimal:    "in sweet spot",
+  productive: "productive",
+  high:       "high, near MRV",
   over_mrv:   "over MRV",
   untargeted: "untargeted",
 };
@@ -584,7 +584,7 @@ function VolumeLandscape({ trend, audit, totalSessions = 0, openGlossary, arrive
   const census = { judged: 0, inBand: 0, weeks: audit.weeksAnalysed };
   for (const g of groups) for (const r of g.rows) {
     if (r.status && r.status !== "untargeted") census.judged++;
-    if (r.status === "low" || r.status === "optimal") census.inBand++;
+    if (r.status === "productive" || r.status === "high") census.inBand++;
   }
   return <DoseField groups={groups} weeks={weekStarts} openGlossary={openGlossary} census={census} arrive={arrive}/>;
 }
@@ -741,23 +741,23 @@ function BandTerrain({ muscle, series, target, weeks, muted = false }) {
   const fmt = (iso) => (iso ? isoDayMonth(iso) : "");
 
   return (
-    <div aria-label={`${muscle}, last ${v.length} weeks: ${v.join(", ")} sets${target ? `. MEV ${target.mev}, MAV ${target.mav}, MRV ${target.mrv}. ${judged} of ${v.length} weeks in the productive band` : ", no landmark"}. Average ${avg} sets per week`}>
+    <div aria-label={`${muscle}, last ${v.length} weeks: ${v.join(", ")} sets${target ? `. MEV ${target.mev}, MAV ${target.mav}, MRV ${target.mrv}. ${judged} of ${v.length} weeks in band` : ", no landmark"}. Average ${avg} sets per week`}>
       <div style={{display:"flex",alignItems:"baseline",justifyContent:"space-between",marginBottom:6,fontSize:11,color:T.ink2}}>
         <span>
           {target
-            ? <><span style={{fontFamily:T.measured}}>{judged}</span> of <span style={{fontFamily:T.measured}}>{v.length}</span> weeks in the productive band</>
+            ? <><span style={{fontFamily:T.measured}}>{judged}</span> of <span style={{fontFamily:T.measured}}>{v.length}</span> weeks in band</>
             : "No landmark for this one — tracked, not programmed"}
         </span>
         <span><span style={{fontFamily:T.measured}}>{avg}</span> avg</span>
       </div>
       <div style={{position:"relative"}}>
-        {/* Bands, bottom-up: below MEV is the steel floor; MEV→MAV grows;
-            MAV→MRV is the sweet spot; past MRV is hatched, never just hotter. */}
+        {/* Bands, bottom-up: below MEV is the steel floor; MEV→MAV is the
+            productive target (deepest); MAV→MRV still grows, a step lighter; past MRV is hatched, never just hotter. */}
         {target && (
           <div aria-hidden="true">
             {target.mev > 0 && <div style={band(0, target.mev, T.under, 0.16)}/>}
-            <div style={band(target.mev, target.mav, T.tint[2], 0.7)}/>
-            <div style={band(target.mav, target.mrv, T.tint[3], 0.45)}/>
+            <div style={band(target.mev, target.mav, T.tint[3], 0.45)}/>
+            <div style={band(target.mav, target.mrv, T.tint[2], 0.7)}/>
             {top > target.mrv && <div style={band(target.mrv, top, T.heatOver, 0.30, true)}/>}
           </div>
         )}
@@ -906,7 +906,7 @@ function DoseCell({ muscle, sets, target, status, open, onToggle, rise = null })
   const mev = target ? (target.mev / barMax) * 100 : null;
   const mrv = target ? (target.mrv / barMax) * 100 : null;
   const over = target && sets > target.mrv;
-  const colour = status === "under_mev" ? T.under : status === "untargeted" ? T.tint[1] : status === "low" ? T.tint[2] : T.tint[3];
+  const colour = status === "under_mev" ? T.under : status === "untargeted" ? T.tint[1] : status === "high" ? T.tint[2] : T.tint[3];
   return (
     <div role="button" tabIndex={0} onClick={onToggle} aria-expanded={open}
       onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onToggle(); } }}

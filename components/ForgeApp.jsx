@@ -30,7 +30,7 @@ import { todayLocalIso, jsDow, mondayOfWeekIso, addDaysIso } from "@/lib/dates";
 import InstallWalkthrough, { canWalkthroughInstall } from "@/components/InstallWalkthrough";
 import { getThemePreference, stampTheme } from "@/lib/theme";
 import BreatherModal from "@/components/BreatherModal";
-import { T, DISPLAY, heatMarkHeight, heatMark } from "@/lib/tokens";
+import { T, DISPLAY, heatMarkHeight, heatMark, heatForRpe } from "@/lib/tokens";
 import { shouldOfferDeload, startDeload, dismissDeloadOffer, repTargetRepairs } from "@/lib/progression";
 import { applySessionToEngine } from "@/lib/session-engine";
 import { scheduledPlan, deloadSessionSets, NO_DELOAD_SETS } from "@/lib/programme-resolve";
@@ -1443,7 +1443,8 @@ export default function ForgeApp(){
 function OnboardingScreen({ onContinue }) {
   return (
     <div style={{
-      ...LAUNCH_COLUMN, paddingBottom: 48,
+      ...LAUNCH_COLUMN, paddingBottom: "max(28px, calc(env(safe-area-inset-bottom, 0px) + 16px))",
+      minHeight: "100svh", boxSizing: "border-box", display: "flex", flexDirection: "column",
       background: "transparent",
       fontFamily: T.text, color: T.ink, WebkitFontSmoothing: "antialiased",
       position: "relative", overflow: "hidden",
@@ -1457,21 +1458,36 @@ function OnboardingScreen({ onContinue }) {
           an element as an LCP candidate in Chromium. */}
       <LaunchHead />
 
-      {/* Two support lines: the A/B/C rotation and effort-led progression.
-          Everything else is asked for after the name. */}
+      {/* The promise, felt: one set as the app will show it, its effort mark
+          warming to the RPE it was logged at. Heat here IS effort (a logged
+          set), never garnish. Then the commit, low in the thumb zone. */}
       <Fade d={120}>
-        <p style={{ fontSize: 15, color: T.ink2, lineHeight: 1.65, marginTop: 24, marginBottom: 14 }}>
-          Three strength sessions, A, B and C, always in that order. Miss a day and the next one waits for you.
+        <p style={{ fontSize: 16, color: T.ink2, lineHeight: 1.6, marginTop: 26 }}>
+          Three sessions. A, B and C, always in that order. Miss a day and the next one waits for you.
         </p>
-        <p style={{ fontSize: 15, color: T.ink2, lineHeight: 1.65, marginBottom: 30 }}>
-          Tell us how each set felt. That sets your next weight: more when it was easy, less when it wasn&rsquo;t.
+      </Fade>
+      <Fade d={240}>
+        <div aria-hidden="true" style={{ marginTop: 26, padding: "16px 18px", background: T.surface, boxShadow: T.elev, borderRadius: T.r, display: "flex", alignItems: "center", gap: 14 }}>
+          <div style={{ flex: 1 }}>
+            <div style={{ fontSize: 13, color: T.ink2 }}>Squat · set 3</div>
+            <div style={{ marginTop: 4, display: "flex", alignItems: "baseline", gap: 6 }}>
+              <span style={{ fontFamily: T.measured, fontSize: 30, fontWeight: 300, letterSpacing: "-0.03em", color: T.ink }}>60</span>
+              <span style={{ fontSize: 13, color: T.ink2 }}>kg ×</span>
+              <span style={{ fontFamily: T.measured, fontSize: 20, color: T.ink }}>5</span>
+            </div>
+          </div>
+          <div style={{ textAlign: "right" }}>
+            <div className="hw-heat-arrive" style={/** @type {any} */ ({ width: 44, height: heatMarkHeight(8), borderRadius: T.rMark, marginLeft: "auto", ...heatMark(8), "--heat-to": heatForRpe(8), "--t-bloom": "1400ms", animationDelay: "700ms" })} />
+            <div style={{ fontSize: 12, color: T.ink2, marginTop: 8 }}>felt like <span style={{ fontFamily: T.measured }}>8</span></div>
+          </div>
+        </div>
+        <p style={{ fontSize: 16, color: T.ink2, lineHeight: 1.6, marginTop: 14 }}>
+          Say how each set felt. Easy, and next time the bar gets heavier. Hard, and it waits for you to catch up.
         </p>
       </Fade>
 
-      {/* §14: no ramp strip — heat is never garnish. Commit is the
-          standard commit: 56px,
-          12px radius, a plain verb of work. */}
-      <Fade d={320}>
+      <div style={{ flex: 1, minHeight: 28 }} />
+      <Fade d={360}>
         <button className="forge-press" onClick={() => onContinue()} style={{
           width: "100%", height: 56,
           background: T.commit, border: "none", borderRadius: T.r, cursor: "pointer",

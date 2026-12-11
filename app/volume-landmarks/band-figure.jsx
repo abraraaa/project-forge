@@ -1,6 +1,7 @@
 // app/volume-landmarks/band-figure.jsx
 // The three numbers as one picture: a muscle's week of sets on a rail, the
-// productive window in eucalyptus (muscle credit), under MEV in steel, past
+// productive window (MEV to MAV) in eucalyptus (muscle credit), MAV to MRV a
+// step lighter, under MEV in steel, past
 // MRV hatched. Static and server-rendered; the values come from the same
 // table the audit uses, so the figure can't drift from it.
 import { VOLUME_TARGETS } from "@/lib/volume-audit";
@@ -24,7 +25,8 @@ export default function BandFigure({ muscle = "Chest" }) {
       <div aria-hidden="true" style={{ position: "relative", height: 72 }}>
         <div style={{ position: "absolute", left: 0, right: 0, top: 28, height: 14, background: T.well }} />
         <div style={{ position: "absolute", left: 0, width: pct(t.mev), top: 28, height: 14, background: T.under }} />
-        <div style={{ position: "absolute", left: pct(t.mev), width: `calc(${pct(t.mrv)} - ${pct(t.mev)})`, top: 28, height: 14, background: T.tint[3] }} />
+        <div style={{ position: "absolute", left: pct(t.mev), width: `calc(${pct(t.mav)} - ${pct(t.mev)})`, top: 28, height: 14, background: T.tint[3] }} />
+        <div style={{ position: "absolute", left: pct(t.mav), width: `calc(${pct(t.mrv)} - ${pct(t.mav)})`, top: 28, height: 14, background: T.tint[2] }} />
         <div style={{ position: "absolute", left: pct(t.mrv), right: 0, top: 28, height: 14, backgroundColor: T.heatOver, backgroundImage: HATCH.auto, opacity: 0.6 }} />
         {tick("MEV", t.mev)}{tick("MAV", t.mav)}{tick("MRV", t.mrv)}
       </div>
