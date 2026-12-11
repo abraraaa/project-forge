@@ -619,7 +619,7 @@ body.forge-diag-no-pluslighter ::view-transition-new(root) {
   to   { opacity: 0;   transform: scale(2.4); }
 }
 .hw-best-breath { transform-box: fill-box; transform-origin: center; opacity: 0;
-  animation: hw-best-breath 600ms cubic-bezier(0.22, 1, 0.36, 1) 1350ms both; }
+  animation: hw-best-breath 600ms cubic-bezier(0.22, 1, 0.36, 1) 1350ms forwards; }
 @media (prefers-reduced-motion: reduce) {
   .hw-best-breath { animation: none; display: none; }
 }
