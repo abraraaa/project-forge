@@ -25,7 +25,8 @@
 // build exists.
 
 import { useEffect } from "react";
-import { P, D } from "@/lib/storage";
+import { activeProfile } from "@/lib/local-store";
+import { D } from "@/lib/draft";
 
 const SW_PATH = "/sw.js";
 const UPDATE_CHECK_MS = 60 * 60 * 1000; // 1h between visibility-driven checks
@@ -34,7 +35,7 @@ const UPDATE_CHECK_MS = 60 * 60 * 1000; // 1h between visibility-driven checks
 // past 12h, so this guard releases on its own worst-case.
 function liveSessionDraft() {
   try {
-    const profile = P.getActive();
+    const profile = activeProfile();
     return !!(profile && D.load(profile));
   } catch {
     return false;
@@ -42,6 +43,21 @@ function liveSessionDraft() {
 }
 
 export default function ServiceWorkerRegistrar() {
+  // #42 keeps lib/storage's lifecycle flushes (visibilitychange, pagehide,
+  // online) live on every route. The layout no longer imports storage
+  // statically, so evaluate it once the page is idle: the listeners register
+  // without storage sitting in every page's first-load bundle.
+  useEffect(() => {
+    let cancelled = false;
+    const load = () => { if (!cancelled) import("@/lib/storage").catch(() => {}); };
+    if (window.requestIdleCallback) {
+      const id = window.requestIdleCallback(load, { timeout: 2000 });
+      return () => { cancelled = true; window.cancelIdleCallback?.(id); };
+    }
+    const t = setTimeout(load, 1);
+    return () => { cancelled = true; clearTimeout(t); };
+  }, []);
+
   useEffect(() => {
     if (typeof window === "undefined") return;
     if (!("serviceWorker" in navigator)) return;
