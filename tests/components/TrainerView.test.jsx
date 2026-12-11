@@ -375,7 +375,7 @@ describe("TrainerView: the roster", () => {
   it("your row and the clients are hairline rows; none has a resting fill, the open one carries aria-current and a 3 px ink bar", async () => {
     signedIn();
     await mount();
-    const row = (name) => screen.getByText(name, { selector: "span" }).closest("button");
+    const row = (name) => screen.getAllByText(name, { selector: "span" })[0].closest("button");
     const mark = (btn) => [...btn.children].find((c) => c.style.width === "3px") ?? null;
     expect(row("Your training").style.borderRadius).toBe("");
     for (const name of ["Alex", "Bea"]) expect(row(name).style.borderRadius, name).toBe("");
@@ -528,7 +528,7 @@ describe("TrainerView: a client", () => {
     expect(screen.getByText("Alex", { selector: "span" }).closest("button").getAttribute("aria-current")).toBe("true");
     // Switching clients replaces the entry rather than stacking another.
     const replace = vi.spyOn(window.history, "replaceState");
-    fireEvent.click(screen.getByText("Bea"));
+    fireEvent.click(screen.getAllByText("Bea")[0]);
     await flush();
     expect(replace).toHaveBeenCalledWith({ view: "client", i: 1 }, "");
     expect(push).toHaveBeenCalledTimes(1);
@@ -547,6 +547,38 @@ describe("TrainerView: a client", () => {
     expect(push).not.toHaveBeenCalled();
     expect(container.firstChild.getAttribute("data-view")).toBe("client");
     expect(screen.getByText("You", { selector: "h1" })).toBeTruthy();
+    mm.mockRestore();
+  });
+
+  it("review without the roster: Next opens the following client; on a desk J and K step, never while typing or with a sheet open", async () => {
+    const mm = vi.spyOn(window, "matchMedia").mockImplementation((q) => ({ matches: q === "(min-width: 1024px)", media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }));
+    signedIn();
+    await mount();
+    const opened = () => posts("/api/trainer/client").map((c) => c.body.ref);
+    // Your own training opens by default; its Next is the first client, and J goes there.
+    expect(screen.getByRole("button", { name: /^Next: Alex/ })).toBeTruthy();
+    await act(async () => { fireEvent.keyDown(window, { key: "j" }); });
+    await flush();
+    expect(opened().at(-1)).toBe("hwg_a");
+    fireEvent.click(screen.getByRole("button", { name: /^Next: Bea/ }));
+    await flush();
+    expect(opened().at(-1)).toBe("hwg_b");
+    // K steps back; from the first client it opens your own training.
+    await act(async () => { fireEvent.keyDown(window, { key: "k" }); });
+    await flush();
+    expect(opened().at(-1)).toBe("hwg_a");
+    await act(async () => { fireEvent.keyDown(window, { key: "k" }); });
+    await flush();
+    expect(opened().at(-1)).toBe("me");
+    // A held modifier, or a key typed into a field, opens nobody.
+    const before = opened().length;
+    await act(async () => { fireEvent.keyDown(window, { key: "j", metaKey: true }); });
+    const field = document.createElement("input");
+    document.body.appendChild(field);
+    await act(async () => { fireEvent.keyDown(field, { key: "j" }); });
+    field.remove();
+    await flush();
+    expect(opened().length).toBe(before);
     mm.mockRestore();
   });
 
@@ -610,7 +642,7 @@ describe("TrainerView: a client", () => {
     expect(main.textContent).not.toMatch(/Sharing since|You last looked|Stop seeing/);
     // Switching to a client replaces the entry; Back clears; Forward reopens yours.
     const replace = vi.spyOn(window.history, "replaceState");
-    fireEvent.click(screen.getByText("Alex"));
+    fireEvent.click(screen.getAllByText("Alex")[0]);
     await flush();
     expect(replace).toHaveBeenCalledWith({ view: "client", i: 0 }, "");
     fireEvent.click(screen.getByText("Your training"));

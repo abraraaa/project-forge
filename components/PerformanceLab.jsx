@@ -404,7 +404,8 @@ function StrengthRow({ lift, series, best = null, todayIso, expanded = false, on
         progressive disclosure over resizing. */}
     {expanded && (
       <div style={{padding:"4px 0 14px",animation:`fadeSlide 240ms ${T.ease}`}}>
-        <LineChart series={series} baseIso={cutIso}/>
+        {/* The same out-breath as the trainer's chart: only when the line ends on that best. */}
+        <LineChart series={series} baseIso={cutIso} best={freshBest && series[series.length - 1]?.date === best.date}/>
         {best && <BestLine best={best} todayIso={todayIso}/>}
         {/* Share lives with the trend it shares, so the row keeps its width
             for the lift's name. */}

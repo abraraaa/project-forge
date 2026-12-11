@@ -1,9 +1,13 @@
 // @vitest-environment jsdom
-import { describe, it, expect } from "vitest";
-import { render } from "@testing-library/react";
+import { describe, it, expect, vi, afterEach } from "vitest";
+import { render, cleanup } from "@testing-library/react";
 import BodyMap from "@/components/BodyMap";
 import { FRONT, BACK } from "@/lib/body-figure";
 import { allTrainedMuscles, muscleSlug } from "@/lib/library";
+
+// The real Link schedules prefetch work that can outlive jsdom teardown.
+vi.mock("next/link", () => ({ default: ({ href, children, ...p }) => <a href={href} {...p}>{children}</a> }));
+afterEach(cleanup);
 
 describe("anatomy body map", () => {
   it("draws every trained muscle, and nothing the library doesn't know", () => {
