@@ -17,6 +17,10 @@ describe("root layout stays lean", () => {
     }
   });
 
+  it("storage still loads on every route, after idle, for the #42 lifecycle flushes", () => {
+    expect(read("components/ServiceWorkerRegistrar.jsx")).toMatch(/import\("@\/lib\/storage"\)/);
+  });
+
   it("the lean modules reach storage only through a dynamic import", () => {
     for (const f of ["lib/local-store.js", "lib/draft.js"]) {
       expect(staticImports(read(f)).filter((i) => /storage(\.js)?$/.test(i)), f).toEqual([]);
