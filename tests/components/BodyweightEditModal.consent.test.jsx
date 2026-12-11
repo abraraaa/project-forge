@@ -20,6 +20,7 @@ afterEach(cleanup);
 
 describe("bodyweight sheet — secure step consent", () => {
   it("shows the line only on the secure step, under the button that registers with the claim", async () => {
+    localStorage.setItem("forge:sam:photoOffer", JSON.stringify({ hinted: true })); // past the first weigh-in
     render(<BodyweightEditModal open onClose={vi.fn()} currentKg={80} onSave={vi.fn()} profileName="sam" />);
     expect(screen.queryByText(CONSENT_COPY.line)).toBeNull(); // weight step
     fireEvent.click(screen.getByRole("button", { name: /Confirm/ }));

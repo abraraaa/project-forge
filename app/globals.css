@@ -568,7 +568,7 @@ body.forge-diag-no-pluslighter ::view-transition-new(root) {
   .hw-draw, .hw-pop, .hw-wash { animation: none; }
 }
 
-/* A trainer's change, sent: its plan row's new words fade in over 160ms, on
+/* A tab panel as it shows (ui.jsx TabPanel), and a trainer's change, sent: its plan row's new words fade in over 160ms, on
    that span alone (TrainerClientView). Reduced motion: they swap at once. */
 .forge-swap { animation: fadeIn 160ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 @media (prefers-reduced-motion: reduce) {
@@ -585,6 +585,25 @@ body.forge-diag-no-pluslighter ::view-transition-new(root) {
 .forge-pane-rule { transform-origin: left center; animation: forge-rule-draw 520ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 @media (prefers-reduced-motion: reduce) {
   .forge-pane-in, .forge-pane-rule { animation: none; }
+}
+
+/* A rhythm grid fills (TrainerClientView, the roster's rhythm marks): each
+   cell rises from its baseline as it arrives, oldest first, on a stagger the
+   cell sets. Once per arrival: a hidden tab panel restarts it when shown.
+   Reduced motion: the filled grid at once. */
+@keyframes forge-fill-rise { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0 0 0 0); } }
+.forge-rhythm-fill { animation: forge-fill-rise 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+
+/* An ink sparkline draws in when its list arrives (LiftCharts InkSpark,
+   stagger set per row). Reduced motion: drawn at once. */
+.hw-spark { stroke-dasharray: 1; animation: hwLineIn 500ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+
+/* The tab underline travels to the picked tab (ui.jsx TabStrip). */
+.forge-tab-bar { transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), width 240ms cubic-bezier(0.22, 1, 0.36, 1); }
+
+@media (prefers-reduced-motion: reduce) {
+  .forge-rhythm-fill, .hw-spark { animation: none; }
+  .forge-tab-bar { transition: none; }
 }
 
 /* breathe — rest ring ±3.5% scale on a 5.4s cycle. Felt, not seen. */
