@@ -35,7 +35,7 @@ vi.mock("@/lib/net", () => ({
   }),
 }));
 
-import TrainerShareView from "../../components/TrainerShareView.jsx";
+import TrainerShareView, { PAIR_LEAD } from "../../components/TrainerShareView.jsx";
 import { P } from "@/lib/storage";
 import { authenticatePasskey } from "@/lib/webauthn";
 import { fetchWithTimeout } from "@/lib/net";
@@ -302,6 +302,21 @@ describe("TrainerShareView: no trainer", () => {
     await renderView();
     expect(screen.getByText("Max's account has closed. They no longer see your training.")).toBeTruthy();
     expect(screen.queryByText("Dismiss")).toBeNull();
+  });
+
+  it("no trainer: over the code field, where a code comes from and what stays theirs; closed pairing titles it No trainer", async () => {
+    server.status = status();
+    await renderView();
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("New trainer");
+    expect([...document.querySelectorAll("[data-pair-lead]")].map((p) => p.textContent)).toEqual([...PAIR_LEAD]);
+    const lead = document.querySelector("[data-pair-lead]");
+    expect(lead.compareDocumentPosition(screen.getByLabelText("The code your trainer showed you")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    cleanup();
+    server.status = status({ open: false });
+    await renderView();
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("No trainer");
+    expect(screen.getByText(PAIR_LEAD[1])).toBeTruthy();
+    expect(screen.queryByText(PAIR_LEAD[0])).toBeNull();
   });
 
   it("'Dismiss' with no code entry here: focus lands on the line that replaces the notice", async () => {
