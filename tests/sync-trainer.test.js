@@ -199,7 +199,7 @@ describe("GET /api/sync/trainer: status", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("Cache-Control")).toBe("no-store");
     expect(await res.json()).toEqual({ open: true, trainerOpen: true, applyOpen: true, trainer: false, trainerRole: false, sharing: null, ended: null, application: null,
-      edits: null, changes: [], notes: { on: null, rows: [] } });
+      edits: null, changes: [], changesSeenAt: null, notes: { on: null, rows: [] } });
     expect(writes()).toEqual([]);
   });
 
@@ -325,7 +325,7 @@ describe("GET /api/sync/trainer: status", () => {
     })];
     const body = await (await get()).text();
     const res = JSON.parse(body);
-    expect(Object.keys(res).sort()).toEqual(["application", "applyOpen", "changes", "edits", "ended", "notes", "open", "sharing", "trainer", "trainerOpen", "trainerRole"]);
+    expect(Object.keys(res).sort()).toEqual(["application", "applyOpen", "changes", "changesSeenAt", "edits", "ended", "notes", "open", "sharing", "trainer", "trainerOpen", "trainerRole"]);
     // A share approved before changes existed: read only.
     expect(res.edits).toEqual({ on: false, since: null });
     expect(Object.keys(res.sharing).sort()).toEqual(["consentVersion", "live", "lookCount", "looks", "name", "ref", "since"]);
@@ -377,7 +377,7 @@ describe("GET /api/sync/trainer: status", () => {
   it("without a database: no share, still 200", async () => {
     delete process.env.DATABASE_URL;
     expect(await status()).toEqual({ open: true, trainerOpen: true, applyOpen: true, trainer: false, trainerRole: false, sharing: null, ended: null, application: null,
-      edits: null, changes: [], notes: null });
+      edits: null, changes: [], changesSeenAt: null, notes: null });
   });
 });
 

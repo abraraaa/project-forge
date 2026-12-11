@@ -54,6 +54,7 @@ const SQL = {
     + " AND c.outcome IS NULL AND c.undone_at IS NULL AND c.cleared_at IS NULL"
     + ` AND (c.delivered_at IS NOT NULL OR (${DELIVERS}))`,
   mark: "INSERT INTO notice_marks (account_id, kind, seen_at) VALUES (?, ?, ?) ON CONFLICT (account_id, kind) DO UPDATE SET seen_at = EXCLUDED.seen_at",
+  seenAt: "SELECT seen_at FROM notice_marks WHERE account_id = ? AND kind = ?",
   bugList: "SELECT id, profile, message, context, status, created_at FROM bug_reports ORDER BY created_at DESC LIMIT ?",
 };
 const mark = (acct, kind) => db.marks.get(`${acct}|${kind}`) ?? 0;
@@ -107,6 +108,10 @@ vi.mock("@neondatabase/serverless", () => ({
       db.marks.set(`${v[0]}|${v[1]}`, v[2]);
       return [];
     }
+    if (f === SQL.seenAt) {
+      const at = db.marks.get(`${v[0]}|${v[1]}`);
+      return at === undefined ? [] : [{ seen_at: String(at) }];
+    }
     if (f === SQL.bugList) return db.bugs.map((b) => ({ ...b }));
     throw new Error(`unexpected SQL: ${text}`);
   },
@@ -142,7 +147,7 @@ vi.mock("@/lib/auth-server", async (importOriginal) => ({
 
 const { GET } = await import("@/app/api/sync/notices/route");
 const bugsRoute = await import("@/app/api/bugs/route");
-const { dbMarkSeen, dbNotices, NOTICE_KINDS, MARKED_KINDS } = await import("@/lib/notices");
+const { dbMarkSeen, dbSeenAt, dbNotices, NOTICE_KINDS, MARKED_KINDS } = await import("@/lib/notices");
 const { rateLimit } = await import("@/lib/rate-limit");
 const { addDaysIso } = await import("@/lib/dates");
 const { DETAIL_DAYS } = await import("@/lib/trainer-view");
@@ -509,6 +514,16 @@ describe("the mark: one row per account and kind, overwritten in place", () => {
     expect(await dbMarkSeen(T, "clients", NOW)).toBe(true);
     expect(writes().map((c) => [flat(c.q), c.v])).toEqual([[SQL.mark, [T, "clients", NOW - 5]], [SQL.mark, [T, "clients", NOW]]]);
     expect([...db.marks]).toEqual([[`${T}|clients`, NOW]]);
+  });
+
+  it("dbSeenAt reads the mark as it stands, read only: 0 before any, the epoch ms after; a bad kind throws", async () => {
+    expect(await dbSeenAt(A, "trainerChange")).toBe(0);
+    await dbMarkSeen(A, "trainerChange", NOW - 7);
+    expect(await dbSeenAt(A, "trainerChange")).toBe(NOW - 7);
+    expect(calls.filter((c) => flat(c.q) === SQL.seenAt).map((c) => c.v)).toEqual([[A, "trainerChange"], [A, "trainerChange"]]);
+    await expect(dbSeenAt(A, "trainerSession")).rejects.toThrow();
+    delete process.env.DATABASE_URL;
+    expect(await dbSeenAt(A, "trainerChange")).toBeNull();
   });
 
   it("only bugs, clients and trainerChange have a mark (trainerSession clears itself); anything else throws before any SQL; null with no DB", async () => {

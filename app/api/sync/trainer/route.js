@@ -8,7 +8,7 @@ import { applicationView } from "@/lib/trainer-apply";
 import { freshCeremony, json, noStore } from "@/lib/trainer-session";
 import { serverError } from "@/lib/api-errors";
 import { dbReadProfile, dbExpireToken, dbInsertBug } from "@/lib/db";
-import { dbMarkSeen } from "@/lib/notices";
+import { dbMarkSeen, dbSeenAt } from "@/lib/notices";
 import { trainerDay } from "@/lib/server-time";
 import { shareVersionsFor } from "@/lib/trainer-terms";
 import { changeStatus, isUndoable, SESSION_KIND, sessionPreview } from "@/lib/trainer-change";
@@ -36,6 +36,9 @@ export const dynamic = "force-dynamic";
 //        trainer ran with them carries its record (their own training) and,
 //        once on their device, deliveredAt and keepsAt. Read only: the
 //        notice's seen mark is a POST.
+//        changesSeenAt: their 'trainerChange' mark as it stood before this
+//        visit (epoch ms, 0 if never), so the changes sent since settle in
+//        once; null when there are no changes or the read failed.
 //   POST /api/sync/trainer { profile, stop } -> { ok }. Stop is revokeGrantFor, an UPDATE of
 //        revoked_at on the client's own trainer grant (revoked_by stays null: the client
 //        ended it). It only reduces access, so it needs no Face ID. Nothing is deleted.
@@ -126,6 +129,15 @@ export async function GET(request) {
     const trainer = entitled(identity, "trainer.dashboard");
     const today = trainerDay(new URL(request.url).searchParams.get("today"), now);
     const changes = list?.rows.length ? await clientChanges(list.rows, identity.storageKey, today) : [];
+    // The mark never fails the page: on error nothing settles in.
+    let changesSeenAt = null;
+    if (changes.length) {
+      try {
+        changesSeenAt = await dbSeenAt(identity.accountId, "trainerChange");
+      } catch (e) {
+        serverError(e, { label: "sync-trainer-seen" });
+      }
+    }
     return json({
       open: shareOpenFor(identity),
       trainerOpen: trainerOpenFor(identity),
@@ -138,6 +150,7 @@ export async function GET(request) {
       application: applicationView(app, now),
       edits: list?.edits ?? null,
       changes,
+      changesSeenAt,
       notes,
     });
   } catch (e) {

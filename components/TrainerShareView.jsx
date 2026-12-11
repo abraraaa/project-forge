@@ -237,6 +237,9 @@ function bySet(changes) {
   return sets;
 }
 
+/** The stagger between the rows of a set that settles in (ms). */
+export const CHANGE_STEP = 60;
+
 /** Over the code field when no trainer sees their training: where a code comes from, and what stays theirs. */
 export const PAIR_LEAD = Object.freeze([
   "Your trainer shows you a code from their Heatwayve. You'll see exactly what they'll see before anything is shared.",
@@ -384,6 +387,7 @@ export default function TrainerShareView() {
 
   const edits = body?.edits && typeof body.edits === "object" ? body.edits : null;
   const changes = Array.isArray(body?.changes) ? body.changes : [];
+  const seenAt = typeof body?.changesSeenAt === "number" ? body.changesSeenAt : null;
 
   // Turn the trainer's changes off (one tap: it only reduces access) or on
   // (Face ID). Writes: POST { edits } -> dbEditsOff / dbEditsOn, an UPDATE of
@@ -542,6 +546,8 @@ export default function TrainerShareView() {
         <div ref={undoLineRef} tabIndex={-1} role="status" aria-live="polite" style={{ ...small, color: T.ink, minHeight: 16, marginBottom: 6, outline: "none" }}>{undoLine || ""}</div>
         {bySet(changes).slice(0, setsShown).map((set) => {
           const open = set.rows.filter(canUndo);
+          // Sent since they last looked: its rows settle in once, a bronze edge breathing out.
+          const fresh = Number.isFinite(seenAt) && Number.isFinite(set.at) && set.at > seenAt;
           const sent = Number.isFinite(set.at) ? `Sent ${sentDate.format(new Date(set.at))}` : "Sent";
           return (
             <section key={set.id} aria-label={sent} style={{ borderTop: `1px solid ${T.rule}`, marginBottom: 14 }}>
@@ -555,11 +561,12 @@ export default function TrainerShareView() {
                 )}
               </div>
               <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
-                {set.rows.map((c) => {
+                {set.rows.map((c, i) => {
                   const what = changeText(c);
                   const warn = warningText(c.warnings);
                   return (
-                    <li key={c.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "10px 2px", borderBottom: `1px solid ${T.rule}` }}>
+                    <li key={c.id} className={fresh ? "forge-change-new" : undefined} data-change-new={fresh ? "" : undefined}
+                      style={{ ...(fresh ? { animationDelay: `${i * CHANGE_STEP}ms` } : {}), display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "10px 2px", borderBottom: `1px solid ${T.rule}` }}>
                       <div style={{ minWidth: 0 }}>
                         <div style={{ fontSize: 14, color: T.ink, overflowWrap: "anywhere" }}>{what}</div>
                         <div style={{ ...small, marginTop: 2 }}>{changeStatusText(c, share)}</div>

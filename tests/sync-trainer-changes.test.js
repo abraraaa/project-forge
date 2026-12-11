@@ -22,7 +22,7 @@ const APPLIED = "2026-10-03T09:00:00.000Z";
 
 const store = vi.hoisted(() => ({
   list: /** @type {any} */ (null), profile: /** @type {any} */ (null),
-  undo: vi.fn(), ack: vi.fn(), off: vi.fn(), on: vi.fn(), mark: vi.fn(), expire: vi.fn(), ceremony: vi.fn(),
+  undo: vi.fn(), ack: vi.fn(), off: vi.fn(), on: vi.fn(), mark: vi.fn(), seenAt: vi.fn(), expire: vi.fn(), ceremony: vi.fn(),
   listCalls: /** @type {any[]} */ ([]), readCalls: /** @type {any[]} */ ([]),
 }));
 
@@ -36,7 +36,7 @@ vi.mock("@/lib/db", async (io) => ({
   dbReadProfile: vi.fn(async (key) => { store.readCalls.push(key); return store.profile; }),
   dbExpireToken: store.expire,
 }));
-vi.mock("@/lib/notices", async (io) => ({ ...(await io()), dbMarkSeen: store.mark }));
+vi.mock("@/lib/notices", async (io) => ({ ...(await io()), dbMarkSeen: store.mark, dbSeenAt: store.seenAt }));
 vi.mock("@/lib/trainer-store", async (io) => ({
   ...(await io()),
   dbClientShare: vi.fn(async () => null),
@@ -80,6 +80,8 @@ beforeEach(() => {
   store.undo.mockImplementation(async (_me, x) => [x]);
   store.ack.mockImplementation(async () => ({ acked: [], reverted: [] }));
   store.mark.mockImplementation(async () => true);
+  store.seenAt.mockReset();
+  store.seenAt.mockImplementation(async () => 0);
   store.off.mockImplementation(async () => true);
   store.on.mockImplementation(async () => "on");
   store.expire.mockImplementation(async () => true);
@@ -92,6 +94,8 @@ describe("GET: the client's list of changes", () => {
     const body = await (await get()).json();
     expect(body.edits).toEqual({ on: true, since: NOW - 10 * DAY });
     expect(body.changes).toEqual([]);
+    // No changes, no mark to read.
+    expect([body.changesSeenAt, store.seenAt.mock.calls.length]).toEqual([null, 0]);
     expect(store.listCalls).toEqual([A]);
     expect(store.readCalls).toEqual([]);
     expect(anyWrite()).toBe(false);
@@ -130,6 +134,21 @@ describe("GET: the client's list of changes", () => {
     expect(text).not.toContain("2026-09-30T08:00:00.000Z");
     expect(text).not.toContain(APPLIED);
     expect(store.readCalls).toEqual(["sk-abe"]);
+    expect(anyWrite()).toBe(false);
+  });
+
+  it("changesSeenAt: the caller's trainerChange mark as it stood, read only; a failed read leaves it null and the list stands", async () => {
+    store.list.rows = [row()];
+    store.seenAt.mockImplementation(async () => NOW - 3 * DAY);
+    let body = await (await get()).json();
+    expect(body.changesSeenAt).toBe(NOW - 3 * DAY);
+    expect(store.seenAt.mock.calls).toEqual([[A, "trainerChange"]]);
+    store.seenAt.mockImplementation(async () => { throw new Error("down"); });
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+    const res = await get();
+    quiet.mockRestore();
+    body = await res.json();
+    expect([res.status, body.changesSeenAt, body.changes.length]).toEqual([200, null, 1]);
     expect(anyWrite()).toBe(false);
   });
 
