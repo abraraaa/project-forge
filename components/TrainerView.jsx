@@ -192,7 +192,7 @@ function RhythmMark({ pct }) {
   const step = pct >= 100 ? 3 : pct >= 50 ? 2 : pct > 0 ? 1 : 0;
   return (
     <span data-rhythm-mark="" style={{ display: "inline-flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
-      <span aria-hidden="true" style={{
+      <span aria-hidden="true" className="forge-rhythm-fill" style={{
         width: 24, height: step ? heatMarkHeight(6 + step) : 3, boxSizing: "border-box", borderRadius: T.rMark, flexShrink: 0,
         background: step ? T.tint[step] : "transparent", border: step ? "none" : `1px solid ${T.rule}`,
       }}/>

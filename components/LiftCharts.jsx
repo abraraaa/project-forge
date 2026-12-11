@@ -11,7 +11,10 @@ import { isoDayMonth } from "@/lib/dates";
 // Estimates are shown to the half kilo: Epley gives no tenth worth printing.
 const half = (n) => Math.round(n * 2) / 2;
 
-export function InkSpark({ values, width = 44, height = 12, stroke = 1.5, color = "var(--ink-2)", dot = false }) {
+// Given a `delay`, it draws in as its list arrives (.hw-spark), the delay
+// staggering a list's rows. Without one it is still: the Lab keeps its own
+// one-beat arrival (lib/lab-arrival).
+export function InkSpark({ values, width = 44, height = 12, stroke = 1.5, color = "var(--ink-2)", dot = false, delay = undefined }) {
   const v = (values || []).filter((x) => Number.isFinite(x));
   if (v.length < 2) return <span style={{width}} aria-hidden="true"/>;
   const max = Math.max(...v), min = Math.min(...v);
@@ -22,7 +25,7 @@ export function InkSpark({ values, width = 44, height = 12, stroke = 1.5, color 
   const lastY = height - 2 - (height - 4) * ((v[v.length - 1] - min) / range);
   return (
     <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} style={{overflow:"visible",flexShrink:0}} aria-hidden="true">
-      <path d={d} fill="none" stroke={color} strokeWidth={stroke} strokeLinejoin="round" strokeLinecap="round"/>
+      <path className={delay != null ? "hw-spark" : undefined} pathLength={delay != null ? 1 : undefined} style={delay != null ? { animationDelay: `${delay}ms` } : undefined} d={d} fill="none" stroke={color} strokeWidth={stroke} strokeLinejoin="round" strokeLinecap="round"/>
       {dot && <circle cx={width} cy={lastY.toFixed(1)} r="1.9" fill={color}/>}
     </svg>
   );

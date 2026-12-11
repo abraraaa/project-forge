@@ -237,6 +237,12 @@ function bySet(changes) {
   return sets;
 }
 
+/** Over the code field when no trainer sees their training: where a code comes from, and what stays theirs. */
+export const PAIR_LEAD = Object.freeze([
+  "Your trainer shows you a code from their Heatwayve. You'll see exactly what they'll see before anything is shared.",
+  "Photos, bodyweight, sleep and notes stay yours.",
+]);
+
 export default function TrainerShareView() {
   const router = useRouter();
   const [current] = useState(() => (typeof window === "undefined" ? null : P.getActive()));
@@ -723,9 +729,14 @@ export default function TrainerShareView() {
           {kicker}
           {body.open ? (
             // ShareApprove carries the page heading: "Add a trainer", then whose code it is.
-            <ShareApprove name={current} title="New trainer" lead={notice} onDone={toProfile} onCancel={toProfile} />
+            <ShareApprove name={current} title="New trainer" onDone={toProfile} onCancel={toProfile}
+              lead={<>{notice}{PAIR_LEAD.map((t) => <p key={t} data-pair-lead="" style={line}>{t}</p>)}</>} />
           ) : notice || (
-            <p tabIndex={-1} ref={seen ? focusOnMount : undefined} style={{ ...line, outline: "none" }}>No trainer sees your training.</p>
+            <>
+              {h1("No trainer")}
+              <p tabIndex={-1} ref={seen ? focusOnMount : undefined} style={{ ...line, outline: "none" }}>No trainer sees your training.</p>
+              <p style={line}>{PAIR_LEAD[1]}</p>
+            </>
           )}
         </Fade>
         {/* Sharing ended: changes already in the plan stay, each undoable. */}
