@@ -22,7 +22,9 @@ describe("dates — in-process", () => {
 
   it("parseLocalDate round-trips through localDateStr", () => {
     expect(localDateStr(parseLocalDate("2026-07-15"))).toBe("2026-07-15");
-    expect(parseLocalDate("2026-13-99")).not.toBeNull(); // JS Date rolls over — still a Date
+    // A day the calendar doesn't have is malformed. (The Date version rolled
+    // it into a later month; PlainDate refuses it.)
+    expect(parseLocalDate("2026-13-99")).toBeNull();
     expect(parseLocalDate("nope")).toBeNull();
     expect(parseLocalDate("2026-7-1")).toBeNull(); // must be zero-padded ISO
   });
@@ -147,8 +149,10 @@ describe("captureZone — degrades, never throws", () => {
     try {
       const { captureZone } = await import("../lib/dates.js");
       const out = captureZone();
-      expect(out.zone).toBeNull();
-      expect(typeof out.offset).toBe("number"); // offset survives without Intl
+      // Native Temporal still knows the zone without the Intl global; the
+      // polyfill doesn't, and reads null. Either way: no throw, and a number.
+      expect(out.zone === null || typeof out.zone === "string").toBe(true);
+      expect(typeof out.offset).toBe("number");
     } finally {
       globalThis.Intl = realIntl;
     }
