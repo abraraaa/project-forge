@@ -92,6 +92,10 @@ export default function LockerRoom() {
   const [bwDraft, setBwDraft] = useState(75);
   const [showDrum, setShowDrum] = useState(false);
   const [bwEditOpen, setBwEditOpen] = useState(false);
+  // Then vs now: holding the photo (or the button under it) shows the first
+  // frame until you let go. Where it shows, without dragging blind.
+  const [comparing, setComparing] = useState(false);
+  const holdRef = useRef(null);
   const trackRef = useRef(null);
   const lastSnapRef = useRef(0);
   const urlsRef = useRef({});
@@ -111,6 +115,7 @@ export default function LockerRoom() {
       if (trackRef.current) trackRef.current.style.visibility = "hidden";
       setShown(false);
       setConfirmDelete(false);
+      setComparing(false);
     };
     document.addEventListener("visibilitychange", shut);
     window.addEventListener("pagehide", shut);
@@ -165,9 +170,11 @@ export default function LockerRoom() {
     // credential surfaces as a per-frame retry, not a blank.
     if (!list?.length) return;
     for (const i of photoWindowIndices(center, list.length)) mintUrl(tok, list[i].date);
+    // The first frame is the "then" in then-vs-now: always loaded, never evicted.
+    mintUrl(tok, list[0].date);
     for (const d of Object.keys(urlsRef.current)) {
       const i = list.findIndex((p) => p.date === d);
-      if (outsideEvictBand(i, center)) {
+      if (i !== 0 && outsideEvictBand(i, center)) {
         URL.revokeObjectURL(urlsRef.current[d]);
         delete urlsRef.current[d];
         setUrls((prev) => { const n = { ...prev }; delete n[d]; return n; });
@@ -271,18 +278,49 @@ export default function LockerRoom() {
     syncWindow(centerFrame, token, photos);
   }, [shown, token, photos, centerFrame, syncWindow]);
 
-  const posFromClientX = (clientX) => {
-    const el = trackRef.current;
+  // Position along whichever strip is being dragged (the photo or the curve
+  // under it), so the two can sit in different columns on a desk.
+  const posFromClientX = (clientX, el) => {
     if (!el || !photos?.length) return 0;
     const r = el.getBoundingClientRect();
     return Math.min(1, Math.max(0, (clientX - r.left) / r.width)) * (photos.length - 1);
   };
   const onDrag = (e) => {
     if (e.buttons === 0 && e.type === "pointermove") return;
-    const p = posFromClientX(e.clientX);
+    const p = posFromClientX(e.clientX, e.currentTarget);
     setPos(p);
     const snap = Math.round(p);
     if (snap !== lastSnapRef.current) { lastSnapRef.current = snap; haptic.settle(); }
+  };
+
+  // The photo takes two gestures: drag sideways to scrub, or hold still to
+  // see the first frame. A move past a few pixels makes it a scrub; holding
+  // ~380ms without moving makes it a compare, until the finger lifts.
+  const onStageDown = (e) => {
+    const x = e.clientX;
+    holdRef.current = { x, moved: false, timer: setTimeout(() => { setComparing(true); haptic.settle(); }, 380) };
+  };
+  const onStageMove = (e) => {
+    const h = holdRef.current;
+    if (!h || e.buttons === 0) return;
+    if (!h.moved && Math.abs(e.clientX - h.x) > 6) { h.moved = true; clearTimeout(h.timer); }
+    if (h.moved && !comparing) onDrag(e);
+  };
+  const endHold = () => {
+    if (holdRef.current) clearTimeout(holdRef.current.timer);
+    holdRef.current = null;
+    setComparing(false);
+  };
+  useEffect(() => () => { if (holdRef.current) clearTimeout(holdRef.current.timer); }, []);
+
+  const onSliderKey = (e) => {
+    if (!photos?.length) return;
+    const last = photos.length - 1;
+    const at = Math.round(pos);
+    const next = { ArrowRight: at + 1, ArrowUp: at + 1, ArrowLeft: at - 1, ArrowDown: at - 1, Home: 0, End: last }[e.key];
+    if (next === undefined) return;
+    e.preventDefault();
+    setPos(Math.max(0, Math.min(last, next)));
   };
 
   // ── Shared bits ─────────────────────────────────────────────────────────
@@ -295,11 +333,10 @@ export default function LockerRoom() {
   const fmtD = (iso) => parseLocalDate(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" });
   const page = { color: T.ink, fontFamily: T.text, padding: "20px 20px 24px", maxWidth: 430, margin: "0 auto" };
   const mono = { fontFamily: T.measured };
-  const commitBtn = { padding: "14px 20px", background: T.commit, border: "none", borderRadius: T.r, fontFamily: T.text, fontWeight: 500, fontSize: 15, color: T.commitInk, boxShadow: T.elevStrong, cursor: "pointer" };
+  const commitBtn = { padding: "14px 20px", minHeight: 52, background: T.commit, border: "none", borderRadius: T.r, fontFamily: T.text, fontWeight: 500, fontSize: 15, color: T.commitInk, boxShadow: T.elevStrong, cursor: "pointer" };
   const quietBtn = { padding: "10px 14px", minHeight: 44, background: "none", border: "none", fontSize: 13, color: T.ink2, cursor: "pointer", fontFamily: T.text };
   // One door button in both states: same shape, same 44px, only the word changes.
   const doorBtn = { padding: "13px 18px", minHeight: 44, background: "transparent", border: `1px solid ${T.rule}`, borderRadius: T.r, fontSize: 13, fontWeight: 500, color: T.ink2, cursor: "pointer", fontFamily: T.text };
-  const chipBtn = { padding: "8px 14px", minHeight: 44, background: T.surface, boxShadow: T.elev, borderRadius: T.r, fontSize: 12, fontWeight: 500, color: T.ink2, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 5 };
   // Who can see the photos, said plainly where people decide to take one.
   // Every clause is enforced elsewhere: trainers never receive photos
   // (lib/trainer-view), the AI coach's tools have none (lib/mcp-server),
@@ -332,7 +369,7 @@ export default function LockerRoom() {
     return [...seen.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([date, kg]) => ({ date, kg }));
   })();
 
-  const bwChart = (h = 120) => {
+  const bwChart = (h = 120, { headerOnly = false } = {}) => {
     if (bwSeries.length === 0) return (
       <div>
         <p style={{ fontSize: 13, color: T.ink2 }}>Log a weight. The line needs two points; the truth needs a few more.</p>
@@ -344,13 +381,16 @@ export default function LockerRoom() {
       // renders as a marked reading, not placeholder copy.
       const only = bwSeries[0];
       return (
-        <div style={{ height: h, display: "flex", flexDirection: "column", justifyContent: "center" }}>
+        <div style={{ minHeight: headerOnly ? 0 : h, display: "flex", flexDirection: "column", justifyContent: "center" }}>
           <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
             <span aria-hidden style={{ width: 8, height: 8, borderRadius: "50%", background: T.ink2, alignSelf: "center" }} />
             <span style={{ fontSize: 28 }}><span style={{ ...mono, letterSpacing: "-0.03em" }}>{only.kg}</span> <span style={{ fontSize: 15, color: T.ink2 }}>kg</span></span>
-            <span style={{ fontSize: 12, color: T.ink2 }}>{only.date}</span>
+            <span style={{ fontSize: 12, color: T.ink2 }}>{fmtD(only.date)}</span>
           </div>
-          <p style={{ fontSize: 13, color: T.ink2, marginTop: 8 }}>First point on the curve — the next one draws the line.</p>
+          {!headerOnly && (<>
+            <p style={{ fontSize: 13, color: T.ink2, marginTop: 8 }}>First point on the curve — the next one draws the line.</p>
+            <button type="button" onClick={() => setBwEditOpen(true)} style={{ ...BTN.text, marginTop: 8, alignSelf: "flex-start" }}>Log today&apos;s weight</button>
+          </>)}
         </div>
       );
     }
@@ -374,7 +414,7 @@ export default function LockerRoom() {
     const labelled = n <= 6 ? pts : [pts[0], pts[n - 1]];
     return (
       <div>
-        <div style={{ display: "flex", alignItems: "baseline", gap: 10, margin: "2px 0 6px" }}>
+        <div style={{ display: "flex", alignItems: "baseline", gap: 10, margin: headerOnly ? "2px 0 0" : "2px 0 6px" }}>
           <span style={{ ...mono, fontSize: 26, letterSpacing: "-0.03em" }}>{last.kg}</span>
           <span style={{ fontSize: 14, color: T.ink2, marginLeft: -4 }}>kg</span>
           {delta !== 0 && (
@@ -383,6 +423,7 @@ export default function LockerRoom() {
             </span>
           )}
         </div>
+        {!headerOnly && (<>
         <svg viewBox={`0 0 ${w} ${h}`} style={{ width: "100%", height: h, display: "block" }}>
           <polyline points={pts.map((p) => `${p.x},${p.y}`).join(" ")} fill="none" stroke="var(--ink-2)" strokeWidth="1.5" opacity="0.8" />
           {pts.map((p, i) => (
@@ -408,6 +449,8 @@ export default function LockerRoom() {
           <span style={{ fontSize: 11, color: T.ink2 }}>{fmtD(first.date)}</span>
           <span style={{ fontSize: 11, color: T.ink2 }}>{fmtD(last.date)}</span>
         </div>
+        <button type="button" onClick={() => setBwEditOpen(true)} style={{ ...BTN.text, marginTop: 8 }}>Log today&apos;s weight</button>
+        </>)}
       </div>
     );
   };
@@ -430,9 +473,13 @@ export default function LockerRoom() {
     return { x, y };
   });
   const markerX = !photos?.length ? 0 : photos.length === 1 ? curveW / 2 : (pos / (photos.length - 1)) * curveW;
+  const markerY = pts.length ? pts[i0].y + ((pts[i1]?.y ?? pts[i0].y) - pts[i0].y) * frac : curveH / 2;
+  const photosOpen = photosVisible && photos.length > 0;
+  const first = photosOpen ? photos[0] : null;
+  const showing = comparing && first ? first : cur;
 
   return (
-    <div style={page}>
+    <div className="forge-locker" data-open={photosOpen ? "" : undefined} style={page}>
       {picker}
       {/* Header anatomy mirrors the Performance Lab (#73c/d): safe-area-aware
           back-nav row with the photos toggle right-aligned, then eyebrow +
@@ -464,8 +511,9 @@ export default function LockerRoom() {
         <p style={{ fontSize: 15, color: T.ink2, margin: "10px 0 16px", lineHeight: 1.5 }}>The mirror lies day to day; the line doesn&apos;t. Weigh in, shoot the photo, let the weeks argue for you.</p>
       </div>
 
-      {/* The always-on bodyweight chart */}
-      {bwChart(photosVisible ? 90 : 150)}
+      {/* The always-on bodyweight reading. Open, the line itself moves under
+          the photo as its scrubber, so the same curve is never drawn twice. */}
+      {bwChart(photosVisible ? 90 : 150, { headerOnly: photosOpen })}
       {err && <p style={{ fontSize: 13, color: T.ink2, marginTop: 10 }}>{err}</p>}
 
       {!photosVisible && (
@@ -502,78 +550,125 @@ export default function LockerRoom() {
         </p>
       )}
 
-      {photosVisible && photos.length > 0 && (<>
-        {/* The old OLDEST/MOST-RECENT row died when the chart grew its own
-            date anchors (2026-07-26) — saying it twice was the opposite of
-            elegant. */}
-        <div style={{ display: "flex", justifyContent: "flex-end", margin: "14px 0 10px" }}>
-          <label htmlFor={PICK_ID} role="button" style={chipBtn}><Glyph name="plus" size={11} color={T.ink2}/> Add photo</label>
-        </div>
-
-        {askBw && (
-          <div style={{ marginBottom: 14, padding: "12px 14px", borderRadius: T.r, background: T.surface, boxShadow: T.elev }}>
-            {showDrum ? (<>
-              <div style={{ display: "flex", justifyContent: "center", marginBottom: 10 }}><BodyweightDrum value={bwDraft} onChange={setBwDraft} /></div>
-              <button onClick={saveBwAndTag} disabled={busy} style={{ ...commitBtn, width: "100%" }}>{busy ? "Saving…" : "Save weight"}</button>
-            </>) : (<>
-              <span style={{ fontSize: 13, color: T.ink }}>Photo saved. What did the scale say?</span>
-              <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
-                <button onClick={() => setShowDrum(true)} style={{ ...commitBtn, padding: "10px 16px", fontSize: 14 }}>Update it</button>
-                <button onClick={() => setAskBw(null)} style={quietBtn}>Keep {photos.find((p) => p.date === askBw)?.bodyweightAt ?? "latest"} kg</button>
+      {photosOpen && (
+        // Ceremony layout (Pack: display, photograph, vellum): the photograph
+        // leads, the line under it is its scrubber, the commit sits last in
+        // the thumb's reach. At a desk the photo takes the left column.
+        <div className="forge-locker-room" style={{ marginTop: 16 }}>
+          <div>
+            {/* The mat: the photo sits on the raised surface, a tonal step
+                off the ground, so a bright gym shot doesn't glare on dark. */}
+            <div style={{ padding: 8, background: T.surface, borderRadius: T.r, boxShadow: T.elev }}>
+              <div ref={trackRef} className="forge-locker-stage"
+                onPointerDown={onStageDown} onPointerMove={onStageMove} onPointerUp={endHold} onPointerCancel={endHold} onPointerLeave={endHold}
+                onContextMenu={(e) => e.preventDefault()}
+                style={{ position: "relative", width: "100%", aspectRatio: "3/4", borderRadius: T.r, overflow: "hidden", background: T.ground, touchAction: "pan-y", userSelect: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none" }}>
+                {urls[photos[i0].date] && (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img src={urls[photos[i0].date]} alt={`Progress photo, ${fmtD(photos[i0].date)}`} draggable={false} onError={() => onImgError(photos[i0].date)} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", opacity: 1 - frac, pointerEvents: "none" }} />
+                )}
+                {i1 !== i0 && urls[photos[i1].date] && (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img src={urls[photos[i1].date]} alt={`Progress photo, ${fmtD(photos[i1].date)}`} draggable={false} onError={() => onImgError(photos[i1].date)} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", opacity: frac, pointerEvents: "none" }} />
+                )}
+                {comparing && urls[first.date] && (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img src={urls[first.date]} alt={`Progress photo, ${fmtD(first.date)}, the first`} draggable={false} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", pointerEvents: "none" }} />
+                )}
+                {!comparing && !urls[photos[i0].date] && failed.has(photos[i0].date) && (
+                  <button onClick={() => mintUrl(token, photos[i0].date)}
+                    style={{ position: "absolute", inset: 0, width: "100%", height: "100%", background: "none", border: "none", cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8, fontFamily: T.text }}>
+                    <Glyph name="refresh" size={18} color={T.ink3}/>
+                    <span style={{ fontSize: 13, color: T.ink2 }}>Didn&apos;t load. Tap to try again.</span>
+                  </button>
+                )}
+                {!comparing && !urls[photos[i0].date] && !failed.has(photos[i0].date) && (
+                  <div role="status"
+                    style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                    <span style={{ fontSize: 13, color: T.ink2 }}>One moment</span>
+                  </div>
+                )}
+                <div className="forge-vellum" style={{ position: "absolute", left: 12, bottom: 12, padding: "8px 12px", borderRadius: T.r, boxShadow: "0 4px 14px -8px rgba(36,28,25,0.4)", pointerEvents: "none" }}>
+                  {comparing && <div style={{ fontSize: 11, color: T.ink2 }}>Where you started</div>}
+                  <div style={{ ...mono, fontSize: 17, color: T.ink }}>{showing?.bodyweightAt != null ? `${showing.bodyweightAt} kg` : "—"}</div>
+                  <div style={{ fontSize: 11, color: T.ink2 }}>{showing ? fmtD(showing.date) : ""}</div>
+                </div>
               </div>
-            </>)}
-          </div>
-        )}
-
-        <div ref={trackRef} onPointerDown={onDrag} onPointerMove={onDrag}
-          style={{ position: "relative", width: "100%", aspectRatio: "3/4", maxHeight: "46dvh", borderRadius: T.r, overflow: "hidden", background: T.surface, boxShadow: T.elev, touchAction: "pan-y", marginBottom: 12 }}>
-          {urls[photos[i0].date] && (
-            /* eslint-disable-next-line @next/next/no-img-element */
-            <img src={urls[photos[i0].date]} alt={`Progress photo, ${fmtD(photos[i0].date)}`} draggable={false} onError={() => onImgError(photos[i0].date)} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", opacity: 1 - frac }} />
-          )}
-          {i1 !== i0 && urls[photos[i1].date] && (
-            /* eslint-disable-next-line @next/next/no-img-element */
-            <img src={urls[photos[i1].date]} alt={`Progress photo, ${fmtD(photos[i1].date)}`} draggable={false} onError={() => onImgError(photos[i1].date)} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", opacity: frac }} />
-          )}
-          {!urls[photos[i0].date] && failed.has(photos[i0].date) && (
-            <button onClick={() => mintUrl(token, photos[i0].date)}
-              style={{ position: "absolute", inset: 0, width: "100%", height: "100%", background: "none", border: "none", cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8, fontFamily: T.text }}>
-              <Glyph name="refresh" size={18} color={T.ink3}/>
-              <span style={{ fontSize: 13, color: T.ink2 }}>Didn&apos;t load. Tap to try again.</span>
-            </button>
-          )}
-          {!urls[photos[i0].date] && !failed.has(photos[i0].date) && (
-            <div role="status"
-              style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
-              <span style={{ fontSize: 13, color: T.ink2 }}>One moment</span>
             </div>
-          )}
-          <div className="forge-vellum" style={{ position: "absolute", left: 12, bottom: 12, padding: "8px 12px", borderRadius: T.r, boxShadow: "0 4px 14px -8px rgba(36,28,25,0.4)" }}>
-            <div style={{ ...mono, fontSize: 17, color: T.ink }}>{cur?.bodyweightAt != null ? `${cur.bodyweightAt} kg` : "—"}</div>
-            <div style={{ fontSize: 11, color: T.ink2 }}>{cur ? fmtD(cur.date) : ""}</div>
+            {photos.length > 1 && (
+              // The same compare for a keyboard or a screen reader, and the
+              // hint that holding the photo does it.
+              <button type="button" aria-pressed={comparing}
+                onPointerDown={(e) => { e.preventDefault(); setComparing(true); }} onPointerUp={() => setComparing(false)} onPointerLeave={() => setComparing(false)}
+                onKeyDown={(e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); setComparing(true); } }}
+                onKeyUp={(e) => { if (e.key === " " || e.key === "Enter") setComparing(false); }}
+                onBlur={() => setComparing(false)}
+                style={{ ...quietBtn, paddingLeft: 0, marginTop: 4 }}>
+                Hold to see where you started
+              </button>
+            )}
+          </div>
+
+          <div>
+            {askBw && (
+              <div style={{ marginBottom: 14, padding: "12px 14px", borderRadius: T.r, background: T.surface, boxShadow: T.elev }}>
+                {showDrum ? (<>
+                  <div style={{ display: "flex", justifyContent: "center", marginBottom: 10 }}><BodyweightDrum value={bwDraft} onChange={setBwDraft} /></div>
+                  <button onClick={saveBwAndTag} disabled={busy} style={{ ...commitBtn, width: "100%" }}>{busy ? "Saving…" : "Save weight"}</button>
+                </>) : (<>
+                  <span style={{ fontSize: 13, color: T.ink }}>Photo saved. What did the scale say?</span>
+                  <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+                    <button onClick={() => setShowDrum(true)} style={{ ...commitBtn, padding: "10px 16px", fontSize: 14 }}>Update it</button>
+                    <button onClick={() => setAskBw(null)} style={quietBtn}>Keep {photos.find((p) => p.date === askBw)?.bodyweightAt ?? "latest"} kg</button>
+                  </div>
+                </>)}
+              </div>
+            )}
+
+            {/* The line through your photos, and the scrubber: drag it, or
+                use the arrow keys. The handle rides the line at the frame
+                you're on. */}
+            <div role="slider" tabIndex={0} aria-label="Photo timeline"
+              aria-valuemin={0} aria-valuemax={photos.length - 1} aria-valuenow={Math.round(pos)}
+              aria-valuetext={cur ? `${fmtD(cur.date)}${cur.bodyweightAt != null ? `, ${cur.bodyweightAt} kg` : ""}` : undefined}
+              onPointerDown={onDrag} onPointerMove={onDrag} onKeyDown={onSliderKey}
+              style={{ touchAction: "pan-y", padding: "10px 0 4px", cursor: "pointer", borderRadius: T.r }}>
+              <svg viewBox={`-8 -8 ${curveW + 16} ${curveH + 16}`} style={{ width: "100%", height: curveH + 16, display: "block", overflow: "visible" }}>
+                <polyline points={pts.map((p) => `${p.x},${p.y}`).join(" ")} fill="none" stroke="var(--ink-2)" strokeWidth="1.5" opacity="0.7" />
+                {pts.map((p, i) => <circle key={i} cx={p.x} cy={p.y} r="2.5" fill={Math.round(pos) === i ? "var(--ink)" : "var(--ink-3)"} />)}
+                <line x1={markerX} y1="-6" x2={markerX} y2={curveH + 6} stroke="var(--ink)" strokeWidth="1" opacity="0.5" />
+                <circle cx={markerX} cy={markerY} r="7" fill="var(--surface)" stroke="var(--ink)" strokeWidth="1.5" />
+              </svg>
+            </div>
+            <div style={{ display: "flex", justifyContent: "space-between", marginTop: 2 }}>
+              <span style={{ fontSize: 11, color: T.ink2 }}>{fmtD(photos[0].date)}</span>
+              <span style={{ fontSize: 11, color: T.ink2 }}>{fmtD(photos[photos.length - 1].date)}</span>
+            </div>
+
+            {/* The room's commit, last, in the thumb's reach: black, like
+                every commit. Log weight beside it, so the tracker can log
+                the thing it tracks without a photo. */}
+            <div style={{ display: "flex", gap: 8, marginTop: 20 }}>
+              <label htmlFor={PICK_ID} role="button" style={{ ...commitBtn, flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
+                <Glyph name="plus" size={13} color={T.commitInk}/> Add photo
+              </label>
+              <button type="button" onClick={() => setBwEditOpen(true)} style={{ ...doorBtn, minHeight: 52 }}>Log weight</button>
+            </div>
+
+            <div style={{ marginTop: 10 }}>
+              {confirmDelete ? (
+                <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                  <span style={{ fontSize: 13, color: T.ink2 }}>Remove {cur ? fmtD(cur.date) : "this photo"} for good?</span>
+                  <button onClick={doDelete} disabled={busy} style={{ padding: "8px 14px", minHeight: 44, background: T.surface, boxShadow: `inset 0 0 0 1px ${T.under}`, border: "none", borderRadius: T.r, fontSize: 12, fontWeight: 500, color: T.under, cursor: "pointer" }}>{busy ? "Removing…" : "Remove"}</button>
+                  <button onClick={() => setConfirmDelete(false)} style={quietBtn}>Keep it</button>
+                </div>
+              ) : (
+                <button onClick={() => setConfirmDelete(true)} style={{ ...quietBtn, paddingLeft: 0 }}>Remove this photo</button>
+              )}
+            </div>
           </div>
         </div>
-
-        <div onPointerDown={onDrag} onPointerMove={onDrag} style={{ touchAction: "pan-y" }}>
-          <svg viewBox={`0 0 ${curveW} ${curveH}`} style={{ width: "100%", height: curveH, display: "block" }}>
-            <polyline points={pts.map((p) => `${p.x},${p.y}`).join(" ")} fill="none" stroke="var(--ink-2)" strokeWidth="1.5" opacity="0.7" />
-            {pts.map((p, i) => <circle key={i} cx={p.x} cy={p.y} r="2.5" fill={Math.round(pos) === i ? "var(--ink)" : "var(--rule)"} />)}
-            <line x1={markerX} y1="0" x2={markerX} y2={curveH} stroke="var(--ink)" strokeWidth="1" opacity="0.8" />
-          </svg>
-        </div>
-
-        <div style={{ marginTop: 10 }}>
-          {confirmDelete ? (
-            <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-              <span style={{ fontSize: 13, color: T.ink2 }}>Remove {cur ? fmtD(cur.date) : "this photo"} for good?</span>
-              <button onClick={doDelete} disabled={busy} style={{ padding: "8px 14px", minHeight: 44, background: T.surface, boxShadow: `inset 0 0 0 1px ${T.under}`, border: "none", borderRadius: T.r, fontSize: 12, fontWeight: 500, color: T.under, cursor: "pointer" }}>{busy ? "Removing…" : "Remove"}</button>
-              <button onClick={() => setConfirmDelete(false)} style={quietBtn}>Keep it</button>
-            </div>
-          ) : (
-            <button onClick={() => setConfirmDelete(true)} style={quietBtn}>Remove this photo</button>
-          )}
-        </div>
-      </>)}
+      )}
       <BodyweightEditModal open={bwEditOpen} onClose={() => setBwEditOpen(false)} currentKg={BW.getKg(profile)} onSave={saveBw} />
     </div>
   );

@@ -235,7 +235,7 @@ describe("P4 — session tokens, delete verb, scrubber additions (code shape)", 
     const s = readFileSync(resolve(root, "app/locker-room/page.jsx"), "utf8");
     expect(s).toMatch(/photos\.length === 0/);
     expect(s).toContain("Hide photos");
-    expect(s).toContain("bwChart(photosVisible ? 90 : 150)");
+    expect(s).toContain("bwChart(photosVisible ? 90 : 150, { headerOnly: photosOpen })");
     expect(s).toContain("confirmDelete");
     expect(s).toContain("deletePhoto(profile, token, cur.date)");
   });

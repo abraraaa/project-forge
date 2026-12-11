@@ -10,6 +10,8 @@
 //     saved weight lands on the chart.
 //   - The page says who can see the photos, before and at the first photo.
 //   - Leaving the page (app switch, lock) shuts the photo layer at once.
+//   - Open, the photo leads: one curve (the scrubber, a real slider), the
+//     first frame on a hold, and Add photo / Log weight as the last row.
 //
 // next/navigation, the photo API and the auth session are mocked; storage is
 // real (tests/setup.js clears it between tests) apart from the sync push.
@@ -111,6 +113,70 @@ describe("Locker room: who sees, and the door shutting", () => {
     expect(screen.queryByText("Hide photos")).toBeNull();
     expect(screen.queryByText("Remove this photo")).toBeNull();
     expect(screen.getByText("Show photos")).toBeTruthy();
+  });
+});
+
+describe("Locker room: the open room", () => {
+  const THREE = [
+    { date: "2026-10-01", bodyweightAt: 84 },
+    { date: "2026-11-01", bodyweightAt: 82 },
+    { date: "2026-12-01", bodyweightAt: 80.5 },
+  ];
+  const seedLine = () => {
+    localStorage.setItem("forge:sam:bodyweightLog", JSON.stringify({
+      "2026-10-01": { kg: 84, updatedAt: "2026-10-01T08:00:00Z" },
+      "2026-12-01": { kg: 80.5, updatedAt: "2026-12-01T08:00:00Z" },
+    }));
+  };
+
+  it("draws the line once: the reading stays, the curve moves under the photo", async () => {
+    P.setActive("sam");
+    seedLine();
+    render(<LockerRoom />);
+    expect(screen.getByRole("button", { name: "Log today's weight" })).toBeTruthy();
+    const closedSvgs = document.querySelectorAll("svg polyline").length;
+    expect(closedSvgs).toBe(1);
+    ensurePhotoAccess.mockResolvedValueOnce({ token: "t", result: { ok: true, photos: THREE } });
+    await act(async () => { fireEvent.click(screen.getByText("Show photos")); });
+    expect(document.querySelectorAll("svg polyline").length).toBe(1);
+    expect(screen.getByRole("slider", { name: "Photo timeline" })).toBeTruthy();
+  });
+
+  it("the timeline is a slider the arrow keys move", async () => {
+    P.setActive("sam");
+    await revealWith(THREE);
+    const slider = screen.getByRole("slider", { name: "Photo timeline" });
+    expect(slider.getAttribute("aria-valuenow")).toBe("2");
+    expect(slider.getAttribute("aria-valuemax")).toBe("2");
+    fireEvent.keyDown(slider, { key: "ArrowLeft" });
+    expect(slider.getAttribute("aria-valuenow")).toBe("1");
+    fireEvent.keyDown(slider, { key: "Home" });
+    expect(slider.getAttribute("aria-valuenow")).toBe("0");
+    expect(slider.getAttribute("aria-valuetext")).toMatch(/84 kg$/);
+    fireEvent.keyDown(slider, { key: "End" });
+    expect(slider.getAttribute("aria-valuenow")).toBe("2");
+  });
+
+  it("holding the compare button shows where you started, letting go comes back", async () => {
+    P.setActive("sam");
+    await revealWith(THREE);
+    const hold = screen.getByRole("button", { name: "Hold to see where you started" });
+    fireEvent.keyDown(hold, { key: " " });
+    expect(hold.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByText("Where you started")).toBeTruthy();
+    expect(screen.getByText("84 kg")).toBeTruthy();
+    fireEvent.keyUp(hold, { key: " " });
+    expect(hold.getAttribute("aria-pressed")).toBe("false");
+    expect(screen.queryByText("Where you started")).toBeNull();
+    expect(screen.getByText("80.5 kg")).toBeTruthy();
+  });
+
+  it("ends on Add photo and Log weight; Log weight opens the bodyweight sheet", async () => {
+    P.setActive("sam");
+    await revealWith(THREE);
+    expect(screen.getByRole("button", { name: /Add photo/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Log weight" }));
+    expect(screen.getByRole("dialog")).toBeTruthy();
   });
 });
 

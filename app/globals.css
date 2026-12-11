@@ -400,6 +400,22 @@ html[data-mode="dark"] .forge-page {
   .forge-cv-sessions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 40px; }
 }
 
+/* The Locker room. On a phone, one column: the photo, then its line and the
+   commit. At a desk, with photos open, the room widens and the photograph
+   takes the left column beside its line, never a phone strip on a field.
+   The stage's cap keeps the whole frame on screen at either size. */
+.forge-locker-stage { max-height: 62dvh; }
+@media (min-width: 1024px) {
+  .forge-locker[data-open] { max-width: 1040px !important; padding-inline: 40px !important; }
+  .forge-locker-room {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 380px);
+    column-gap: 48px;
+    align-items: start;
+  }
+  .forge-locker-stage { max-height: 76dvh; }
+}
+
 /* What the wide shape folds at each tier. Under 640 one column shows at a
    time (data-view on the shell: the roster, or the open client). What is
    open inside the pane is its own state, not a tier's. 640-1023: roster
