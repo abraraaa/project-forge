@@ -8,7 +8,8 @@ import { T } from "@/lib/tokens";
 import { isoDayMonth } from "@/lib/dates";
 
 // ─── Ink sparkline — §13.1's data mark: 1.5px ink, no fill, no axes ──────────
-export function InkSpark({ values, width = 44, height = 12, stroke = 1.5, color = "var(--ink-2)" }) {
+// It draws in as its list arrives (.hw-spark); `delay` staggers a list's rows.
+export function InkSpark({ values, width = 44, height = 12, stroke = 1.5, color = "var(--ink-2)", delay = 0 }) {
   const v = (values || []).filter((x) => Number.isFinite(x));
   if (v.length < 2) return <span style={{width}} aria-hidden="true"/>;
   const max = Math.max(...v), min = Math.min(...v);
@@ -18,7 +19,7 @@ export function InkSpark({ values, width = 44, height = 12, stroke = 1.5, color 
   ).join(" ");
   return (
     <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} style={{overflow:"visible",flexShrink:0}} aria-hidden="true">
-      <path d={d} fill="none" stroke={color} strokeWidth={stroke} strokeLinejoin="round" strokeLinecap="round"/>
+      <path className="hw-spark" pathLength={1} style={{ animationDelay: `${delay}ms` }} d={d} fill="none" stroke={color} strokeWidth={stroke} strokeLinejoin="round" strokeLinecap="round"/>
     </svg>
   );
 }

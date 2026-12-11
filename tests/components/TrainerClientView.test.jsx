@@ -348,6 +348,19 @@ describe("TrainerClientView", () => {
     expect(document.querySelector("[data-since-look], [data-warm]")).toBeNull();
   });
 
+  it("rhythm cells fill oldest first on a stagger; lift sparklines draw in row by row", () => {
+    render(<TrainerClientView client={client} view={view()}/>);
+    const cells = [...tab("Sessions").querySelectorAll(".forge-wide-rhythm [data-week]")];
+    expect(cells.length).toBeGreaterThan(2);
+    cells.forEach((c, i) => {
+      expect(c.classList.contains("forge-rhythm-fill")).toBe(true);
+      expect(c.style.animationDelay).toBe(`${i * 30}ms`);
+    });
+    const sparks = [...tab("Lifts").querySelectorAll("path.hw-spark")];
+    expect(sparks.length).toBeGreaterThan(0);
+    expect(sparks[0].style.animationDelay).toBe("0ms");
+  });
+
   it("newSinceLook: after the day of the look only, never a skipped day", () => {
     const look = new Date(2026, 11, 3, 23).getTime();
     const rows = [{ id: "a", date: "2026-12-05" }, { id: "s", date: "2026-12-04", allSkipped: true }, { id: "b", date: "2026-12-03" }];

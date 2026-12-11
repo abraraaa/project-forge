@@ -12,7 +12,7 @@
 // everything.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { T } from "@/lib/tokens";
 import { rovingIndex } from "@/lib/a11y";
 
@@ -175,6 +175,24 @@ export const tabIds = (base, key) => ({ tab: `${base}-tab-${key}`, panel: `${bas
  * @param {{ label: string, idBase: string, tabs: Array<{ key: string, label: import("react").ReactNode }>, selected: string, onSelect: (key: string) => void, style?: import("react").CSSProperties }} props
  */
 export function TabStrip({ label, idBase, tabs, selected, onSelect, style = {} }) {
+  // One underline that travels to the picked tab, measured off the tabs.
+  // Until it's measured (server render, a hidden strip) the picked tab
+  // draws its own. It first appears in place; only a change of tab moves it.
+  const listRef = useRef(/** @type {HTMLDivElement | null} */ (null));
+  const [bar, setBar] = useState(/** @type {{ x: number, w: number } | null} */ (null));
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+    const measure = () => {
+      const el = /** @type {HTMLElement | null} */ (list.querySelector('[role="tab"][aria-selected="true"]'));
+      setBar(el && el.offsetWidth > 22 ? { x: el.offsetLeft + 11, w: el.offsetWidth - 22 } : null);
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(list);
+    return () => ro.disconnect();
+  }, [selected, tabs.length]);
   /** @param {import("react").KeyboardEvent<HTMLDivElement>} e */
   const onKeyDown = (e) => {
     const at = tabs.findIndex((t) => t.key === selected);
@@ -186,8 +204,8 @@ export function TabStrip({ label, idBase, tabs, selected, onSelect, style = {} }
     el?.focus();
   };
   return (
-    <div role="tablist" aria-label={label} onKeyDown={onKeyDown}
-      style={{ display: "flex", borderBottom: `1px solid ${T.rule}`, ...style }}>
+    <div role="tablist" aria-label={label} onKeyDown={onKeyDown} ref={listRef}
+      style={{ position: "relative", display: "flex", borderBottom: `1px solid ${T.rule}`, ...style }}>
       {/* Each tab carries 11px each side instead of a 22px gap, so a short
           label still has a 44px hit area; the row and underline don't move. */}
       {tabs.map((t, i) => {
@@ -199,10 +217,12 @@ export function TabStrip({ label, idBase, tabs, selected, onSelect, style = {} }
             style={{ position: "relative", minHeight: 44, minWidth: 44, padding: "0 11px 2px", margin: i === 0 ? "0 0 0 -11px" : 0, background: "none", border: "none", cursor: "pointer",
               fontFamily: T.text, fontSize: 14, fontWeight: on ? 500 : 400, color: on ? T.ink : T.ink2, whiteSpace: "nowrap" }}>
             {t.label}
-            <span aria-hidden="true" style={{ position: "absolute", left: 11, right: 11, bottom: -1, height: 2, background: on ? T.ink : "transparent", transition: `background 200ms ${T.ease}` }}/>
+            {!bar && <span aria-hidden="true" style={{ position: "absolute", left: 11, right: 11, bottom: -1, height: 2, background: on ? T.ink : "transparent" }}/>}
           </button>
         );
       })}
+      {bar && <span aria-hidden="true" className="forge-tab-bar" data-tab-bar=""
+        style={{ position: "absolute", left: 0, bottom: -1, height: 2, width: bar.w, transform: `translateX(${bar.x}px)`, background: T.ink }}/>}
     </div>
   );
 }
@@ -215,7 +235,7 @@ export function TabStrip({ label, idBase, tabs, selected, onSelect, style = {} }
 export function TabPanel({ idBase, tabKey, selected, children }) {
   const ids = tabIds(idBase, tabKey);
   return (
-    <div role="tabpanel" id={ids.panel} aria-labelledby={ids.tab} hidden={!selected} tabIndex={0} data-tab-panel={tabKey}
+    <div role="tabpanel" id={ids.panel} aria-labelledby={ids.tab} hidden={!selected} tabIndex={0} data-tab-panel={tabKey} className="forge-swap"
       style={{ outlineOffset: 4 }}>
       {children}
     </div>

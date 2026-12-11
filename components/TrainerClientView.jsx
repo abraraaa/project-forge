@@ -160,6 +160,9 @@ function EffortTicks({ efforts, warm = null }) {
   );
 }
 
+/** Cells apart, in ms, as a rhythm grid fills, oldest first. */
+export const RHYTHM_STEP = 30;
+
 /** Rows apart, in ms, as new sessions warm, newest first. */
 const WARM_STEP = 60;
 
@@ -448,8 +451,8 @@ export default function TrainerClientView({ client, view, lastLooked = null, now
           {lifts.length === 0 && (
             <div style={{ fontSize: 13, color: T.ink2 }}>No main-lift sessions in the last 12 months.</div>
           )}
-          {lifts.map((lift) => (
-            <LiftBlock key={lift} lift={lift} line={line[lift] || []} points={all[lift] || []} from={from} todayIso={todayIso}
+          {lifts.map((lift, i) => (
+            <LiftBlock key={lift} lift={lift} i={i} line={line[lift] || []} points={all[lift] || []} from={from} todayIso={todayIso}
               ledger={ledgers[lift] || []} open={shownLift === lift} onOpen={() => setOpenLift(lift)}/>
           ))}
         </div>
@@ -473,7 +476,7 @@ export default function TrainerClientView({ client, view, lastLooked = null, now
           <div style={tabTop} data-section="rhythm">
             <div style={kicker}>Rhythm, last <Nums text={String(weeks.length)}/> weeks</div>
             <ol className="forge-wide-rhythm" aria-label="Weekly sessions against plan, oldest first">
-              {weeks.map((w) => <RhythmCell key={w.mondayIso} week={w}/>)}
+              {weeks.map((w, i) => <RhythmCell key={w.mondayIso} week={w} i={i}/>)}
             </ol>
           </div>
         )}
@@ -630,8 +633,9 @@ export function rhythmSince(weeks, records) {
 // One week. Filled in eucalyptus by the share of the plan done (adherence
 // isn't effort, so it stays off the heat ramp); a
 // week a breather took entirely reads as rest. The words are printed, so the
-// colour carries nothing on its own.
-function RhythmCell({ week }) {
+// colour carries nothing on its own. It fills from the baseline as the grid
+// arrives, oldest first, RHYTHM_STEP ms apart (.forge-rhythm-fill).
+function RhythmCell({ week, i = 0 }) {
   const text = rhythmCellText(week);
   const paused = week.planned === 0 && week.plannedResting > 0;
   const due = week.partial ? week.plannedSoFar : week.planned;
@@ -645,9 +649,9 @@ function RhythmCell({ week }) {
     : week.partial ? [`${week.done}/${week.plannedSoFar}`, ""]
     : [`${week.done}/${week.planned}`, ""];
   return (
-    <li data-week={week.mondayIso}
+    <li data-week={week.mondayIso} className="forge-rhythm-fill"
       style={{
-        position: "relative", boxSizing: "border-box", minWidth: 0, padding: paused ? "8px 0" : "8px 2px", borderRadius: T.rMark,
+        animationDelay: `${i * RHYTHM_STEP}ms`, position: "relative", boxSizing: "border-box", minWidth: 0, padding: paused ? "8px 0" : "8px 2px", borderRadius: T.rMark,
         textAlign: "center", lineHeight: 1.2,
         background: paused ? "transparent" : step ? T.tint[step] : "transparent",
         border: `1px solid ${step ? "transparent" : T.rule}`,
@@ -718,7 +722,7 @@ function ClientSummary({ weeks, name, run, unsent, onRunSession }) {
       {recent.length > 0 && (
         <ol data-summary-rhythm="" className="forge-summary-rhythm" aria-label={`Weekly sessions against plan, the latest ${recent.length === 1 ? "week" : `${recent.length} weeks`}, oldest first`}
           style={{ ...summaryRow, display: "grid", gap: 4, listStyle: "none", padding: 0, marginBottom: 0 }}>
-          {recent.map((w) => <RhythmCell key={w.mondayIso} week={w}/>)}
+          {recent.map((w, i) => <RhythmCell key={w.mondayIso} week={w} i={i}/>)}
         </ol>
       )}
 
@@ -804,7 +808,7 @@ export function isNewBest(points, shown, todayIso) {
 
 // One main lift: a row with a sparkline that opens its chart, one open at a
 // time as in the Lab, at every width. Its ledger sits under the bests.
-function LiftBlock({ lift, line, points, from, todayIso, ledger, open, onOpen }) {
+function LiftBlock({ lift, i = 0, line, points, from, todayIso, ledger, open, onOpen }) {
   const best = bestOf(points);
   const last = points[points.length - 1];
   const recent = from ? points.filter((p) => p.date >= from).length : points.length;
@@ -816,7 +820,7 @@ function LiftBlock({ lift, line, points, from, todayIso, ledger, open, onOpen })
       <button type="button" className="forge-press forge-tint" onClick={onOpen} aria-expanded={open}
         style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", minHeight: 44, padding: "6px 0", background: "none", border: "none", cursor: "pointer", fontFamily: T.text, textAlign: "left", color: T.ink }}>
         <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: open ? 500 : 400, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{lift}</span>
-        <InkSpark values={points.slice(-8).map((p) => p.est1RM)}/>
+        <InkSpark values={points.slice(-8).map((p) => p.est1RM)} delay={i * 40}/>
         {latest && <span style={{ fontFamily: T.measured, fontSize: 15, flexShrink: 0 }}>{latest.est1RM}<span style={{ fontFamily: T.text, fontSize: 11, color: T.ink2 }}> kg</span>{newBest && <span data-best="" style={{ fontFamily: T.text, fontSize: 12, color: T.ink2 }}> best</span>}</span>}
       </button>
       {/* Hidden, not unmounted: a closed lift's ledger keeps its place. */}
