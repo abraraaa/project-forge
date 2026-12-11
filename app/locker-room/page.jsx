@@ -87,6 +87,7 @@ export default function LockerRoom() {
   const [pos, setPos] = useState(0);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(null);
+  const [lockInMs, setLockInMs] = useState(null); // until the photo lock shuts (lib/photo-lock)
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [askBw, setAskBw] = useState(null); // date just uploaded, awaiting the weight question
   const [bwDraft, setBwDraft] = useState(75);
@@ -129,6 +130,26 @@ export default function LockerRoom() {
       window.removeEventListener("pagehide", shut);
     };
   }, []);
+
+  // The lock reaches an open room too: at the hour the stage blanks, the
+  // layer closes and every loaded frame is dropped, so nothing outlives the
+  // Face ID. (Photo responses are no-store, so the next look asks again.)
+  useEffect(() => {
+    if (!shown || lockInMs == null) return;
+    const t = setTimeout(() => {
+      if (trackRef.current) trackRef.current.style.visibility = "hidden";
+      for (const u of Object.values(urlsRef.current)) URL.revokeObjectURL(u);
+      urlsRef.current = {};
+      setUrls({});
+      setToken(null);
+      setLockInMs(null);
+      setShown(false);
+      setConfirmDelete(false);
+      setComparing(false);
+      setErr("The hour's up, so the photos locked again. Face ID opens them.");
+    }, lockInMs);
+    return () => clearTimeout(t);
+  }, [shown, lockInMs]);
 
   // Mint ONE photo's object URL, deduped: skip if already loaded or in flight.
   // (Was called in a loop over every photo on reveal — the N+1 full-res fetch
@@ -202,6 +223,7 @@ export default function LockerRoom() {
       setToken(t);
       setPhotos(idx.photos);
       setHeld(!!idx.heldPhotos);
+      setLockInMs(idx.lockInMs ?? null);
       setPos(Math.max(0, idx.photos.length - 1));
       // Window loading is driven by the effect below (keyed on the centre
       // frame) — no eager all-photos fetch here.

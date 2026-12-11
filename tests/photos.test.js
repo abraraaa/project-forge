@@ -111,7 +111,7 @@ describe("photos route — privacy contract (code shape)", () => {
   it("blob writes are private + deterministic; responses are private-cache", () => {
     expect(src).toContain('access: "private"');
     expect(src).toContain("allowOverwrite: true");
-    expect(src).toContain('"Cache-Control": "private, max-age=3600"');
+    expect(src).toContain('"Cache-Control": "private, no-store"');
   });
 
   it("client sends the token as a header too", () => {

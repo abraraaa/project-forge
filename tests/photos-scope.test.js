@@ -151,3 +151,14 @@ describe("photos gate still admits what it admits today", () => {
     });
   }
 });
+
+describe("photoLockRemainingMs", async () => {
+  const { photoLockRemainingMs, PHOTO_LOCK_MS } = await import("@/lib/photo-lock");
+  const now = Date.parse("2026-12-11T12:00:00Z");
+  const ago = (ms) => new Date(now - ms).toISOString();
+  it("counts down from the Face ID and stops at 0", () => {
+    expect(photoLockRemainingMs({ authAt: ago(10 * 60000) }, now)).toBe(PHOTO_LOCK_MS - 10 * 60000);
+    expect(photoLockRemainingMs({ authAt: ago(PHOTO_LOCK_MS + 1) }, now)).toBe(0);
+    expect(photoLockRemainingMs({}, now)).toBe(0);
+  });
+});

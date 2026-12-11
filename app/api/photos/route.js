@@ -10,7 +10,7 @@ import { isJpegBytes, jpegWithinBounds, PHOTO_MAX_UPLOAD_BYTES } from "@/lib/pho
 import { stripJpegMetadata } from "@/lib/jpeg-strip";
 import { normaliseProfile } from "@/lib/profile-name";
 import { photoPath, photosPrefix } from "@/lib/storage-keys";
-import { photoLockElapsed } from "@/lib/photo-lock";
+import { photoLockElapsed, photoLockRemainingMs } from "@/lib/photo-lock";
 
 // Run beside Neon and Blob (London); see tests/regions.test.js.
 export const preferredRegion = "lhr1";
@@ -91,7 +91,7 @@ async function gate(request) {
     return { fail: NextResponse.json({ error: "Passkey authentication required", requiresAuth: true }, { status: 401 }) };
   }
   // profile = the account's storage key, which every index row and path uses.
-  return { profile: identity.storageKey, identity, date, url };
+  return { profile: identity.storageKey, identity, date, url, lockInMs: photoLockRemainingMs(data, Date.now()) };
 }
 
 export async function POST(request) {
@@ -149,6 +149,8 @@ export async function GET(request) {
         photos: rows.map((r) => ({ date: r.date, bodyweightAt: r.bodyweight_at, takenAt: r.taken_at })),
         // Says only THAT photos are held — no count, no dates.
         heldPhotos: await dbHasRetiredPhotos(g.profile),
+        // When the page must shut and drop what it has loaded.
+        lockInMs: g.lockInMs,
       });
     }
 
@@ -165,8 +167,8 @@ export async function GET(request) {
     return new NextResponse(result.stream, {
       headers: {
         "Content-Type": "image/jpeg",
-        // Private per-user media: browser may cache, shared caches must not.
-        "Cache-Control": "private, max-age=3600",
+        // Never cached anywhere: a cached copy would outlive the photo lock.
+        "Cache-Control": "private, no-store",
         "Content-Disposition": "inline",
       },
     });

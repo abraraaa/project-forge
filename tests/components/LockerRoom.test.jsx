@@ -197,6 +197,20 @@ describe("Locker room: the open room", () => {
     expect(hold.getAttribute("aria-pressed")).toBe("false");
   });
 
+  it("closes an open room when the photo lock's hour runs out", async () => {
+    P.setActive("sam");
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      ensurePhotoAccess.mockResolvedValueOnce({ token: "t", result: { ok: true, photos: THREE, lockInMs: 5000 } });
+      render(<LockerRoom />);
+      await act(async () => { fireEvent.click(screen.getByText("Show photos")); });
+      expect(screen.getByText("Hide photos")).toBeTruthy();
+      await act(async () => { vi.advanceTimersByTime(5000); });
+      expect(screen.queryByText("Hide photos")).toBeNull();
+      expect(screen.getByText(/photos locked again/)).toBeTruthy();
+    } finally { vi.useRealTimers(); }
+  });
+
   it("ends on Add photo and Log weight; Log weight opens the bodyweight sheet", async () => {
     P.setActive("sam");
     await revealWith(THREE);
