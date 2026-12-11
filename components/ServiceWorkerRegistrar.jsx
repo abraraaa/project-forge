@@ -25,7 +25,8 @@
 // build exists.
 
 import { useEffect } from "react";
-import { P, D } from "@/lib/storage";
+import { activeProfile } from "@/lib/local-store";
+import { D } from "@/lib/draft";
 
 const SW_PATH = "/sw.js";
 const UPDATE_CHECK_MS = 60 * 60 * 1000; // 1h between visibility-driven checks
@@ -34,7 +35,7 @@ const UPDATE_CHECK_MS = 60 * 60 * 1000; // 1h between visibility-driven checks
 // past 12h, so this guard releases on its own worst-case.
 function liveSessionDraft() {
   try {
-    const profile = P.getActive();
+    const profile = activeProfile();
     return !!(profile && D.load(profile));
   } catch {
     return false;
