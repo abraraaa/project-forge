@@ -19,8 +19,10 @@ describe("auth_at survives the token table", () => {
     expect(db).toMatch(/SELECT profile, expires, scope, created_at, auth_at[^\n]*FROM auth_tokens/);
     expect(db).toMatch(/authAt: r\.auth_at/);
   });
-  it("both rotation paths carry it forward and measure the cap from it", () => {
-    for (const f of ["app/api/sync/route.js", "app/api/photos/route.js"]) {
+  it("the sync rotation carries it forward and measures the cap from it", () => {
+    // Photos stopped rotating (60-minute lock), and measure the lock from it.
+    expect(readFileSync(resolve(__dirname, "..", "lib/photo-lock.js"), "utf8")).toContain("readInstantMs(authAt || createdAt || 0)");
+    for (const f of ["app/api/sync/route.js"]) {
       const src = readFileSync(resolve(__dirname, "..", f), "utf8");
       expect(src).toContain("authAt: data.authAt || data.createdAt || null");
       expect(src).toMatch(/slides\(data, /);

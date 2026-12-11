@@ -12,6 +12,12 @@ const TOKENS = {
   "t-sync": { scope: "sync" },
   "t-trainer": { scope: "trainer", credentialId: "cred-1" },
   "t-other": { scope: "trainer:read" },
+  // The 60-minute lock: a photo cookie whose Face ID is past the hour, one
+  // from before the lock (a 7-day record, ceremony two days ago) and one
+  // with no readable time are all refused.
+  "t-photos-stale": { scope: "photos", authAt: new Date(Date.now() - 61 * 60000).toISOString() },
+  "t-photos-old-window": { scope: "photos", createdAt: new Date(Date.now() - 2 * 86400000).toISOString(), expires: Date.now() + 5 * 86400000 },
+  "t-photos-undated": { scope: "photos", createdAt: null },
 };
 const PATH = "forge/profiles/sam/photos/2026-09-01.jpg";
 const calls = [];
@@ -83,6 +89,42 @@ describe("photos gate refuses other scopes", () => {
   }
 });
 
+describe("the photo lock: an hour from the Face ID, never renewed", () => {
+  for (const token of ["t-photos-stale", "t-photos-old-window", "t-photos-undated"]) {
+    for (const [verb, run] of Object.entries(VERBS)) {
+      it(`${token} by cookie: ${verb} is 401 before any read or write`, async () => {
+        const res = await run(auth(token, "cookie"));
+        expect(res.status).toBe(401);
+        expect(await res.json()).toEqual({ error: "Passkey authentication required", requiresAuth: true });
+        expect(calls).toEqual([]);
+      });
+    }
+  }
+  it("a photo cookie inside the hour is used without being renewed", async () => {
+    const res = await VERBS["GET index"](auth("t-photos", "cookie"));
+    expect(res.status).toBe(200);
+    expect(res.headers.get("set-cookie")).toBeNull();
+    expect(calls).not.toContain("mintAuthToken");
+  });
+});
+
+describe("photoLockElapsed", async () => {
+  const { photoLockElapsed, PHOTO_LOCK_MS } = await import("@/lib/photo-lock");
+  const now = Date.parse("2026-12-11T12:00:00Z");
+  const ago = (ms) => new Date(now - ms).toISOString();
+  it("is 60 minutes", () => expect(PHOTO_LOCK_MS).toBe(3600000));
+  it("measures from authAt, carried from the ceremony", () => {
+    expect(photoLockElapsed({ authAt: ago(59 * 60000), createdAt: ago(1000) }, now)).toBe(false);
+    expect(photoLockElapsed({ authAt: ago(60 * 60000), createdAt: ago(1000) }, now)).toBe(true);
+  });
+  it("falls back to createdAt, and locks when neither reads", () => {
+    expect(photoLockElapsed({ createdAt: ago(10 * 60000) }, now)).toBe(false);
+    expect(photoLockElapsed({ createdAt: ago(2 * 86400000) }, now)).toBe(true);
+    expect(photoLockElapsed({}, now)).toBe(true);
+    expect(photoLockElapsed({ createdAt: "not a time" }, now)).toBe(true);
+  });
+});
+
 describe("photos gate still admits what it admits today", () => {
   const admitted = [["t-none", "header"], ["t-photos", "header"], ["t-photos", "cookie"]];
   for (const [token, via] of admitted) {
@@ -108,4 +150,15 @@ describe("photos gate still admits what it admits today", () => {
       expect(calls).toEqual(expect.arrayContaining(["dbGetPhoto", "del", "dbDeletePhoto"]));
     });
   }
+});
+
+describe("photoLockRemainingMs", async () => {
+  const { photoLockRemainingMs, PHOTO_LOCK_MS } = await import("@/lib/photo-lock");
+  const now = Date.parse("2026-12-11T12:00:00Z");
+  const ago = (ms) => new Date(now - ms).toISOString();
+  it("counts down from the Face ID and stops at 0", () => {
+    expect(photoLockRemainingMs({ authAt: ago(10 * 60000) }, now)).toBe(PHOTO_LOCK_MS - 10 * 60000);
+    expect(photoLockRemainingMs({ authAt: ago(PHOTO_LOCK_MS + 1) }, now)).toBe(0);
+    expect(photoLockRemainingMs({}, now)).toBe(0);
+  });
 });
