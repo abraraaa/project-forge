@@ -8,8 +8,13 @@ import { T } from "@/lib/tokens";
 import { isoDayMonth } from "@/lib/dates";
 
 // ─── Ink sparkline — §13.1's data mark: 1.5px ink, no fill, no axes ──────────
-// It draws in as its list arrives (.hw-spark); `delay` staggers a list's rows.
-export function InkSpark({ values, width = 44, height = 12, stroke = 1.5, color = "var(--ink-2)", delay = 0 }) {
+// Estimates are shown to the half kilo: Epley gives no tenth worth printing.
+const half = (n) => Math.round(n * 2) / 2;
+
+// Given a `delay`, it draws in as its list arrives (.hw-spark), the delay
+// staggering a list's rows. Without one it is still: the Lab keeps its own
+// one-beat arrival (lib/lab-arrival).
+export function InkSpark({ values, width = 44, height = 12, stroke = 1.5, color = "var(--ink-2)", dot = false, delay = undefined }) {
   const v = (values || []).filter((x) => Number.isFinite(x));
   if (v.length < 2) return <span style={{width}} aria-hidden="true"/>;
   const max = Math.max(...v), min = Math.min(...v);
@@ -17,9 +22,11 @@ export function InkSpark({ values, width = 44, height = 12, stroke = 1.5, color 
   const d = v.map((x, i) =>
     `${i===0?"M":"L"} ${(i * (width / (v.length - 1))).toFixed(1)} ${(height - 2 - (height - 4) * ((x - min) / range)).toFixed(1)}`
   ).join(" ");
+  const lastY = height - 2 - (height - 4) * ((v[v.length - 1] - min) / range);
   return (
     <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} style={{overflow:"visible",flexShrink:0}} aria-hidden="true">
-      <path className="hw-spark" pathLength={1} style={{ animationDelay: `${delay}ms` }} d={d} fill="none" stroke={color} strokeWidth={stroke} strokeLinejoin="round" strokeLinecap="round"/>
+      <path className={delay != null ? "hw-spark" : undefined} pathLength={delay != null ? 1 : undefined} style={delay != null ? { animationDelay: `${delay}ms` } : undefined} d={d} fill="none" stroke={color} strokeWidth={stroke} strokeLinejoin="round" strokeLinecap="round"/>
+      {dot && <circle cx={width} cy={lastY.toFixed(1)} r="1.9" fill={color}/>}
     </svg>
   );
 }
@@ -30,7 +37,10 @@ export function InkSpark({ values, width = 44, height = 12, stroke = 1.5, color 
 // a cooked session (an effort fact) prints in heat. The gradient spans the
 // plot in user space: on the default bounding box a perfectly level series
 // (zero-height box) drew no line at all.
-export function LineChart({ series }) {
+// baseIso: the date the printed gain counts from. The first point on or
+// after it is the base, so a caller showing a windowed gain elsewhere can
+// make the chart agree with it; the header names the window either way.
+export function LineChart({ series, baseIso = null }) {
   // Gradient ids are per instance: the trainer view draws several charts at once.
   const uid = useId();
   const trendId = `hwTrend${uid}`, areaId = `hwArea${uid}`;
@@ -43,7 +53,7 @@ export function LineChart({ series }) {
     const p = series[0];
     return (
       <div style={{textAlign:"center", padding:"18px 0"}}>
-        <div style={{fontFamily:T.measured, fontSize:48, fontWeight:300, letterSpacing:"-0.04em", color:T.ink, lineHeight:1}}>{p.est1RM}<span style={{fontSize:18, color:T.ink2, marginLeft:4}}>kg</span></div>
+        <div style={{fontFamily:T.measured, fontSize:48, fontWeight:300, letterSpacing:"-0.04em", color:T.ink, lineHeight:1}}>{half(p.est1RM)}<span style={{fontSize:18, color:T.ink2, marginLeft:4}}>kg</span></div>
         <div style={{fontSize:12, color:T.ink2, marginTop:8}}>{isoDayMonth(p.date)} · top set <span style={{fontFamily:T.measured}}>{p.topSet.weight}</span> kg × <span style={{fontFamily:T.measured}}>{p.topSet.reps}</span></div>
         <div style={{fontSize:12, color:T.ink2, marginTop:6}}>Log another session to see the trend</div>
       </div>
@@ -64,18 +74,20 @@ export function LineChart({ series }) {
 
   const latest  = series[series.length-1];
   const first   = series[0];
-  const delta   = latest.est1RM - first.est1RM;
-  const pctDelta= first.est1RM > 0 ? (delta / first.est1RM) * 100 : 0;
+  const base    = (baseIso && series.find((p) => p.date >= baseIso)) || first;
+  const delta   = half(latest.est1RM - base.est1RM);
+  const pctDelta= base.est1RM > 0 ? (delta / base.est1RM) * 100 : 0;
 
   return (
     <div>
       <div style={{display:"flex", alignItems:"baseline", justifyContent:"space-between", marginBottom:10}}>
         <div>
-          <span style={{fontFamily:T.measured, fontSize:30, fontWeight:300, letterSpacing:"-0.03em", color:T.ink}}>{latest.est1RM}</span>
+          <span style={{fontFamily:T.measured, fontSize:30, fontWeight:300, letterSpacing:"-0.03em", color:T.ink}}>{half(latest.est1RM)}</span>
           <span style={{fontSize:13, color:T.ink2, marginLeft:4}}>kg</span>
         </div>
         <div style={{fontFamily:T.measured, fontSize:12, color:T.ink2}}>
           {delta >= 0 ? "+" : ""}{delta.toFixed(1)} kg · {pctDelta >= 0 ? "+" : ""}{pctDelta.toFixed(1)}%
+          <span style={{fontFamily:T.text, marginLeft:6}}>since {isoDayMonth(base.date)}</span>
         </div>
       </div>
       <svg viewBox={`0 0 ${W} ${H}`} style={{width:"100%", height:"auto", display:"block"}}>

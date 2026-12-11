@@ -75,7 +75,7 @@ describe("PerformanceLab — populated history", () => {
     // Empty-state copy must NOT be present.
     expect(screen.queryByText(/Nothing to show/i)).toBeNull();
     // The volume list header is the contract surface.
-    expect(screen.getByText(/Sets per week vs MEV\/MAV\/MRV/i)).toBeTruthy();
+    expect(screen.getByText("The dose")).toBeTruthy();
     // At least one of the muscles squats credit must surface as a row —
     // anatomy distributes Back Squat across Quads/Glutes/Hams/Core/Calves.
     // We pick Quads as the primary; if it doesn't render, the contract
@@ -107,7 +107,7 @@ describe("PerformanceLab — populated history", () => {
     });
     render(<PerformanceLab history={history} onBack={() => {}} />);
     // Strength — one row per main lift, with the section kicker.
-    expect(screen.getByText(/Strength · e1RM/)).toBeTruthy();
+    expect(screen.getByText("Strength")).toBeTruthy();
     expect(screen.getByLabelText(/Barbell Back Squat: estimated 1RM/)).toBeTruthy();
     // Consistency — planned-vs-done streak in mono.
     expect(screen.getByText(/planned/)).toBeTruthy();
@@ -121,7 +121,7 @@ describe("PerformanceLab — populated history", () => {
       ...rec, blocks: rec.blocks.map((b) => ({ ...b, id: "acc", type: "accessory" })),
     }));
     render(<PerformanceLab history={history} onBack={() => {}} />);
-    expect(screen.getByText(/Strength · e1RM/)).toBeTruthy();
+    expect(screen.getByText("Strength")).toBeTruthy();
     expect(screen.getByText("No main-lift top sets yet. Your next main lift starts the trend.")).toBeTruthy();
     expect(screen.queryByText(/Week one/i)).toBeNull();
   });
@@ -131,7 +131,7 @@ describe("PerformanceLab — populated history", () => {
     expect(screen.queryByText(/No main-lift top sets yet/)).toBeNull();
   });
 
-  it("§07 drill-down: a muscle row unfolds the eight-week band terrain, one at a time", () => {
+  it("§07 drill-down: a dose cell unfolds the eight-week band terrain, one at a time", () => {
     render(<PerformanceLab history={buildHistory()} onBack={() => {}} />);
     const quads = screen.getByLabelText(/^Quads: .* sets per week/);
     const glutes = screen.getByLabelText(/^Glutes: .* sets per week/);
@@ -206,7 +206,7 @@ describe("PerformanceLab — populated history", () => {
     // Sessions 60+ days old put the audit in away while history exists.
     const stale = ["2026-05-04","2026-05-11","2026-05-18","2026-05-25"].map(buildSession);
     render(<PerformanceLab history={stale} onBack={() => {}} />);
-    expect(screen.getByText(/Strength · e1RM/)).toBeTruthy();
+    expect(screen.getByText("Strength")).toBeTruthy();
     expect(screen.getByText(/planned/)).toBeTruthy();
   });
 });
