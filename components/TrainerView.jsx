@@ -549,6 +549,33 @@ export default function TrainerView() {
     return () => window.removeEventListener("popstate", h);
   }, []);
 
+  // Review without the roster (desk): J opens the next client, K the one
+  // before, each with the pane's settle; K from the first client opens your
+  // own training. Each step is the trainer's own key, so it logs a look as a
+  // click does. Never while typing, with a modifier held, or with a sheet open.
+  const stepClient = (by) => {
+    if (!clients.length) return;
+    const at = !open || open.ref === SELF_REF ? -1 : clients.findIndex((c) => c.ref === open.ref);
+    const to = at + by;
+    if (to === -1) openSelf();
+    else if (to >= 0 && to < clients.length) openClient(to);
+  };
+  const onReviewKey = useEffectEvent((e) => {
+    if (phase !== "roster" || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+    if (e.key !== "j" && e.key !== "k") return;
+    const t = /** @type {HTMLElement | null} */ (e.target);
+    if (t?.closest?.("input, textarea, select, [contenteditable=''], [contenteditable='true']")) return;
+    if (document.querySelector('[role="dialog"]')) return;
+    if (!window.matchMedia?.(WIDE_QUERY).matches) return;
+    e.preventDefault();
+    stepClient(e.key === "j" ? 1 : -1);
+  });
+  useEffect(() => {
+    const h = (e) => onReviewKey(e);
+    window.addEventListener("keydown", h);
+    return () => window.removeEventListener("keydown", h);
+  }, []);
+
   // `ref` is the pane's own client, the one its confirm sheet names. False
   // keeps the sheet open with a line saying it didn't go through; a 404
   // means it had already ended.
@@ -876,6 +903,16 @@ export default function TrainerView() {
             onRunSession={shown.self ? undefined : (letter) => runSession(shown.ref, letter)}
             unsent={!shown.self && unsent?.ref === shown.ref ? unsent.draft : null}
             signal={!shown.self && selected >= 0 ? clients[selected].signal ?? null : null} onClose={closeClient}/>
+          {/* The next client, without going back to the roster (J does the same on a desk). */}
+          {clients[selected + 1] && (
+            <button type="button" onClick={() => openClient(selected + 1)} data-next-client="" className="forge-press forge-tint"
+              aria-keyshortcuts="J"
+              style={{ ...BTN.text, display: "flex", alignItems: "center", gap: 8, width: "100%", minHeight: 52, marginTop: 36, padding: "0 2px",
+                borderTop: `1px solid ${T.rule}`, color: T.ink2, fontSize: 14 }}>
+              <span style={{ flex: 1, textAlign: "left" }}>Next: <span style={{ color: T.ink }}>{clients[selected + 1].name || "Your client"}</span></span>
+              <Glyph name="arrowRight" size={12} color={T.ink3}/>
+            </button>
+          )}
           </div>
         )}
       </div>
