@@ -2,13 +2,13 @@
 // TabStrip: the house tabs. Roles and names a screen reader reads, one tab
 // stop that moves with the arrow keys, and panels hidden but kept.
 
-import { describe, it, expect, afterEach } from "vitest";
+import { describe, it, expect, afterEach, vi } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { useState } from "react";
 import { TabStrip, TabPanel, tabIds } from "../../components/ui.jsx";
 import { rovingIndex } from "../../lib/a11y.js";
 
-afterEach(cleanup);
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 const TABS = [{ key: "plan", label: "Plan" }, { key: "sent", label: "Sent" }, { key: "lifts", label: "Lifts" }, { key: "sessions", label: "Sessions" }];
 
@@ -111,5 +111,22 @@ describe("rovingIndex", () => {
     expect(rovingIndex("End", 0, 4)).toBe(3);
     expect(rovingIndex("Enter", 0, 4)).toBeNull();
     expect(rovingIndex("ArrowRight", 0, 0)).toBeNull();
+  });
+});
+
+describe("TabStrip underline", () => {
+  it("re-measures when the strip or any tab changes size: a label's count can widen a tab in a full-width strip", () => {
+    const seen = [];
+    vi.stubGlobal("ResizeObserver", class { observe(el) { seen.push(el); } disconnect() {} });
+    const { container } = render(<TabStrip label="Views" idBase="u" tabs={TABS} selected="plan" onSelect={() => {}}/>);
+    const list = container.querySelector('[role="tablist"]');
+    expect(seen).toEqual([list, ...list.querySelectorAll('[role="tab"]')]);
+  });
+
+  it("unmeasured (no layout), the picked tab draws its own underline and no travelling bar shows", () => {
+    const { container } = render(<TabStrip label="Views" idBase="u" tabs={TABS} selected="sent" onSelect={() => {}}/>);
+    expect(container.querySelector("[data-tab-bar]")).toBeNull();
+    const marks = [...container.querySelectorAll('[role="tab"] > span[aria-hidden="true"]')];
+    expect(marks.map((m) => m.style.background)).toEqual(["transparent", "var(--ink)", "transparent", "transparent"]);
   });
 });

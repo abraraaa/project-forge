@@ -36,6 +36,7 @@ import { preparePhoto, uploadPhoto } from "@/lib/photos";
 import { todayLocalIso } from "@/lib/dates";
 import ConsentLine from "@/components/ConsentLine";
 import { consentClaim } from "@/lib/consent";
+import { photoOfferStep, notePhotoOfferShown, notePhotoOfferDeclined } from "@/lib/photo-offer";
 
 // COPY: functional drafts — boss pass pending on every string here.
 const COPY = {
@@ -43,6 +44,8 @@ const COPY = {
   offerBody: "You're at the scale anyway. The number tells you the weight — a photo tells you where it went.",
   offerYes: "Add a photo",
   offerNo: "Not today",
+  // First weigh-in only: the photo is mentioned, not offered (lib/photo-offer).
+  offerHint: "Next time you're on the scale, bring the camera. The number won't tell you where it went.",
   secureTitle: "Lock this down",
   secureBody: "Progress photos are yours alone. A passkey locks them to your face or fingerprint — one tap now, and every photo after this is protected.",
   secureCta: "Secure & continue",
@@ -95,12 +98,22 @@ function BodyweightEditModalInner({ kg, setKg, onClose, onSave, isFirstTime, pro
   const pickedFileRef = useRef(null);
 
   const photoCapable = !!profileName && isWebAuthnSupported();
+  // Read once per opening: hint on the first weigh-in, offer after that, and
+  // a quiet pass on the weigh-in after a "Not today".
+  const [offerStep] = useState(() => (photoCapable ? photoOfferStep(profileName) : "none"));
 
   const confirmWeight = () => {
     onSave(kg);
     haptic.commit();
-    if (photoCapable) setStep("offer");
+    // The very first weigh-in shows what bodyweight is for instead of the
+    // hint, so the hint waits for the next one.
+    if (photoCapable && !(offerStep === "hint" && isFirstTime)) notePhotoOfferShown(profileName, offerStep);
+    if (offerStep === "offer") setStep("offer");
     else onClose();
+  };
+  const declineOffer = () => {
+    if (photoCapable) notePhotoOfferDeclined(profileName);
+    onClose();
   };
 
   // offer → camera (token in hand) or secure (no passkey yet).
@@ -195,7 +208,8 @@ function BodyweightEditModalInner({ kg, setKg, onClose, onSave, isFirstTime, pro
 
   const titles = { weight: "Bodyweight", offer: COPY.offerTitle, secure: COPY.secureTitle, camera: COPY.cameraTitle, done: COPY.doneTitle };
   const subs = {
-    weight: isFirstTime ? "Used for loaded pull-ups, dips, and other weighted bodyweight movements." : "Scroll to adjust",
+    weight: isFirstTime ? "Used for loaded pull-ups, dips, and other weighted bodyweight movements."
+      : offerStep === "hint" ? COPY.offerHint : "Scroll to adjust",
     offer: COPY.offerBody, secure: COPY.secureBody, camera: COPY.cameraBody, done: COPY.doneBody,
   };
 
@@ -234,7 +248,7 @@ function BodyweightEditModalInner({ kg, setKg, onClose, onSave, isFirstTime, pro
 
         {step === "offer" && (<>
           {cta(COPY.offerYes, startPhoto)}
-          {quiet(COPY.offerNo, onClose)}
+          {quiet(COPY.offerNo, declineOffer)}
         </>)}
 
         {step === "secure" && (<>
