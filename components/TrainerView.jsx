@@ -210,6 +210,9 @@ function clockTime(ms) {
   return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 }
 
+/** Where the loading pane's hairlines stand, px apart: under the name, the tabs, then the first rows. */
+const PANE_RULES = [28, 44, 36, 36, 36];
+
 /** @type {import("react").CSSProperties} */
 const kickerStyle = { fontSize: 13, color: T.ink2, marginBottom: 8 };
 /** The two-column desk layout (app/globals.css, .forge-wide at 1024+). */
@@ -822,7 +825,15 @@ export default function TrainerView() {
             {clients.length === 0 ? EMPTY_ROSTER : "Pick a client to see their training."}
           </p>
         )}
-        {shown?.state === "loading" && <div role="status" style={{ fontSize: 13, color: T.ink2 }}>One moment</div>}
+        {shown?.state === "loading" && (
+          <div role="status" data-pane-wait="">
+            <span style={SR_ONLY}>One moment</span>
+            {PANE_RULES.map((top, i) => (
+              <span key={i} aria-hidden="true" className="forge-pane-rule"
+                style={{ display: "block", height: 1, background: T.ruleFaint, marginTop: top, width: i === 0 ? "46%" : "100%", animationDelay: `${150 + 70 * i}ms` }}/>
+            ))}
+          </div>
+        )}
         {(shown?.state === "missing" || shown?.state === "error") && (
           <div>
             <p style={{ fontSize: 15, color: T.ink, margin: "0 0 14px" }}>
@@ -837,6 +848,7 @@ export default function TrainerView() {
           </div>
         )}
         {shown?.state === "ready" && (
+          <div key={shown.ref} className="forge-pane-in" data-pane-in="">
           <TrainerClientView key={shown.ref} client={shown.client} view={shown.view} self={shown.self}
             lastLooked={open.lastLooked} now={loadedAt} onRemove={shown.self ? undefined : () => removeClient(shown.ref)}
             onChange={shown.self ? undefined : (body) => changePlan(shown.ref, body)}
@@ -848,6 +860,7 @@ export default function TrainerView() {
             onRunSession={shown.self ? undefined : (letter) => runSession(shown.ref, letter)}
             unsent={!shown.self && unsent?.ref === shown.ref ? unsent.draft : null}
             signal={!shown.self && selected >= 0 ? clients[selected].signal ?? null : null} onClose={closeClient}/>
+          </div>
         )}
       </div>
 

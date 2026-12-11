@@ -57,7 +57,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 import TrainerClientView, {
   setsLine, rhythmCellText, refusalText, noHistoryText, leadLine, warningText, sessionStatusText, sessionRunLine, trainerStatusText,
-  glanceParts, kickerText, isNewBest, setEfforts, rhythmSince,
+  glanceParts, kickerText, isNewBest, setEfforts, rhythmSince, newSinceLook,
 } from "../../components/TrainerClientView.jsx";
 import { isoDayMonth } from "../../lib/dates.js";
 import Glyph from "../../components/Glyph.jsx";
@@ -323,6 +323,36 @@ describe("TrainerClientView", () => {
     expect(screen.getByRole("button", { name: "Sharing since 3 Oct · changes off" })).toBeTruthy();
     expect(document.body.textContent).not.toContain("You last looked");
     expect(sharing().textContent).toContain("Sharing since 3 Oct · You last looked 2 days ago");
+  });
+
+  it("warms the effort marks of sessions new since the last look, newest first, and says how many", () => {
+    const v = view();
+    const dates = [...new Set(v.sessions.map((s) => s.date))].sort().reverse();
+    // Looked on the day of the third-newest session: the two after it are new; that day's is not.
+    const lookDay = dates[2];
+    const [y, m, d] = lookDay.split("-").map(Number);
+    const looked = new Date(y, m - 1, d, 21).getTime();
+    const fresh = v.sessions.filter((s) => s.date > lookDay).length;
+    render(<TrainerClientView client={client} view={v} lastLooked={looked} now={Date.now()}/>);
+    const sessions = tab("Sessions").querySelector('[data-section="sessions"]');
+    expect(sessions.querySelector("[data-since-look]").textContent).toBe(`${fresh} session${fresh === 1 ? "" : "s"} since you last looked`);
+    const rows = [...sessions.querySelectorAll("[data-session]")];
+    const warm = rows.filter((r) => r.querySelector("[data-warm]"));
+    expect(warm.map((r) => r.dataset.session)).toEqual(rows.slice(0, fresh).map((r) => r.dataset.session));
+    const marks = [...warm[warm.length - 1].querySelectorAll(".hw-heat-arrive")];
+    expect(marks.length).toBeGreaterThan(0);
+    expect(marks[0].style.animationDelay).toBe(`${(fresh - 1) * 60}ms`);
+    cleanup();
+    // No look yet, or the trainer's own training: nothing claimed as new.
+    render(<TrainerClientView client={client} view={v} now={Date.now()}/>);
+    expect(document.querySelector("[data-since-look], [data-warm]")).toBeNull();
+  });
+
+  it("newSinceLook: after the day of the look only, never a skipped day", () => {
+    const look = new Date(2026, 11, 3, 23).getTime();
+    const rows = [{ id: "a", date: "2026-12-05" }, { id: "s", date: "2026-12-04", allSkipped: true }, { id: "b", date: "2026-12-03" }];
+    expect(newSinceLook(rows, look).map((r) => r.id)).toEqual(["a"]);
+    expect(newSinceLook(rows, null)).toEqual([]);
   });
 
   it("falls back to 'Your client' with no name", () => {
