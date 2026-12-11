@@ -99,6 +99,26 @@ export default function LockerRoom() {
 
   useEffect(() => () => { Object.values(urlsRef.current).forEach((u) => URL.revokeObjectURL(u)); }, []);
 
+  // The door shuts the moment the page stops being looked at: app switch,
+  // tab switch, lock screen. The stage is blanked in the event itself (a
+  // direct style write, no render to wait for) so the switcher's snapshot
+  // has nothing to show, then the layer closes. Coming back is one tap,
+  // usually with no prompt, on the 30-day photo cookie.
+  useEffect(() => {
+    const shut = () => {
+      if (document.visibilityState !== "hidden") return;
+      if (trackRef.current) trackRef.current.style.visibility = "hidden";
+      setShown(false);
+      setConfirmDelete(false);
+    };
+    document.addEventListener("visibilitychange", shut);
+    window.addEventListener("pagehide", shut);
+    return () => {
+      document.removeEventListener("visibilitychange", shut);
+      window.removeEventListener("pagehide", shut);
+    };
+  }, []);
+
   // Mint ONE photo's object URL, deduped: skip if already loaded or in flight.
   // (Was called in a loop over every photo on reveal — the N+1 full-res fetch
   // our own audit + an external review both flagged. Now driven by the window
@@ -271,10 +291,24 @@ export default function LockerRoom() {
   // 430 column like every app surface (Lab, Home) — the shell owns the
   // viewport; screens own their column. Without the cap this was the one
   // screen that filled a desktop window edge to edge.
+  const fmtD = (iso) => parseLocalDate(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" });
   const page = { color: T.ink, fontFamily: T.text, padding: "20px 20px 24px", maxWidth: 430, margin: "0 auto" };
   const mono = { fontFamily: T.measured };
   const commitBtn = { padding: "14px 20px", background: T.commit, border: "none", borderRadius: T.r, fontFamily: T.text, fontWeight: 500, fontSize: 15, color: T.commitInk, boxShadow: T.elevStrong, cursor: "pointer" };
-  const quietBtn = { padding: "10px 14px", background: "none", border: "none", fontSize: 13, color: T.ink3, cursor: "pointer", fontFamily: T.text };
+  const quietBtn = { padding: "10px 14px", minHeight: 44, background: "none", border: "none", fontSize: 13, color: T.ink2, cursor: "pointer", fontFamily: T.text };
+  // One door button in both states: same shape, same 44px, only the word changes.
+  const doorBtn = { padding: "13px 18px", minHeight: 44, background: "transparent", border: `1px solid ${T.rule}`, borderRadius: T.r, fontSize: 13, fontWeight: 500, color: T.ink2, cursor: "pointer", fontFamily: T.text };
+  const chipBtn = { padding: "8px 14px", minHeight: 44, background: T.surface, boxShadow: T.elev, borderRadius: T.r, fontSize: 12, fontWeight: 500, color: T.ink2, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 5 };
+  // Who can see the photos, said plainly where people decide to take one.
+  // Every clause is enforced elsewhere: trainers never receive photos
+  // (lib/trainer-view), the AI coach's tools have none (lib/mcp-server),
+  // shares carry none, and lib/photos re-encodes on the phone, dropping
+  // location and camera data, before upload.
+  const whoSees = (
+    <p style={{ fontSize: 13, color: T.ink2, marginTop: 8, lineHeight: 1.5 }}>
+      Only you see them here. Not your trainer, not your AI coach, not a share link. Location data is stripped before a photo leaves your phone.
+    </p>
+  );
   const PICK_ID = "scrub-photo-input";
   const picker = <input id={PICK_ID} type="file" accept="image/*" onChange={onPick} style={{ display: "none" }} />;
 
@@ -325,18 +359,17 @@ export default function LockerRoom() {
     // Anatomy mirrors the Lab's 1RM chart: current reading + delta above,
     // values ON the points while they're few enough to read (≤6; endpoints
     // only beyond that), dates anchoring the ends.
-    const w = 340, PAD_X = 14, PAD_TOP = 16, PAD_BOT = 6;
+    const w = 340, PAD_X = 14, PAD_TOP = 18, PAD_BOT = 16;
     const n = bwSeries.length;
     const ks = bwSeries.map((d) => d.kg);
     const kMin = Math.min(...ks), kMax = Math.max(...ks);
     const pts = bwSeries.map((d, i) => ({
       ...d,
       x: PAD_X + (i / (n - 1)) * (w - 2 * PAD_X),
-      y: kMax === kMin ? h / 2 : PAD_TOP + (1 - (d.kg - kMin) / (kMax - kMin)) * (h - PAD_TOP - PAD_BOT - 12),
+      y: kMax === kMin ? h / 2 : PAD_TOP + (1 - (d.kg - kMin) / (kMax - kMin)) * (h - PAD_TOP - PAD_BOT),
     }));
     const first = bwSeries[0], last = bwSeries[n - 1];
     const delta = Math.round((last.kg - first.kg) * 10) / 10;
-    const fmtD = (iso) => parseLocalDate(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" });
     const labelled = n <= 6 ? pts : [pts[0], pts[n - 1]];
     return (
       <div>
@@ -354,13 +387,21 @@ export default function LockerRoom() {
           {pts.map((p, i) => (
             <circle key={p.date} cx={p.x} cy={p.y} r={i === n - 1 ? 3 : 2.5} fill={i === n - 1 ? "var(--ink)" : "var(--ink-2)"} />
           ))}
-          {labelled.map((p) => (
-            <text key={`t${p.date}`} x={p.x} y={p.y < PAD_TOP + 10 ? p.y + 16 : p.y - 8}
+          {labelled.map((p) => {
+            // Label on the side the line isn't: below a point its neighbours
+            // sit above (a dip), above otherwise. Sitting on the line was
+            // where 84.4 and 80.8 used to collide with their neighbours.
+            const i = pts.indexOf(p);
+            const nb = [pts[i - 1], pts[i + 1]].filter(Boolean);
+            const below = nb.length > 0 && nb.every((q) => q.y < p.y);
+            return (
+            <text key={`t${p.date}`} x={p.x} y={below ? p.y + 14 : p.y - 8}
               textAnchor={p.x < 30 ? "start" : p.x > w - 30 ? "end" : "middle"}
               style={{ fontSize: 10, fontFamily: T.measured, fill: p.date === last.date ? "var(--ink)" : "var(--ink-3)" }}>
               {p.kg}
             </text>
-          ))}
+            );
+          })}
         </svg>
         <div style={{ display: "flex", justifyContent: "space-between", marginTop: 4 }}>
           <span style={{ fontSize: 11, color: T.ink2 }}>{fmtD(first.date)}</span>
@@ -394,19 +435,22 @@ export default function LockerRoom() {
       {picker}
       {/* Header anatomy mirrors the Performance Lab (#73c/d): safe-area-aware
           back-nav row with the photos toggle right-aligned, then eyebrow +
-          serif headline. Lab is gold; the Locker Room is sage — same bones,
-          its own light. */}
+          serif headline. Same bones as the Lab; no hue of its own (boss,
+          2026-12-11): bodyweight change is goal-neutral, so it never takes
+          the progress bronze, and the room's warmth comes from the photo
+          and its materials, not a colour. */}
       {/* No self-clearance: .forge-page owns the status bar (Phase 2 shell
           contract — the ratchet rejects new safe-area-inset padding here,
           unlike the Lab's grandfathered header). Design spacing only. */}
-      <div style={{ padding: "32px 0 0", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+      <div style={{ padding: "32px 0 0", minHeight: 76, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <button onClick={() => router.push("/")} style={{ background: "none", border: "none", padding: 0, minHeight: 44, minWidth: 44, margin: "-14px 0", cursor: "pointer", fontSize: 13, color: T.ink2, fontFamily: T.text, display: "inline-flex", alignItems: "center", gap: 5 }}>
           <Glyph name="arrowLeft" size={12} color={T.ink3}/> Home
         </button>
         {photosVisible ? (
-          <button onClick={() => setShown(false)} style={{ padding: "8px 14px", background: T.surface, border: "none", boxShadow: T.elev, borderRadius: T.r, fontSize: 12, fontWeight: 500, color: T.ink2, cursor: "pointer", fontFamily: T.text }}>Hide photos</button>
+          // Nothing to hide until there is a photo.
+          photos.length > 0 && <button onClick={() => setShown(false)} style={doorBtn}>Hide photos</button>
         ) : (
-          <button onClick={reveal} disabled={busy} style={{ padding: "13px 18px", background: "transparent", border: `1px solid ${T.rule}`, borderRadius: T.r, fontSize: 13, fontWeight: 500, color: T.ink2, cursor: "pointer", fontFamily: T.text, opacity: busy ? 0.6 : 1 }}>{busy ? "One sec…" : "Show photos"}</button>
+          <button onClick={reveal} disabled={busy} style={{ ...doorBtn, opacity: busy ? 0.6 : 1 }}>{busy ? "One sec…" : "Show photos"}</button>
         )}
       </div>
       <div style={{ padding: "24px 0 0" }}>
@@ -424,14 +468,18 @@ export default function LockerRoom() {
       {err && <p style={{ fontSize: 13, color: T.ink2, marginTop: 10 }}>{err}</p>}
 
       {!photosVisible && (
-        <p style={{ fontSize: 13, color: T.ink2, marginTop: 14 }}>
-          Your photos wait behind the door. Nothing shows until you ask.
-        </p>
+        <div style={{ marginTop: 14 }}>
+          <p style={{ fontSize: 13, color: T.ink2 }}>
+            Your photos wait behind the door. Nothing shows until you ask.
+          </p>
+          {whoSees}
+        </div>
       )}
 
       {photosVisible && photos.length === 0 && (
         <div style={{ marginTop: 18 }}>
-          <p style={{ fontSize: 13, color: T.ink2, marginBottom: 12 }}>No photos yet. The first one&apos;s the hardest.</p>
+          <p style={{ fontSize: 13, color: T.ink2 }}>No photos yet. The first one&apos;s the hardest.</p>
+          <div style={{ marginBottom: 14 }}>{whoSees}</div>
           <label htmlFor={PICK_ID} role="button" style={{ ...commitBtn, display: "inline-block" }}>Add your first photo</label>
         </div>
       )}
@@ -458,7 +506,7 @@ export default function LockerRoom() {
             date anchors (2026-07-26) — saying it twice was the opposite of
             elegant. */}
         <div style={{ display: "flex", justifyContent: "flex-end", margin: "14px 0 10px" }}>
-          <label htmlFor={PICK_ID} role="button" style={{ padding: "8px 14px", background: T.surface, boxShadow: T.elev, borderRadius: T.r, fontSize: 12, fontWeight: 500, color: T.ink2, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 5 }}><Glyph name="plus" size={11} color={T.ink2}/> Add photo</label>
+          <label htmlFor={PICK_ID} role="button" style={chipBtn}><Glyph name="plus" size={11} color={T.ink2}/> Add photo</label>
         </div>
 
         {askBw && (
@@ -480,11 +528,11 @@ export default function LockerRoom() {
           style={{ position: "relative", width: "100%", aspectRatio: "3/4", maxHeight: "46dvh", borderRadius: T.r, overflow: "hidden", background: T.surface, boxShadow: T.elev, touchAction: "pan-y", marginBottom: 12 }}>
           {urls[photos[i0].date] && (
             /* eslint-disable-next-line @next/next/no-img-element */
-            <img src={urls[photos[i0].date]} alt={photos[i0].date} draggable={false} onError={() => onImgError(photos[i0].date)} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", opacity: 1 - frac }} />
+            <img src={urls[photos[i0].date]} alt={`Progress photo, ${fmtD(photos[i0].date)}`} draggable={false} onError={() => onImgError(photos[i0].date)} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", opacity: 1 - frac }} />
           )}
           {i1 !== i0 && urls[photos[i1].date] && (
             /* eslint-disable-next-line @next/next/no-img-element */
-            <img src={urls[photos[i1].date]} alt={photos[i1].date} draggable={false} onError={() => onImgError(photos[i1].date)} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", opacity: frac }} />
+            <img src={urls[photos[i1].date]} alt={`Progress photo, ${fmtD(photos[i1].date)}`} draggable={false} onError={() => onImgError(photos[i1].date)} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", opacity: frac }} />
           )}
           {!urls[photos[i0].date] && failed.has(photos[i0].date) && (
             <button onClick={() => mintUrl(token, photos[i0].date)}
@@ -501,7 +549,7 @@ export default function LockerRoom() {
           )}
           <div className="forge-vellum" style={{ position: "absolute", left: 12, bottom: 12, padding: "8px 12px", borderRadius: T.r, boxShadow: "0 4px 14px -8px rgba(36,28,25,0.4)" }}>
             <div style={{ ...mono, fontSize: 17, color: T.ink }}>{cur?.bodyweightAt != null ? `${cur.bodyweightAt} kg` : "—"}</div>
-            <div style={{ fontSize: 11, color: T.ink2 }}>{cur?.date}</div>
+            <div style={{ fontSize: 11, color: T.ink2 }}>{cur ? fmtD(cur.date) : ""}</div>
           </div>
         </div>
 
@@ -516,8 +564,8 @@ export default function LockerRoom() {
         <div style={{ marginTop: 10 }}>
           {confirmDelete ? (
             <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-              <span style={{ fontSize: 13, color: T.ink2 }}>Remove {cur?.date} for good?</span>
-              <button onClick={doDelete} disabled={busy} style={{ padding: "8px 14px", background: T.surface, boxShadow: `inset 0 0 0 1px ${T.under}`, border: "none", borderRadius: T.r, fontSize: 12, fontWeight: 500, color: T.under, cursor: "pointer" }}>{busy ? "Removing…" : "Remove"}</button>
+              <span style={{ fontSize: 13, color: T.ink2 }}>Remove {cur ? fmtD(cur.date) : "this photo"} for good?</span>
+              <button onClick={doDelete} disabled={busy} style={{ padding: "8px 14px", minHeight: 44, background: T.surface, boxShadow: `inset 0 0 0 1px ${T.under}`, border: "none", borderRadius: T.r, fontSize: 12, fontWeight: 500, color: T.under, cursor: "pointer" }}>{busy ? "Removing…" : "Remove"}</button>
               <button onClick={() => setConfirmDelete(false)} style={quietBtn}>Keep it</button>
             </div>
           ) : (

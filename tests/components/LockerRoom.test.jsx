@@ -8,6 +8,8 @@
 //   - A frame whose image is still in flight says "One moment", not blank.
 //   - With no weights logged, "Log a weight" opens the bodyweight sheet and a
 //     saved weight lands on the chart.
+//   - The page says who can see the photos, before and at the first photo.
+//   - Leaving the page (app switch, lock) shuts the photo layer at once.
 //
 // next/navigation, the photo API and the auth session are mocked; storage is
 // real (tests/setup.js clears it between tests) apart from the sync push.
@@ -75,6 +77,40 @@ describe("Locker room: failures speak house lines", () => {
     await act(async () => { fireEvent.click(screen.getByText("Remove")); });
     expect(await screen.findByText("Couldn't remove it — try again.")).toBeTruthy();
     expect(document.body.textContent).not.toContain("SENTINEL");
+  });
+});
+
+describe("Locker room: who sees, and the door shutting", () => {
+  const WHO = /Not your trainer, not your AI coach, not a share link/;
+
+  it("says who can see the photos while the door is shut", () => {
+    P.setActive("sam");
+    render(<LockerRoom />);
+    expect(screen.getByText(WHO)).toBeTruthy();
+  });
+
+  it("says it again at the first photo, and offers nothing to hide", async () => {
+    P.setActive("sam");
+    await revealWith([]);
+    expect(screen.getByText(WHO)).toBeTruthy();
+    expect(screen.queryByText("Hide photos")).toBeNull();
+  });
+
+  it("shuts the photo layer the moment the page is hidden", async () => {
+    P.setActive("sam");
+    await revealWith([{ date: "2026-11-01", bodyweightAt: 80 }]);
+    expect(screen.getByText("Hide photos")).toBeTruthy();
+    const desc = Object.getOwnPropertyDescriptor(Document.prototype, "visibilityState");
+    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
+    try {
+      await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
+    } finally {
+      delete document.visibilityState;
+      if (desc) Object.defineProperty(Document.prototype, "visibilityState", desc);
+    }
+    expect(screen.queryByText("Hide photos")).toBeNull();
+    expect(screen.queryByText("Remove this photo")).toBeNull();
+    expect(screen.getByText("Show photos")).toBeTruthy();
   });
 });
 
