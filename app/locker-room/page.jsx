@@ -110,8 +110,10 @@ export default function LockerRoom() {
   // has nothing to show, then the layer closes. Coming back is one tap,
   // with no prompt inside the hour the photo lock allows.
   useEffect(() => {
-    const shut = () => {
-      if (document.visibilityState !== "hidden") return;
+    // pagehide always shuts: on iOS it can be the only signal a backgrounded
+    // PWA gets, with visibilityState still reading "visible".
+    const shut = (e) => {
+      if (e.type === "visibilitychange" && document.visibilityState !== "hidden") return;
       if (trackRef.current) trackRef.current.style.visibility = "hidden";
       setShown(false);
       setConfirmDelete(false);

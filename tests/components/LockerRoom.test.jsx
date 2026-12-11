@@ -116,6 +116,17 @@ describe("Locker room: who sees, and the door shutting", () => {
   });
 });
 
+describe("Locker room: pagehide alone shuts the door", () => {
+  it("shuts on pagehide even while the page still reads visible", async () => {
+    P.setActive("sam");
+    await revealWith([{ date: "2026-11-01", bodyweightAt: 80 }]);
+    expect(document.visibilityState).toBe("visible");
+    await act(async () => { window.dispatchEvent(new Event("pagehide")); });
+    expect(screen.queryByText("Hide photos")).toBeNull();
+    expect(screen.getByText("Show photos")).toBeTruthy();
+  });
+});
+
 describe("Locker room: the open room", () => {
   const THREE = [
     { date: "2026-10-01", bodyweightAt: 84 },
