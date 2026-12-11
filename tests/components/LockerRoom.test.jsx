@@ -211,6 +211,24 @@ describe("Locker room: the open room", () => {
     } finally { vi.useRealTimers(); }
   });
 
+  it("the lock still runs after Hide photos, and says nothing to a closed room", async () => {
+    P.setActive("sam");
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      ensurePhotoAccess.mockResolvedValueOnce({ token: "t", result: { ok: true, photos: THREE, lockInMs: 5000 } });
+      render(<LockerRoom />);
+      await act(async () => { fireEvent.click(screen.getByText("Show photos")); });
+      await act(async () => { fireEvent.click(screen.getByText("Hide photos")); });
+      await act(async () => { vi.advanceTimersByTime(5000); });
+      expect(screen.queryByText(/photos locked again/)).toBeNull();
+      // Opening again goes back to the server, which asks for Face ID.
+      ensurePhotoAccess.mockResolvedValueOnce({ token: null, result: { ok: false, requiresAuth: true } });
+      await act(async () => { fireEvent.click(screen.getByText("Show photos")); });
+      expect(ensurePhotoAccess).toHaveBeenCalledTimes(2);
+      expect(screen.queryByText("Hide photos")).toBeNull();
+    } finally { vi.useRealTimers(); }
+  });
+
   it("ends on Add photo and Log weight; Log weight opens the bodyweight sheet", async () => {
     P.setActive("sam");
     await revealWith(THREE);

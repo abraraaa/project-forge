@@ -87,7 +87,10 @@ export default function LockerRoom() {
   const [pos, setPos] = useState(0);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(null);
-  const [lockInMs, setLockInMs] = useState(null); // until the photo lock shuts (lib/photo-lock)
+  const [lockAt, setLockAt] = useState(null); // performance.now() when the photo lock shuts (lib/photo-lock)
+  const lockGenRef = useRef(0); // bumped at each lock, so a fetch that lands after it is dropped
+  const shownRef = useRef(false);
+  const curveRef = useRef(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [askBw, setAskBw] = useState(null); // date just uploaded, awaiting the weight question
   const [bwDraft, setBwDraft] = useState(75);
@@ -131,25 +134,30 @@ export default function LockerRoom() {
     };
   }, []);
 
-  // The lock reaches an open room too: at the hour the stage blanks, the
-  // layer closes and every loaded frame is dropped, so nothing outlives the
-  // Face ID. (Photo responses are no-store, so the next look asks again.)
+  // The lock reaches the page too: at the hour every loaded frame is dropped,
+  // whether the layer is open or was hidden earlier, and an open stage blanks
+  // and closes. A fetch still in flight at that moment is discarded when it
+  // lands. (Photo responses are no-store, so the next look asks again.)
+  useEffect(() => { shownRef.current = shown; }, [shown]);
   useEffect(() => {
-    if (!shown || lockInMs == null) return;
+    if (lockAt == null) return;
     const t = setTimeout(() => {
+      lockGenRef.current += 1;
+      const wasOpen = shownRef.current;
       if (trackRef.current) trackRef.current.style.visibility = "hidden";
       for (const u of Object.values(urlsRef.current)) URL.revokeObjectURL(u);
       urlsRef.current = {};
+      inflightRef.current.clear();
       setUrls({});
       setToken(null);
-      setLockInMs(null);
+      setLockAt(null);
       setShown(false);
       setConfirmDelete(false);
       setComparing(false);
-      setErr("The hour's up, so the photos locked again. Face ID opens them.");
-    }, lockInMs);
+      if (wasOpen) setErr("The hour's up, so the photos locked again. Face ID opens them.");
+    }, Math.max(0, lockAt - performance.now()));
     return () => clearTimeout(t);
-  }, [shown, lockInMs]);
+  }, [lockAt]);
 
   // Mint ONE photo's object URL, deduped: skip if already loaded or in flight.
   // (Was called in a loop over every photo on reveal — the N+1 full-res fetch
@@ -168,16 +176,18 @@ export default function LockerRoom() {
   const mintUrl = useCallback((tok, date) => {
     if (urlsRef.current[date] || inflightRef.current.has(date)) return;
     inflightRef.current.add(date);
+    const gen = lockGenRef.current;
     setFailed((prev) => { if (!prev.has(date)) return prev; const n = new Set(prev); n.delete(date); return n; });
     fetchPhotoObjectUrl(profile, tok, date)
       .then((u) => {
+        if (gen !== lockGenRef.current) { if (u) URL.revokeObjectURL(u); return; }
         inflightRef.current.delete(date);
         if (u) { urlsRef.current[date] = u; setUrls((prev) => ({ ...prev, [date]: u })); }
         // A null is a real outcome (timeout, auth lapse, 404) — surface
         // it. Silent null painted a permanent white frame with no retry.
         else setFailed((prev) => new Set(prev).add(date));
       })
-      .catch(() => { inflightRef.current.delete(date); setFailed((prev) => new Set(prev).add(date)); });
+      .catch(() => { if (gen !== lockGenRef.current) return; inflightRef.current.delete(date); setFailed((prev) => new Set(prev).add(date)); });
   }, [profile]);
 
   // Bounded prefetch window + LRU eviction (geometry in photoWindowIndices /
@@ -223,7 +233,7 @@ export default function LockerRoom() {
       setToken(t);
       setPhotos(idx.photos);
       setHeld(!!idx.heldPhotos);
-      setLockInMs(idx.lockInMs ?? null);
+      setLockAt(idx.lockInMs != null ? performance.now() + idx.lockInMs : null);
       setPos(Math.max(0, idx.photos.length - 1));
       // Window loading is driven by the effect below (keyed on the centre
       // frame) — no eager all-photos fetch here.
@@ -312,9 +322,20 @@ export default function LockerRoom() {
     const r = el.getBoundingClientRect();
     return Math.min(1, Math.max(0, (clientX - r.left) / r.width)) * (photos.length - 1);
   };
+  // The curve is drawn inset in its own viewBox and centred in the strip, so
+  // its points are read through the SVG's screen transform; the photo strip
+  // uses its full width.
+  const posFromCurve = (clientX) => {
+    const svg = curveRef.current;
+    const m = svg?.getScreenCTM?.();
+    if (!m || !photos?.length || typeof DOMPoint === "undefined") return null;
+    const x = new DOMPoint(clientX, 0).matrixTransform(m.inverse()).x;
+    return Math.min(1, Math.max(0, x / curveW)) * (photos.length - 1);
+  };
   const onDrag = (e) => {
     if (e.buttons === 0 && e.type === "pointermove") return;
-    const p = posFromClientX(e.clientX, e.currentTarget);
+    const p = (e.currentTarget.getAttribute("role") === "slider" ? posFromCurve(e.clientX) : null)
+      ?? posFromClientX(e.clientX, e.currentTarget);
     setPos(p);
     const snap = Math.round(p);
     if (snap !== lastSnapRef.current) { lastSnapRef.current = snap; haptic.settle(); }
@@ -668,7 +689,7 @@ export default function LockerRoom() {
               aria-valuetext={cur ? `${fmtD(cur.date)}${cur.bodyweightAt != null ? `, ${cur.bodyweightAt} kg` : ""}` : undefined}
               onPointerDown={onDrag} onPointerMove={onDrag} onKeyDown={onSliderKey}
               style={{ touchAction: "pan-y", padding: "10px 0 4px", cursor: "pointer", borderRadius: T.r }}>
-              <svg viewBox={`-8 -8 ${curveW + 16} ${curveH + 16}`} style={{ width: "100%", height: curveH + 16, display: "block", overflow: "visible" }}>
+              <svg ref={curveRef} viewBox={`-8 -8 ${curveW + 16} ${curveH + 16}`} style={{ width: "100%", height: curveH + 16, display: "block", overflow: "visible" }}>
                 <polyline points={pts.map((p) => `${p.x},${p.y}`).join(" ")} fill="none" stroke="var(--ink-2)" strokeWidth="1.5" opacity="0.7" />
                 {pts.map((p, i) => <circle key={i} cx={p.x} cy={p.y} r="2.5" fill={Math.round(pos) === i ? "var(--ink)" : "var(--ink-3)"} />)}
                 <line x1={markerX} y1="-6" x2={markerX} y2={curveH + 6} stroke="var(--ink)" strokeWidth="1" opacity="0.5" />

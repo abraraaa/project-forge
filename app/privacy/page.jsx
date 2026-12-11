@@ -100,7 +100,7 @@ const SECTIONS = [
     h: "Cookies and on-device storage",
     list: [
       "One strictly necessary cookie keeps sync signed in; it renews while you use the app and lapses after 30 days unused. A second keeps your photos unlocked for an hour after Face ID, then locks them again. If you're a trainer, a third keeps your trainer dashboard signed in; it lapses after 14 days unused, or 30 days after you signed in, whichever comes first. None of them tracks you.",
-      "Your training is kept in your browser's storage on your device. Photos you view may sit briefly in your browser's cache.",
+      "Your training is kept in your browser's storage on your device. Photos you view are held in memory only while the room is open, and never saved to your browser's cache.",
       "No advertising or tracking cookies. If you open a demo video, YouTube may set its own.",
     ],
   },
