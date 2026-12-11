@@ -27,7 +27,9 @@ vi.mock("@/lib/net", () => ({
   }),
 }));
 
-import TrainerShareView from "../../components/TrainerShareView.jsx";
+import TrainerShareView, { CHANGE_STEP, CHANGE_HOLD } from "../../components/TrainerShareView.jsx";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { P } from "@/lib/storage";
 import { authenticatePasskey } from "@/lib/webauthn";
 import { fetchWithTimeout } from "@/lib/net";
@@ -120,6 +122,32 @@ describe("the list", () => {
     expect(within(sets[1]).queryByText("Undo all")).toBeNull();
     // Server words never show: an unknown warning code says nothing.
     expect(document.body.textContent).not.toContain("nonsense");
+  });
+
+  it("a set sent since they last looked settles in once, its rows staggered, a bronze edge breathing out; older sets and an unknown mark stay still", async () => {
+    server.status = status({
+      changesSeenAt: NOW - 2 * DAY,
+      changes: [
+        change({ id: `${S2}.0`, set: S2, target: "Overhead Press", before: 40, after: 42.5, at: NOW - DAY }),
+        change({ id: `${S2}.1`, set: S2, target: "Barbell Bench Press", at: NOW - DAY }),
+        change({ at: NOW - 3 * DAY }),
+      ],
+    });
+    await renderView();
+    const fresh = [...document.querySelectorAll("[data-change-new]")];
+    expect(fresh.map((li) => [li.className, /** @type {HTMLElement} */ (li).style.animationDelay])).toEqual([
+      ["forge-change-new", `0ms, ${CHANGE_HOLD}ms`], ["forge-change-new", `${CHANGE_STEP}ms, ${CHANGE_STEP + CHANGE_HOLD}ms`]]);
+    expect(rowOf(`${SQUAT} · 105 kg, was 102.5`).hasAttribute("data-change-new")).toBe(false);
+    cleanup();
+    server.status = status({ changesSeenAt: null, changes: [change()] });
+    await renderView();
+    expect(document.querySelectorAll("[data-change-new]")).toHaveLength(0);
+    // The edge is the progress hue, and reduced motion keeps everything still.
+    const css = readFileSync(resolve(process.cwd(), "app/globals.css"), "utf8");
+    expect(css).toMatch(/@keyframes forge-change-edge \{\s*from \{ box-shadow: inset 2px 0 0 var\(--progress\); \}/);
+    // The edge's own delay in the CSS is the hold the inline delays add to.
+    expect(css).toContain(`forge-change-edge 1400ms ease-out ${CHANGE_HOLD}ms backwards`);
+    expect(css).toMatch(/prefers-reduced-motion: reduce\) \{\s*\.forge-change-new \{ animation: none; \}/);
   });
 
   it("shows the latest three sets, then Show earlier reveals the rest", async () => {

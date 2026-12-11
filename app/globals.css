@@ -591,6 +591,17 @@ body.forge-diag-no-pluslighter ::view-transition-new(root) {
 @media (prefers-reduced-motion: reduce) {
   .forge-pane-in, .forge-pane-rule { animation: none; }
 }
+/* A trainer's change the client hasn't seen yet: the row settles in, and a
+   bronze edge (progress) holds, then breathes out. Once: the mark moves on. */
+@keyframes forge-change-edge {
+  from { box-shadow: inset 2px 0 0 var(--progress); }
+  to   { box-shadow: inset 2px 0 0 transparent; }
+}
+.forge-change-new { animation: hwSettle 480ms cubic-bezier(0.22, 1, 0.36, 1) backwards,
+  forge-change-edge 1400ms ease-out 900ms backwards; }
+@media (prefers-reduced-motion: reduce) {
+  .forge-change-new { animation: none; }
+}
 
 /* A rhythm grid fills (TrainerClientView, the roster's rhythm marks): each
    cell rises from its baseline as it arrives, oldest first, on a stagger the
