@@ -204,6 +204,11 @@ function RhythmMark({ pct }) {
   );
 }
 
+/** When a look happens: read at the open's reply, never in render. */
+function lookTime() {
+  return Date.now();
+}
+
 /** "14:32", the device's own clock. @param {number} ms */
 function clockTime(ms) {
   const d = new Date(ms);
@@ -457,11 +462,22 @@ export default function TrainerView() {
     if (!quiet) window.requestAnimationFrame?.(() => mainRef.current?.scrollIntoView?.({ block: "start", behavior: "smooth" }));
     const r = await call("/api/trainer/client", { ref: c.ref, today: todayLocalIso() });
     if (seq !== paneSeq.current) return;
-    if (r.status === 200 && r.body.view) setPane({ ref: c.ref, state: "ready", client: r.body.client, view: r.body.view, notes: r.body.notes ?? null, self: r.body.self === true });
+    if (r.status === 200 && r.body.view) {
+      setPane({ ref: c.ref, state: "ready", client: r.body.client, view: r.body.view, notes: r.body.notes ?? null, self: r.body.self === true });
+      // This open is now their last look: reopening before the roster
+      // reloads compares against it, so nothing seen is warmed as new twice.
+      if (r.body.self !== true) markLooked(c.ref);
+    }
     else if (r.status === 404) setPane({ ref: c.ref, state: "missing" });
     else if (r.status === 401) { reset(); setPhase("signedOut"); }
     else if (r.status === 403 && r.body.needsTerms) toTerms();
     else setPane({ ref: c.ref, state: "error" });
+  };
+
+  // An open is the trainer's newest look at that client.
+  const markLooked = (ref) => {
+    const at = lookTime();
+    setClients((cs) => cs.map((x) => (x.ref === ref ? { ...x, lastLooked: at } : x)));
   };
 
   const openRow = (i, c) => {
