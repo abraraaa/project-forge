@@ -670,6 +670,20 @@ body.forge-diag-no-pluslighter ::view-transition-new(root) {
    composited property in WebKit and press transforms on sheet controls
    reintroduced the safe-area chin in Safari-browser on sheet entry.
    Sheet controls keep haptics only. */
+/* Anatomy body map: one even tint; the pressed or hovered muscle deepens
+   with the press timing (90ms in, 380ms exhale). */
+.forge-body-muscle path {
+  fill: var(--tint-2);
+  transition: fill 380ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.forge-body-muscle:active path,
+.forge-body-muscle:focus-visible path {
+  fill: var(--tint-3);
+  transition-duration: 90ms;
+}
+@media (hover: hover) {
+  .forge-body-muscle:hover path { fill: var(--tint-3); }
+}
 .forge-press {
   transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1),
               background-color 380ms cubic-bezier(0.22, 1, 0.36, 1);
