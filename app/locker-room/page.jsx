@@ -6,9 +6,10 @@
 // is what you lift; the Locker Room is what it's doing to you. Bodyweight
 // chart UNGATED on top (always metro-safe); photos are a hidden layer behind
 // "Show photos" — the toggle IS the auth boundary. Fail-modest every visit:
-// photos never render until asked. With the 30-day photo cookie (httpOnly,
-// path-scoped) the reveal is usually ZERO-prompt; the ceremony only runs
-// when the cookie is absent/expired. "Hide photos" flips back to chart-only
+// photos never render until asked. The photo cookie (httpOnly, path-scoped)
+// opens them for 60 minutes after a Face ID (boss, 2026-12-11: about one
+// workout), so flipping in and out is zero-prompt; after the hour the
+// ceremony runs again (lib/photo-lock). "Hide photos" flips back to chart-only
 // at any time. Copy: functional drafts — joint intimacy pass pending.
 //
 // Boss decisions (2026-07-21) built in:
@@ -103,7 +104,7 @@ export default function LockerRoom() {
   // tab switch, lock screen. The stage is blanked in the event itself (a
   // direct style write, no render to wait for) so the switcher's snapshot
   // has nothing to show, then the layer closes. Coming back is one tap,
-  // usually with no prompt, on the 30-day photo cookie.
+  // with no prompt inside the hour the photo lock allows.
   useEffect(() => {
     const shut = () => {
       if (document.visibilityState !== "hidden") return;

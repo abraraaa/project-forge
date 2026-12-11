@@ -8,7 +8,7 @@ import { T, DISPLAY } from "@/lib/tokens";
 import Glyph from "@/components/Glyph";
 import ContentFooter from "@/components/ContentFooter";
 
-export const UPDATED = "5 October 2026";
+export const UPDATED = "11 December 2026";
 export const CONTACT = "ab@heatwayve.app";
 export const ICO_REG = "ZC257208";
 
@@ -99,7 +99,7 @@ const SECTIONS = [
   {
     h: "Cookies and on-device storage",
     list: [
-      "One strictly necessary cookie keeps sync signed in; a second keeps photos unlocked. Each renews while you use the app and lapses after 30 days (sync) or 7 days (photos) unused. If you're a trainer, a third keeps your trainer dashboard signed in; it lapses after 14 days unused, or 30 days after you signed in, whichever comes first. None of them tracks you.",
+      "One strictly necessary cookie keeps sync signed in; it renews while you use the app and lapses after 30 days unused. A second keeps your photos unlocked for an hour after Face ID, then locks them again. If you're a trainer, a third keeps your trainer dashboard signed in; it lapses after 14 days unused, or 30 days after you signed in, whichever comes first. None of them tracks you.",
       "Your training is kept in your browser's storage on your device. Photos you view may sit briefly in your browser's cache.",
       "No advertising or tracking cookies. If you open a demo video, YouTube may set its own.",
     ],

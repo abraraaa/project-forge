@@ -4,13 +4,13 @@ import { serverError as apiError } from "@/lib/api-errors";
 const serverError = (e, opts = {}) => apiError(e, { label: "photos", ...opts });
 import { rateLimit } from "@/lib/rate-limit";
 import { put, get, list, del } from "@vercel/blob";
-import { resolveTokenIdentity, readTokenData, mintAuthToken } from "@/lib/auth-server";
+import { resolveTokenIdentity, readTokenData } from "@/lib/auth-server";
 import { hasDb, dbUpsertPhoto, dbListPhotos, dbDeletePhoto, dbGetPhoto, dbHasRetiredPhotos } from "@/lib/db";
 import { isJpegBytes, jpegWithinBounds, PHOTO_MAX_UPLOAD_BYTES } from "@/lib/photos";
 import { stripJpegMetadata } from "@/lib/jpeg-strip";
 import { normaliseProfile } from "@/lib/profile-name";
 import { photoPath, photosPrefix } from "@/lib/storage-keys";
-import { durationMs, durationSeconds, slides } from "@/lib/server-time";
+import { photoLockElapsed } from "@/lib/photo-lock";
 
 // Run beside Neon and Blob (London); see tests/regions.test.js.
 export const preferredRegion = "lhr1";
@@ -59,24 +59,7 @@ function isBadProfileName(name) {
 // A stored blob_path is served or deleted only inside the account's own prefix.
 const ownsPath = (g, path) => typeof path === "string" && path.startsWith(photosPrefix(g.profile));
 
-// Sliding 7-day cookie window (boss call, 2026-07-21): a secure device that
-// keeps being used never re-auths — any active day past ROTATE_AFTER mints a
-// fresh 7-day token and silently re-sets the cookie. A device that goes
-// QUIET dies in 7 days (tighter than the old fixed 30 for lost phones), and
-// rotation bounds any single token's life. Old records lapse naturally —
-// never deleted mid-flight, so a lost Set-Cookie can't strand the user;
-// expired token blobs are inert (checked at read), same posture as legacy
-// suffixed orphans.
-const PHOTO_TTL_MS = durationMs({ days: 7 });
-const ROTATE_AFTER_MS = durationMs({ days: 1 }); // any active day slides the window
-const PHOTO_ABSOLUTE_CAP_MS = durationMs({ days: 90 }); // ...but the chain is not infinite
-const COOKIE_OPTS = { httpOnly: true, secure: true, sameSite: "strict", path: "/api/photos", maxAge: durationSeconds({ days: 7 }) };
-
-// Attach a rotated cookie (if the gate minted one) to any success response.
-const withCookie = (res, g) => {
-  if (g.refresh) res.cookies.set("hw_photos", g.refresh, COOKIE_OPTS);
-  return res;
-};
+// The photo lock (60 minutes from the Face ID, never renewed): lib/photo-lock.
 
 async function gate(request) {
   const url = new URL(request.url);
@@ -102,25 +85,13 @@ async function gate(request) {
   if (!identity || (data.scope && data.scope !== "photos")) {
     return { fail: NextResponse.json({ error: "Passkey authentication required", requiresAuth: true }, { status: 401 }) };
   }
-  // Sliding rotation — cookie-carried photo-scope tokens only.
-  let refresh = null;
-  if (data.scope === "photos" && token === cookieToken) {
-    // Absolute ceiling from the ORIGINAL ceremony (deep audit 2026-07-26).
-    // Rotation used to be uncapped: each refresh minted a fresh 7-day token
-    // with a new createdAt, so ONE captured cookie, used once a week, renewed
-    // itself forever — and the only revocation path in the app is the wipe.
-    // authAt is carried forward unchanged through every rotation (createdAt
-    // resets), so past the cap the cookie simply stops sliding and lapses,
-    // costing an active user one Face ID per quarter.
-    if (slides(data, Date.now(), { rotateAfterMs: ROTATE_AFTER_MS, capMs: PHOTO_ABSOLUTE_CAP_MS })) {
-      refresh = await mintAuthToken({
-        identity, ttlMs: PHOTO_TTL_MS, scope: "photos",
-        authAt: data.authAt || data.createdAt || null,
-      });
-    }
+  // The lock: a photo-scope token whose Face ID is over an hour old is
+  // refused, whatever its record's own expiry says.
+  if (data.scope === "photos" && photoLockElapsed(data, Date.now())) {
+    return { fail: NextResponse.json({ error: "Passkey authentication required", requiresAuth: true }, { status: 401 }) };
   }
   // profile = the account's storage key, which every index row and path uses.
-  return { profile: identity.storageKey, identity, date, url, refresh };
+  return { profile: identity.storageKey, identity, date, url };
 }
 
 export async function POST(request) {
@@ -158,7 +129,7 @@ export async function POST(request) {
       addRandomSuffix: false,
     });
     await dbUpsertPhoto(g.profile, { date: g.date, blobPath: path, bodyweightAt });
-    return withCookie(NextResponse.json({ ok: true, date: g.date }), g);
+    return NextResponse.json({ ok: true, date: g.date });
   } catch (e) {
     return serverError(e);
   }
@@ -174,11 +145,11 @@ export async function GET(request) {
     if (g.date === null) {
       // Index — blob paths stay server-side.
       const rows = await dbListPhotos(g.profile);
-      return withCookie(NextResponse.json({
+      return NextResponse.json({
         photos: rows.map((r) => ({ date: r.date, bodyweightAt: r.bodyweight_at, takenAt: r.taken_at })),
         // Says only THAT photos are held — no count, no dates.
         heldPhotos: await dbHasRetiredPhotos(g.profile),
-      }), g);
+      });
     }
 
     // The index decides what is fetchable, not the path formula: a recomputed
@@ -191,14 +162,14 @@ export async function GET(request) {
     if (!result || result.statusCode !== 200 || !result.stream) {
       return NextResponse.json({ error: "Not found" }, { status: 404 });
     }
-    return withCookie(new NextResponse(result.stream, {
+    return new NextResponse(result.stream, {
       headers: {
         "Content-Type": "image/jpeg",
         // Private per-user media: browser may cache, shared caches must not.
         "Cache-Control": "private, max-age=3600",
         "Content-Disposition": "inline",
       },
-    }), g);
+    });
   } catch (e) {
     return serverError(e);
   }
@@ -221,7 +192,7 @@ export async function DELETE(request) {
     // delete a blob their own index does not point at. No row, nothing to delete.
     const row = await dbGetPhoto(g.profile, g.date);
     if (!row?.blob_path) {
-      return withCookie(NextResponse.json({ ok: true, deleted: null }), g);
+      return NextResponse.json({ ok: true, deleted: null });
     }
     // A row pointing outside the account's own prefix: refuse, delete nothing.
     if (!ownsPath(g, row.blob_path)) {
@@ -239,7 +210,7 @@ export async function DELETE(request) {
       return serverError(e, { label: "photos-delete" });
     }
     await dbDeletePhoto(g.profile, g.date);
-    return withCookie(NextResponse.json({ ok: true, deleted: g.date }), g);
+    return NextResponse.json({ ok: true, deleted: g.date });
   } catch (e) {
     return serverError(e);
   }
