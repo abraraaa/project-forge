@@ -23,6 +23,7 @@ import {
 import { T, DISPLAY, READ } from "@/lib/tokens";
 import Glyph from "@/components/Glyph";
 import ContentFooter from "@/components/ContentFooter";
+import BandFigure from "./band-figure";
 
 const URL = canonicalUrl("/volume-landmarks");
 const TITLE = "MEV, MAV and MRV — how much volume each muscle wants";
@@ -103,6 +104,8 @@ export default function VolumeLandmarksPage() {
           most say in how much it grows.
         </p>
       </div>
+
+      <BandFigure muscle="Chest" />
 
       <section style={{ marginTop: 40 }}>
         <h2 style={{ fontSize: 13, fontWeight: 400, color: T.ink2, margin: "0 0 14px", paddingBottom: 6, borderBottom: `1px solid ${T.rule}` }}>

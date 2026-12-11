@@ -166,7 +166,7 @@ export default function CoachView() {
 
         <Fade d={140}>
           <div style={{padding:"18px 2px",borderBottom:`1px solid ${T.rule}`}}>
-            <div style={{fontSize:15,fontWeight:500,color:T.ink}}>Hand it the story</div>
+            <div style={{fontSize:15,fontWeight:500,color:T.ink}}>Or hand it the story</div>
             <div style={{fontSize:12,color:T.ink2,marginTop:4,lineHeight:1.5,marginBottom:14}}>
               Lifts, volume, rhythm — in one copy. A snapshot: it sees today, not tomorrow.
             </div>

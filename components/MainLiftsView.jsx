@@ -6,7 +6,8 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { withNavTransition } from "@/lib/nav-transitions";
 import { T, DISPLAY } from "@/lib/tokens";
-import { P } from "@/lib/storage";
+import { P, H } from "@/lib/storage";
+import { startWeightFor, deriveMuscleAnchors } from "@/lib/lift-translations";
 import { saveMainLiftCore, stashRotationSummary } from "@/lib/profile-actions";
 import { isValidMainLiftChoice } from "@/lib/programme";
 import { Fade } from "@/components/ui";
@@ -19,6 +20,14 @@ export default function MainLiftsView() {
   const [current] = useState(() => (typeof window === "undefined" ? null : P.getActive()));
   const [mainLifts, setMainLifts] = useState(() =>
     (typeof window === "undefined" ? {} : P.getMainLifts(P.getActive())));
+
+  // Read once: the weights and anchors a swap would start from.
+  const [basis] = useState(() => {
+    if (typeof window === "undefined" || !P.getActive()) return null;
+    const who = P.getActive();
+    return { working: P.getWeights(who), anchors: deriveMuscleAnchors(H.get(who)) };
+  });
+  const startKg = (name) => (basis ? startWeightFor({ name }, { ...basis, template: null }) : null);
 
   useEffect(() => {
     if (!current) router.replace("/");
@@ -59,7 +68,7 @@ export default function MainLiftsView() {
           </p>
         </Fade>
         <Fade d={80}>
-          <MainLiftEditor mainLifts={mainLifts} onChange={handleChange} />
+          <MainLiftEditor mainLifts={mainLifts} onChange={handleChange} startKg={startKg} />
         </Fade>
       </div>
     </ErrorBoundary>

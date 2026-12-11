@@ -5,7 +5,10 @@
 import { T } from "@/lib/tokens";
 import { MAIN_LIFT_FUNCTIONAL_EQUIVALENTS, MAIN_LIFT_GROUPS, mainLiftOptions } from "@/lib/programme";
 
-export default function MainLiftEditor({ mainLifts = {}, onChange }) {
+// startKg(name): the weight that lift would start at for this lifter (its
+// own working weight, or a cold start from the muscle's anchor), or null.
+// Shown on every chip so a swap is a known step, not a gamble.
+export default function MainLiftEditor({ mainLifts = {}, onChange, startKg = null }) {
   return (
     <div>
       {Object.keys(MAIN_LIFT_FUNCTIONAL_EQUIVALENTS).map((canonical) => {
@@ -16,10 +19,13 @@ export default function MainLiftEditor({ mainLifts = {}, onChange }) {
             <div style={{display:"flex",flexWrap:"wrap",gap:6}}>
               {mainLiftOptions(canonical).map((opt) => {
                 const sel = opt === chosen;
+                const kg = startKg ? startKg(opt) : null;
+                // The default is named only once you've left it, so the way back is findable.
+                const showDefault = opt === canonical && chosen !== canonical;
                 return (
                   <button key={opt} onClick={()=>onChange(canonical, opt)}
                     aria-pressed={sel}
-                    aria-label={opt === canonical ? `${opt}, programme default` : opt}
+                    aria-label={`${opt}${opt === canonical ? ", programme default" : ""}${kg ? `, ${sel ? "working at" : "starts at"} ${kg} kg` : ""}`}
                     style={{
                       padding:"7px 11px",borderRadius:T.rSm,cursor:"pointer",
                       fontFamily:T.text,fontSize:13,
@@ -30,8 +36,11 @@ export default function MainLiftEditor({ mainLifts = {}, onChange }) {
                       transition:`background 180ms ${T.ease}, color 180ms ${T.ease}`,
                     }}>
                     {opt}
-                    {opt === canonical && (
-                      <span style={{marginLeft:6,fontSize:11,color:T.ink2}}>· Programme</span>
+                    {kg != null && (
+                      <span aria-hidden="true" style={{marginLeft:7,fontFamily:T.measured,fontSize:11,color:T.ink2}}>{kg}<span style={{fontFamily:T.text}}> kg</span></span>
+                    )}
+                    {showDefault && (
+                      <span aria-hidden="true" style={{marginLeft:6,fontSize:11,color:T.ink2}}>· default</span>
                     )}
                   </button>
                 );

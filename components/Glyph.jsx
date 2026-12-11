@@ -45,7 +45,7 @@ const PATHS = {
   sun:         ["M12 7 A 5 5 0 1 1 12 17 A 5 5 0 1 1 12 7", "M12 2.2 L12 3.4", "M12 20.6 L12 21.8", "M2.2 12 L3.4 12", "M20.6 12 L21.8 12", "M5.1 5.1 L5.9 5.9", "M18.1 18.1 L18.9 18.9", "M18.9 5.1 L18.1 5.9", "M5.1 18.9 L5.9 18.1"],
   // Moon: one open arc, aperture tilted to the top-right — the crescent
   // is the break itself, in the mark's own grammar.
-  moon:        ["M13.9 3.7 A 8.1 8.1 0 1 0 20.3 12.4"],
+  moon:        ["M13.9 3.7 A 8.1 8.1 0 1 0 20.3 12.4 A 6.3 6.3 0 0 1 13.9 3.7 Z"],
   // Plane, seen from above, nose up — travel mode. Fuselage, wings, and a
   // STRAIGHT tailplane: the tail was a second open V, which read as a
   // fighter jet rather than something you'd book a seat on. Wing sweep is
