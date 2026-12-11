@@ -189,8 +189,10 @@ export function TabStrip({ label, idBase, tabs, selected, onSelect, style = {} }
     };
     measure();
     if (typeof ResizeObserver === "undefined") return;
+    // The tabs too: a label can change width (a count) inside a full-width strip.
     const ro = new ResizeObserver(measure);
     ro.observe(list);
+    for (const tab of list.querySelectorAll('[role="tab"]')) ro.observe(tab);
     return () => ro.disconnect();
   }, [selected, tabs.length]);
   /** @param {import("react").KeyboardEvent<HTMLDivElement>} e */
