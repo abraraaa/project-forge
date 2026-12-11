@@ -47,13 +47,17 @@ describe("the shared rule", () => {
 });
 
 describe("the Lab's volume sparklines", () => {
-  it("draw the week so far faint and never print a fall against last week", () => {
+  it("the dose field reads full weeks only, so it never prints a fall against last week", () => {
     const { container } = render(<PerformanceLab history={HISTORY} onBack={() => {}} />);
     expect(container.textContent).not.toMatch(/[−-]\d+(\.\d+)? vs last wk/);
-    expect(screen.getAllByText("so far").length).toBeGreaterThan(0);
-    const ghosts = container.querySelectorAll("circle[data-so-far]");
-    expect(ghosts.length).toBeGreaterThan(0);
-    for (const g of ghosts) {
+    expect(screen.getByText(/full weeks, against what grows it/)).toBeTruthy();
+  });
+
+  it("an away Lab keeps its sparklines, with the week so far drawn faint", () => {
+    // Every session older than the audit window: the rows go muted, their lines stay.
+    const away = ["2026-09-01", "2026-09-03", "2026-09-08", "2026-09-10"].map(squat);
+    const { container } = render(<PerformanceLab history={away} onBack={() => {}} />);
+    for (const g of container.querySelectorAll("circle[data-so-far]")) {
       expect(g.getAttribute("opacity")).toBe("0.45");
       expect(g.getAttribute("fill")).toBe("var(--ink-3)");
     }
