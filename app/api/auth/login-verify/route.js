@@ -181,15 +181,15 @@ export async function POST(request) {
     // stored, and expire on their own).
     if (!stateless) await deleteByPrefix(challengeKey);
 
-    // Forge's first cookie (boss call, 2026-07-21): a PHOTO-SCOPE token on a
-    // SLIDING 7-day window — the photos gate silently rotates it on any
-    // active day, so a device in use never re-auths; a quiet device dies in
-    // 7 days (tighter than fixed-30 for lost phones).
-    // httpOnly (JS can never read it — nothing plaintext to throw around),
-    // Secure, SameSite=Strict, and PATH-SCOPED to /api/photos so it never
-    // even accompanies any other request. scope:"photos" is rejected by the
-    // wipe gate — destructive ops keep fresh short-lived ceremonies.
-    const photoToken = quiet ? null : await mintAuthToken({ identity, ttlMs: durationMs({ days: 7 }), scope: "photos" });
+    // The photo cookie (first set 2026-07-21; locked to 60 minutes
+    // 2026-12-11): a PHOTO-SCOPE token that opens the Locker room's photos
+    // for one hour after this Face ID, about one workout, then asks again.
+    // Never renewed by use (the photos gate enforces the hour from the
+    // ceremony). httpOnly (JS can never read it), Secure, SameSite=Strict,
+    // and PATH-SCOPED to /api/photos so it never accompanies any other
+    // request. scope:"photos" is rejected by the wipe gate — destructive ops
+    // keep fresh short-lived ceremonies.
+    const photoToken = quiet ? null : await mintAuthToken({ identity, ttlMs: durationMs({ minutes: 60 }), scope: "photos" });
 
     // Sync-scope cookie (J1, 2026-07-26). Sync is AMBIENT — visibility
     // change, reconnect, every mutation — so it cannot ride the in-memory
@@ -197,8 +197,8 @@ export async function POST(request) {
     // before a fresh tab could sync. Path-scoped to /api/sync, httpOnly so
     // JS never sees it. The wipe gate on that same
     // path rejects every scoped token, so this cookie can read and write a
-    // profile but can never destroy one. Sliding 7 days — same window as
-    // hw_photos: any active day rotates it, so a device in use never re-auths.
+    // profile but can never destroy one. Sliding: any active day rotates it,
+    // so a device in use never re-auths.
     const syncToken = quiet ? null : await mintAuthToken({ identity, ttlMs: durationMs({ days: 30 }), scope: "sync" });
 
     const res = NextResponse.json({
@@ -212,11 +212,11 @@ export async function POST(request) {
     // Quiet: the ceremony token in the body is all this device keeps.
     if (quiet) return res;
     res.cookies.set("hw_photos", photoToken, {
-      httpOnly: true, secure: true, sameSite: "strict", path: "/api/photos", maxAge: durationSeconds({ days: 7 }),
+      httpOnly: true, secure: true, sameSite: "strict", path: "/api/photos", maxAge: durationSeconds({ minutes: 60 }),
     });
     res.cookies.set("hw_sync", syncToken, {
       // 30 days, matching the token TTL and the gate's sliding refresh —
-      // the photos cookie deliberately stays at 7.
+      // the photos cookie deliberately locks after an hour.
       httpOnly: true, secure: true, sameSite: "strict", path: "/api/sync", maxAge: durationSeconds({ days: 30 }),
     });
     return res;

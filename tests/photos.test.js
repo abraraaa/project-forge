@@ -18,7 +18,7 @@ import { computeTargetDims, isJpegBytes, jpegDims, jpegWithinBounds, firstFittin
 // lookup stubbed to one live identity. Only the route under test is real.
 const mem = { rows: new Map(), blobs: new Map(), failDel: 0 };
 vi.mock("@/lib/auth-server", () => ({
-  readTokenData: vi.fn(async (t) => (t === "t" ? { scope: "photos" } : null)),
+  readTokenData: vi.fn(async (t) => (t === "t" ? { scope: "photos", createdAt: new Date().toISOString() } : null)),
   resolveTokenIdentity: vi.fn(async (data) => (data ? { storageKey: "sam" } : null)),
   mintAuthToken: vi.fn(async () => null),
 }));
@@ -111,7 +111,7 @@ describe("photos route — privacy contract (code shape)", () => {
   it("blob writes are private + deterministic; responses are private-cache", () => {
     expect(src).toContain('access: "private"');
     expect(src).toContain("allowOverwrite: true");
-    expect(src).toContain('"Cache-Control": "private, max-age=3600"');
+    expect(src).toContain('"Cache-Control": "private, no-store"');
   });
 
   it("client sends the token as a header too", () => {
@@ -235,25 +235,24 @@ describe("P4 — session tokens, delete verb, scrubber additions (code shape)", 
     const s = readFileSync(resolve(root, "app/locker-room/page.jsx"), "utf8");
     expect(s).toMatch(/photos\.length === 0/);
     expect(s).toContain("Hide photos");
-    expect(s).toContain("bwChart(photosVisible ? 90 : 150)");
+    expect(s).toContain("bwChart(photosVisible ? 90 : 150, { headerOnly: photosOpen })");
     expect(s).toContain("confirmDelete");
     expect(s).toContain("deletePhoto(profile, token, cur.date)");
   });
 });
 
-describe("P5 — the sliding 7-day photo cookie (code shape)", () => {
-  it("login-verify mints a 7-day photo-scope token and sets a hardened, path-scoped cookie", () => {
+describe("the 60-minute photo lock (boss, 2026-12-11)", () => {
+  it("login-verify mints a 60-minute photo-scope token and sets a hardened, path-scoped cookie", () => {
     const s = readFileSync(resolve(root, "app/api/auth/login-verify/route.js"), "utf8");
-    expect(s).toContain('scope: "photos"');
-    expect(s).toContain("ttlMs: durationMs({ days: 7 }), scope: \"photos\"");
-    expect(s).toMatch(/httpOnly: true, secure: true, sameSite: "strict", path: "\/api\/photos"/);
+    expect(s).toContain('ttlMs: durationMs({ minutes: 60 }), scope: "photos"');
+    expect(s).toMatch(/httpOnly: true, secure: true, sameSite: "strict", path: "\/api\/photos", maxAge: durationSeconds\(\{ minutes: 60 \}\)/);
   });
-  it("the photos gate SLIDES the window: rotates cookie-carried tokens on active use", () => {
+  it("the photos gate enforces the hour and never renews it by use", () => {
     const s = readFileSync(resolve(root, "app/api/photos/route.js"), "utf8");
-    expect(s).toContain("ROTATE_AFTER_MS");
-    expect(s).toMatch(/data\.scope === "photos" && token === cookieToken/);
-    expect(s).toContain("withCookie");
-    // Old records lapse naturally — the rotation path must not delete tokens.
+    expect(s).toMatch(/data\.scope === "photos" && photoLockElapsed\(data, Date\.now\(\)\)/);
+    expect(s).not.toContain("mintAuthToken");
+    expect(s).not.toContain("cookies.set(");
+    // Old records lapse naturally — the lock must not delete tokens.
     const gateBlock = s.slice(s.indexOf("async function gate"), s.indexOf("export async function POST"));
     expect(gateBlock).not.toContain("del(");
   });

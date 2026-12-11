@@ -137,19 +137,18 @@ describe("cookie shape", () => {
     expect(route).toMatch(/httpOnly: true, secure: true, sameSite: "strict"/);
   });
 
-  it("slides on a 30-day window; photos deliberately stay at 7", () => {
+  it("slides on a 30-day window; photos deliberately lock after an hour", () => {
     // Boss, 2026-08-01 (supersedes the 7-day parity ruling): the daily
     // rotation only protects a device that syncs at least weekly — a
     // normal training pause (holiday, deload, illness) lapsed the cookie
     // and stranded the device in the resting state with no ceremony
     // offered. 30 days covers real absence; the 90-day absolute ceiling
-    // still bounds a lost phone. Photos keep the tighter 7 — different
-    // sensitivity, deliberately not parity.
+    // still bounds a lost phone. Photos lock after 60 minutes (boss,
+    // 2026-12-11) — different sensitivity, deliberately not parity.
     expect(route).toContain("const SYNC_TTL_MS = durationMs({ days: 30 });");
     expect(route).toContain("maxAge: durationSeconds({ days: 30 })");
-    const photos = readFileSync(resolve(root, "app/api/photos/route.js"), "utf8");
-    expect(photos).toContain("const PHOTO_TTL_MS = durationMs({ days: 7 });");
-    expect(photos).toContain("maxAge: durationSeconds({ days: 7 })");
+    const lock = readFileSync(resolve(root, "lib/photo-lock.js"), "utf8");
+    expect(lock).toContain("export const PHOTO_LOCK_MS = durationMs({ minutes: 60 });");
   });
 
   // The lapse above is only survivable if some tap re-auths: with a passkey
