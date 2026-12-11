@@ -239,6 +239,8 @@ function bySet(changes) {
 
 /** The stagger between the rows of a set that settles in (ms). */
 export const CHANGE_STEP = 60;
+/** How long the bronze edge holds before it breathes out (ms); matches .forge-change-new. */
+export const CHANGE_HOLD = 900;
 
 /** Over the code field when no trainer sees their training: where a code comes from, and what stays theirs. */
 export const PAIR_LEAD = Object.freeze([
@@ -566,7 +568,7 @@ export default function TrainerShareView() {
                   const warn = warningText(c.warnings);
                   return (
                     <li key={c.id} className={fresh ? "forge-change-new" : undefined} data-change-new={fresh ? "" : undefined}
-                      style={{ ...(fresh ? { animationDelay: `${i * CHANGE_STEP}ms` } : {}), display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "10px 2px", borderBottom: `1px solid ${T.rule}` }}>
+                      style={{ ...(fresh ? { animationDelay: `${i * CHANGE_STEP}ms, ${i * CHANGE_STEP + CHANGE_HOLD}ms` } : {}), display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "10px 2px", borderBottom: `1px solid ${T.rule}` }}>
                       <div style={{ minWidth: 0 }}>
                         <div style={{ fontSize: 14, color: T.ink, overflowWrap: "anywhere" }}>{what}</div>
                         <div style={{ ...small, marginTop: 2 }}>{changeStatusText(c, share)}</div>

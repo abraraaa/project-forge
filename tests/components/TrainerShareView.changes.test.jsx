@@ -27,7 +27,7 @@ vi.mock("@/lib/net", () => ({
   }),
 }));
 
-import TrainerShareView, { CHANGE_STEP } from "../../components/TrainerShareView.jsx";
+import TrainerShareView, { CHANGE_STEP, CHANGE_HOLD } from "../../components/TrainerShareView.jsx";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { P } from "@/lib/storage";
@@ -136,7 +136,7 @@ describe("the list", () => {
     await renderView();
     const fresh = [...document.querySelectorAll("[data-change-new]")];
     expect(fresh.map((li) => [li.className, /** @type {HTMLElement} */ (li).style.animationDelay])).toEqual([
-      ["forge-change-new", "0ms"], ["forge-change-new", `${CHANGE_STEP}ms`]]);
+      ["forge-change-new", `0ms, ${CHANGE_HOLD}ms`], ["forge-change-new", `${CHANGE_STEP}ms, ${CHANGE_STEP + CHANGE_HOLD}ms`]]);
     expect(rowOf(`${SQUAT} · 105 kg, was 102.5`).hasAttribute("data-change-new")).toBe(false);
     cleanup();
     server.status = status({ changesSeenAt: null, changes: [change()] });
@@ -145,6 +145,8 @@ describe("the list", () => {
     // The edge is the progress hue, and reduced motion keeps everything still.
     const css = readFileSync(resolve(process.cwd(), "app/globals.css"), "utf8");
     expect(css).toMatch(/@keyframes forge-change-edge \{\s*from \{ box-shadow: inset 2px 0 0 var\(--progress\); \}/);
+    // The edge's own delay in the CSS is the hold the inline delays add to.
+    expect(css).toContain(`forge-change-edge 1400ms ease-out ${CHANGE_HOLD}ms backwards`);
     expect(css).toMatch(/prefers-reduced-motion: reduce\) \{\s*\.forge-change-new \{ animation: none; \}/);
   });
 
