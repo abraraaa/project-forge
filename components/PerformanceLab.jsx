@@ -11,7 +11,7 @@
 import { useMemo, useState, useEffect } from "react";
 import {
   mainLiftTrend, liftBests, weeklyVolumeByMuscle,
-  readinessBreakdown, sessionCount, detectPlateaus,
+  sessionCount, detectPlateaus,
 } from "@/lib/analytics";
 import { auditHistoryVolume, AUDIT_MUSCLE_ORDER, VOLUME_TARGETS } from "@/lib/volume-audit";
 import Glyph from "@/components/Glyph";
@@ -69,6 +69,37 @@ const HIT_44 = { minHeight: 44, minWidth: 44, marginTop: -14, marginBottom: -14 
 
 const EMPTY = [];
 
+// Glance figures print to the half: an Epley estimate or a credited set
+// count has no tenth worth reading. Exact credit stays in the terrain.
+const half = (n) => Math.round(n * 2) / 2;
+// One spelling for a muscle everywhere on the page: "Rear delt", "Upper back".
+const muscleLabel = (m) => m.replace(" Delts", " delt").replace("Upper Back", "Upper back");
+
+// Section head: a plain title, one line on what it means, and the data on
+// the right. Acronyms stay in the glossary and the terrain.
+function SectionHead({ title, line, meta = null, trailing = null }) {
+  return (
+    <div style={{paddingBottom:8,borderBottom:`1px solid ${T.rule}`}}>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",gap:12}}>
+        <span style={{display:"inline-flex",alignItems:"center",gap:6,fontSize:15,color:T.ink}}>{title}{trailing}</span>
+        {meta && <span style={{fontSize:12,color:T.ink2,flexShrink:0}}>{meta}</span>}
+      </div>
+      <div style={{fontSize:13,color:T.ink2,lineHeight:1.45,marginTop:2}}>{line}</div>
+    </div>
+  );
+}
+
+// Cooked on a third or more of the last four weeks' sessions: said once,
+// in words. Readiness keeps its heat on the session screen, where it
+// previews effort; here a bar of it painted every ordinary day as alarm.
+function cookedLately(history, todayIso) {
+  if (!todayIso) return false;
+  const from = addDaysIso(parseLocalDate(todayIso), -28);
+  const recent = (history || []).filter((r) => r?.date >= from && r?.date <= todayIso);
+  if (recent.length < 3) return false;
+  return recent.filter((r) => r.readiness === "cooked").length * 3 >= recent.length;
+}
+
 // ─── Main export ──────────────────────────────────────────────────────────────
 export default function PerformanceLab({ history, onBack, resting = false, breaks = EMPTY }) {
   const trends  = useMemo(() => mainLiftTrend(history),   [history]);
@@ -80,7 +111,7 @@ export default function PerformanceLab({ history, onBack, resting = false, break
   const rhythmWeeks = useMemo(() => weeklyStrength(
     makeDayContext({ todayIso, history, breaks, weekFor: W.getEffectiveOn }), { weeks: 8 },
   ), [history, breaks, todayIso]);
-  const readiness = useMemo(() => readinessBreakdown(history), [history]);
+  const cooked    = useMemo(() => cookedLately(history, todayIso), [history, todayIso]);
   const counts    = useMemo(() => sessionCount(history),       [history]);
   const plateaus  = useMemo(() => detectPlateaus(history),     [history]);
   const volumeAudit  = useMemo(() => auditHistoryVolume(history, { weeks: 2 }), [history]);
@@ -126,11 +157,13 @@ export default function PerformanceLab({ history, onBack, resting = false, break
     ? "Go train. The numbers follow."
     : volumeAudit?.away
     ? "A lighter stretch. That's part of training."
+    : cooked
+    ? "You've walked in cooked for a third of your sessions lately. Sleep and food move these numbers too."
     : underMuscles.length === 0
     ? "Every muscle is in its productive band. Keep going."
     : underMuscles.length === 1
-    ? `${underMuscles[0]} is under minimum. A set or two next week moves it.`
-    : `${underMuscles.length} muscles are under minimum. ${underMuscles.slice(0,2).join(" and ")} first.`;
+    ? `${muscleLabel(underMuscles[0])} is under minimum. A set or two next week moves it.`
+    : `${underMuscles.length} muscles are under minimum. ${underMuscles.slice(0,2).map(muscleLabel).join(" and ")} first.`;
 
   return (
     <div style={{minHeight:"100vh", maxWidth:430, margin:"0 auto", paddingBottom:48, position:"relative", overflow:"clip"}}>
@@ -150,7 +183,7 @@ export default function PerformanceLab({ history, onBack, resting = false, break
 
       <div style={{padding:"28px 24px 0"}}>
         <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:8}}>
-          <span style={{fontSize:13, color:T.ink2}}>Volume · past <span style={{fontFamily:T.measured,fontSize:12}}>28</span> days</span>
+          <span style={{fontSize:13, color:T.ink2}}>Past <span style={{fontFamily:T.measured,fontSize:12}}>28</span> days</span>
           <GlossaryTrigger onOpen={openGlossary} label="Open glossary"/>
         </div>
         {/* The masthead void, earned: the display title only ever fills the
@@ -225,7 +258,7 @@ export default function PerformanceLab({ history, onBack, resting = false, break
                      Weekly sets are the growth dose; how they are spread
                      matters little once the total is equal (ACSM 2026, cited
                      on /volume-landmarks). */
-                  ? <>Add the {underMuscles[0].toLowerCase()} work to days you already train. Weekly sets are what count.</>
+                  ? <>Add the {muscleLabel(underMuscles[0]).toLowerCase()} work to days you already train. Weekly sets are what count.</>
                   : <>Volume is landing where it grows. The programme holds.</>}
               </span>
             </div>
@@ -235,9 +268,8 @@ export default function PerformanceLab({ history, onBack, resting = false, break
               (the e1RM numbers are the headline), the rhythm she controls
               second, the volume diagnostics that explain both last. */}
           <div className="lab-card" style={{margin:"24px 24px 0"}}>
-            <div style={{paddingBottom:8,borderBottom:`1px solid ${T.rule}`,fontSize:13,color:T.ink2}}>
-              Strength · e1RM vs <span style={{fontFamily:T.measured}}>28</span> days · tap a lift for the full trend
-            </div>
+            <SectionHead title="Strength" line="What your top sets say you could lift once."
+              meta={<>vs <span style={{fontFamily:T.measured}}>28</span> days ago</>}/>
             {mainLifts.length === 0 && (
               <div style={{paddingTop:14,fontSize:13,color:T.ink2,lineHeight:1.5}}>
                 No main-lift top sets yet. Your next main lift starts the trend.
@@ -262,15 +294,6 @@ export default function PerformanceLab({ history, onBack, resting = false, break
             <VolumeLandscape trend={volumeTrend} audit={volumeAudit} totalSessions={counts.total} openGlossary={openGlossary} />
           </div>
 
-          {/* Readiness breakdown — the one other place the ramp speaks. */}
-          <div className="lab-card" style={{margin:"28px 24px 0"}}>
-            <div style={{paddingBottom:8,borderBottom:`1px solid ${T.rule}`,fontSize:13,color:T.ink2}}>
-              How you&rsquo;ve shown up · readiness across all sessions
-            </div>
-            <div style={{paddingTop:14}}>
-              <ReadinessBar readiness={readiness} />
-            </div>
-          </div>
         </>
       )}
 
@@ -375,8 +398,11 @@ function StrengthRow({ lift, series, best = null, todayIso, expanded = false, on
   if (!cur) return null;
   const cutIso = addDaysIso(new Date(), -28);
   const base = series.find((p) => p.date >= cutIso) || series[0];
-  const delta = Math.round((cur.est1RM - base.est1RM) * 10) / 10;
+  const delta = half(cur.est1RM - base.est1RM);
   const deltaStr = delta > 0 ? `+${delta}` : delta < 0 ? `${delta}` : "level";
+  // A best inside the block earns its mark at the glance, not only in the drill-down.
+  const ago = best?.date && todayIso ? daysBetween(best.date, todayIso) : null;
+  const freshBest = ago != null && ago >= 0 && ago < 28;
   return (
     <div className="lab-card" style={{borderTop:`1px solid ${T.ruleFaint}`}}>
     <div role="button" tabIndex={0} onClick={onToggle}
@@ -384,11 +410,12 @@ function StrengthRow({ lift, series, best = null, todayIso, expanded = false, on
       className="forge-press forge-tint"
       style={{display:"flex",alignItems:"center",gap:10,padding:"13px 0",cursor:"pointer"}}
       aria-expanded={expanded}
-      aria-label={`${lift}: estimated 1RM ${cur.est1RM} kg, ${deltaStr === "level" ? "level" : `${deltaStr} kg`} vs 28 days ago. ${expanded ? "Hide" : "Show"} full trend`}>
+      aria-label={`${lift}: estimated 1RM ${half(cur.est1RM)} kg, ${deltaStr === "level" ? "level" : `${deltaStr} kg`} vs 28 days ago${freshBest ? ", a best this block" : ""}. ${expanded ? "Hide" : "Show"} full trend`}>
       <span style={{flex:1,minWidth:0,fontSize:15,color:T.ink,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{lift}</span>
-      <InkSpark values={series.slice(-8).map(p => p.est1RM)}/>
-      <span style={{fontFamily:T.measured,fontSize:15,color:T.ink,flexShrink:0}}>{cur.est1RM}<span style={{fontFamily:T.text,fontSize:11,color:T.ink2}}> kg</span></span>
+      <InkSpark values={series.slice(-8).map(p => p.est1RM)} color={T.progress} dot/>
+      <span style={{fontFamily:T.measured,fontSize:15,color:T.ink,flexShrink:0}}>{half(cur.est1RM)}<span style={{fontFamily:T.text,fontSize:11,color:T.ink2}}> kg</span></span>
       <span style={{width:58,textAlign:"right",fontSize:11,color:delta > 0 ? T.progress : T.ink2,flexShrink:0}}>
+        {freshBest && <span data-testid="row-best" aria-hidden="true" style={{display:"inline-block",width:5,height:5,borderRadius:"50%",background:T.progress,marginRight:5,verticalAlign:"middle"}}/>}
         {delta !== 0 ? <><span style={{fontFamily:T.measured}}>{deltaStr}</span> kg</> : "level"}
       </span>
     </div>
@@ -396,7 +423,7 @@ function StrengthRow({ lift, series, best = null, todayIso, expanded = false, on
         progressive disclosure over resizing. */}
     {expanded && (
       <div style={{padding:"4px 0 14px",animation:`fadeSlide 240ms ${T.ease}`}}>
-        <LineChart series={series}/>
+        <LineChart series={series} baseIso={cutIso}/>
         {best && <BestLine best={best} todayIso={todayIso}/>}
         {/* Share lives with the trend it shares, so the row keeps its width
             for the lift's name. */}
@@ -459,29 +486,29 @@ function ConsistencyCells({ weeks }) {
     + (rested > 0 ? `, ${rested} set aside for a breather` : "");
   return (
     <div>
-      <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",paddingBottom:8,borderBottom:`1px solid ${T.rule}`}}>
-        <span style={{fontSize:13,color:T.ink2}}>
-          Consistency · last <span style={{fontFamily:T.measured}}>{weeks.length}</span> weeks vs your week
-        </span>
-        <span style={{fontSize:12,color:T.ink2}}>
-          <span style={{fontFamily:T.measured}}>{done}</span> of <span style={{fontFamily:T.measured}}>{planned}</span> planned
-        </span>
-      </div>
-      <div style={{display:"flex",gap:10,paddingTop:12,flexWrap:"wrap"}} aria-label={summary}>
+      <SectionHead title="Rhythm" line="The days you set aside, and the days you showed up."
+        meta={<><span style={{fontFamily:T.measured}}>{done}</span> of <span style={{fontFamily:T.measured}}>{planned}</span> planned</>}/>
+      {/* One column per week, never wrapping: a week that spills onto a
+          second line reads as a different week. Cells shrink for a long
+          week rather than break the grid. */}
+      <div style={{display:"grid",gridTemplateColumns:`repeat(${weeks.length}, minmax(0, 1fr))`,columnGap:6,paddingTop:12}} aria-label={summary}>
         {weeks.map((w) => {
           const filled = Math.min(w.done, w.planned);
           // A finished week with every planned session kept is underlined.
           const kept = !w.partial && w.planned > 0 && w.done >= w.planned;
+          const cell = w.planned + w.plannedResting > 3 ? 7 : 10;
           return (
             <div key={w.mondayIso} data-week={w.mondayIso} data-kept={kept ? "" : undefined}
-              style={{display:"flex",gap:3,paddingBottom:4,borderBottom:`1px solid ${kept ? T.ink : "transparent"}`}}>
+              data-current={w.partial ? "" : undefined}
+              style={{display:"flex",gap:3,paddingBottom:4,borderBottom:`1px solid ${kept ? T.ink : "transparent"}`,
+                ...(w.partial ? { outline:`1px dashed ${T.rule}`, outlineOffset:3 } : null)}}>
               {Array.from({ length: w.planned }, (_, i) => {
                 const isDone = i < filled;
                 // Past what was due so far (partial week): still to come.
                 const isAhead = !isDone && w.partial && i >= w.plannedSoFar;
                 return (
                   <span key={i} aria-hidden="true" data-cell={isDone ? "done" : isAhead ? "ahead" : "missed"} style={{
-                    width:10,height:10,borderRadius:T.rMark,
+                    width:cell,height:cell,borderRadius:T.rMark,flexShrink:0,
                     background: isDone ? T.tint[3] : "transparent",
                     boxShadow: isDone ? "none" : `inset 0 0 0 1px ${T.rule}`,
                     opacity: isAhead ? 0.45 : 1,
@@ -490,7 +517,7 @@ function ConsistencyCells({ weeks }) {
               })}
               {Array.from({ length: w.plannedResting }, (_, i) => (
                 <span key={`r${i}`} aria-hidden="true" data-cell="resting" style={{
-                  width:10,height:10,borderRadius:T.rMark,
+                  width:cell,height:cell,borderRadius:T.rMark,flexShrink:0,
                   background: T.dayKey.rest, opacity:0.25,
                 }}/>
               ))}
@@ -542,11 +569,9 @@ function VolumeLandscape({ trend, audit, totalSessions = 0, openGlossary }) {
     // section kicker entirely, so "0 of 8" met the user unexplained.
     return (
       <div style={{margin:"18px 24px 0"}}>
-        <div style={{display:"flex",alignItems:"center",gap:6,paddingBottom:6,borderBottom:`1px solid ${T.rule}`,marginBottom:4}}>
-          <span style={{fontSize:12,color:T.ink2,lineHeight:1.5}}>
-            The line is your last <span style={{fontFamily:T.measured}}>8</span> weeks. The count is this week&rsquo;s sets against the least that still grows it.
-          </span>
-          <GlossaryTrigger anchorTerm="volume-landmarks" onOpen={openGlossary} label="Explain MEV / MAV / MRV"/>
+        <div style={{marginBottom:4}}>
+          <SectionHead title="The dose" line="Resting for now. The line is your last eight weeks."
+            trailing={<GlossaryTrigger anchorTerm="volume-landmarks" onOpen={openGlossary} label="Explain MEV / MAV / MRV"/>}/>
         </div>
         {historical.map(row => (
           <MuscleRow key={row.muscle} {...row} muted weeks={weekStarts}
@@ -574,16 +599,9 @@ function VolumeLandscape({ trend, audit, totalSessions = 0, openGlossary }) {
 
   return (
     <div style={{margin:"6px 0 0"}}>
-      <div style={{padding:"14px 24px 0",display:"flex",alignItems:"center",gap:6}}>
-        <span style={{fontSize:13,color:T.ink2}}>
-          Sets per week vs MEV/MAV/MRV · last <span style={{fontFamily:T.measured}}>{audit.weeksAnalysed}</span> complete weeks
-        </span>
-        <GlossaryTrigger anchorTerm="volume-landmarks" onOpen={openGlossary} label="Explain MEV / MAV / MRV"/>
-      </div>
-      {/* The columns introduce themselves once, in reading order and in
-          the user's language — the pack's nouns stay in the pack. */}
-      <div style={{padding:"6px 24px 0",fontSize:12,color:T.ink2,lineHeight:1.5}}>
-        The line is your last <span style={{fontFamily:T.measured}}>8</span> weeks. The bar fills toward the sweet spot — between the marks is where growth lives. The number is this week&rsquo;s sets.
+      <div style={{padding:"22px 24px 0"}}>
+        <SectionHead title="The dose" line="Sets each muscle took this week, against what grows it."
+          trailing={<GlossaryTrigger anchorTerm="volume-landmarks" onOpen={openGlossary} label="Explain MEV / MAV / MRV"/>}/>
       </div>
       {groups.map(g => {
         const gSets = Math.round(g.rows.reduce((n, r) => n + (r.sets || 0), 0));
@@ -608,9 +626,6 @@ function VolumeLandscape({ trend, audit, totalSessions = 0, openGlossary }) {
           </div>
         );
       })}
-      <div style={{margin:"14px 24px 0",fontSize:12,color:T.ink2,lineHeight:1.5}}>
-        Sparklines are the last <span style={{fontFamily:T.measured}}>8</span> weeks · ticks mark MEV and MRV · beyond-MRV work is hatched. Read from your recent weeks, not your lifetime average.
-      </div>
     </div>
   );
 }
@@ -621,7 +636,7 @@ function VolumeLandscape({ trend, audit, totalSessions = 0, openGlossary }) {
 function MuscleRow({ muscle, sets, target, status, series, weeks, muted = false, expanded = false, onToggle }) {
   const colour = muted ? T.ink3 : (BAND_COLOUR[status] || T.ink3);
   const label = muted ? "resting" : (BAND_LABEL[status] || "");
-  const displayName = muscle.replace(" Delts", " delt").replace("Upper Back", "Upper back");
+  const displayName = muscleLabel(muscle);
 
   // Band bar scale: 0 → ~1.28×MRV so the MRV tick sits ~78% along and a
   // just-over ramp still fits. No landmark → plain proportional bar.
@@ -672,7 +687,7 @@ function MuscleRow({ muscle, sets, target, status, series, weeks, muted = false,
         <span style={{minWidth:40,textAlign:"right",fontSize:13,color:T.ink,flexShrink:0}}>
           {emptyWithTarget
             ? <><span style={{fontFamily:T.measured,color:T.ink2}}>0</span><span style={{fontSize:11,color:T.ink2}}> of </span><span style={{fontFamily:T.measured,color:T.ink2}}>{target.mev}</span></>
-            : <span style={{fontFamily:T.measured}}>{sets}</span>}
+            : <span style={{fontFamily:T.measured}}>{half(sets)}</span>}
         </span>
       </div>
       {/* Line two: the band rail as built · the trend, in words. */}
@@ -799,30 +814,6 @@ function BandTerrain({ muscle, series, target, weeks, muted = false }) {
       <div style={{display:"flex",justifyContent:"space-between",marginTop:4,paddingRight:`${((PAD_R / W) * 100).toFixed(1)}%`,fontFamily:T.measured,fontSize:10,color:T.ink3}} aria-hidden="true">
         <span>{fmt(first)}</span>
         <span>{fmt(last)}</span>
-      </div>
-    </div>
-  );
-}
-
-
-// ─── Readiness bar ────────────────────────────────────────────────────────────
-// fresh / normal / cooked on the one intensity scale — the ramp's cool,
-// middle and hot steps. Numbers always printed.
-function ReadinessBar({ readiness }) {
-  const { fresh, normal, cooked, total } = readiness;
-  if (!total) return <div style={{fontSize:13, color:T.ink2}}>Rate a session and this fills in.</div>;
-  const p = (n) => (n / total) * 100;
-  return (
-    <div>
-      <div style={{display:"flex", height:10, overflow:"hidden", marginBottom:12}}>
-        <div style={{width:`${p(fresh)}%`,  background:T.heat[0]}}/>
-        <div style={{width:`${p(normal)}%`, background:T.heat[2]}}/>
-        <div style={{width:`${p(cooked)}%`, background:T.heat[4]}}/>
-      </div>
-      <div style={{display:"flex", justifyContent:"space-between", fontSize:12, color:T.ink2}}>
-        <span>Fresh · <span style={{fontFamily:T.measured}}>{fresh}</span> (<span style={{fontFamily:T.measured}}>{Math.round(p(fresh))}</span>%)</span>
-        <span>Normal · <span style={{fontFamily:T.measured}}>{normal}</span> (<span style={{fontFamily:T.measured}}>{Math.round(p(normal))}</span>%)</span>
-        <span>Cooked · <span style={{fontFamily:T.measured}}>{cooked}</span> (<span style={{fontFamily:T.measured}}>{Math.round(p(cooked))}</span>%)</span>
       </div>
     </div>
   );
