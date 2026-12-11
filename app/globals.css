@@ -866,6 +866,17 @@ body.forge-diag-no-pluslighter ::view-transition-new(root) {
   animation-range: entry 0% entry 100%;
 }
 
+/* The Lab's arrival beat (lib/lab-arrival.js): rhythm cells fill in and the
+   dose bars rise to their value, staggered from inline delays, once per new
+   data. The hero line reuses .hw-draw / .hw-pop. */
+@keyframes lab-fill { from { transform: scale(0.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes dose-rise { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.lab-fill  { animation: lab-fill 320ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.dose-rise { transform-origin: left center; animation: dose-rise 620ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .lab-fill, .dose-rise { animation: none; }
+}
+
 /* Scroll cue — a slow, small downward bob so the eye catches the "more
    below" hint. Deliberately gentle (3px, 1.9s); goes static under reduced
    motion via the block below. */
