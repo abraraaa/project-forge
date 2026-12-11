@@ -28,6 +28,9 @@ export default function DaysStep({ week, onChange, onNext, todayIdx }) {
   const letters = projectStrengthDaySessions(week, [], today);
   const count = strengthDayCount(week);
   const note = dayNote(count);
+  // The next strength day from today is A, so the letters can read out of
+  // weekday order (Fri A, Mon B). Name it, so the strip doesn't look wrong.
+  const firstA = week.findIndex((d, i) => d.type === "strength" && letters[i] === 0);
 
   const toggle = (i) => {
     const chosen = week.map((d, j) => (d.type === "strength" ? j : -1)).filter((j) => j >= 0);
@@ -45,6 +48,7 @@ export default function DaysStep({ week, onChange, onNext, todayIdx }) {
       <Fade d={80}>
         <p style={{fontSize:14,color:T.ink2,lineHeight:1.6,marginBottom:24}}>
           Pick your days. A, B and C follow in order, whichever days you choose.
+          {firstA >= 0 && <> {LONG[firstA]} comes first, so it starts with A.</>}
         </p>
       </Fade>
       <Fade d={140}>
@@ -58,7 +62,11 @@ export default function DaysStep({ week, onChange, onNext, todayIdx }) {
                 style={{flex:1,minWidth:0,height:68,padding:"10px 0 8px",background:on?T.surface:"transparent",border:`1px solid ${on?"transparent":T.rule}`,boxShadow:on?T.elev:"none",borderRadius:T.rSm,cursor:"pointer",fontFamily:T.text,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"space-between",transition:`background 160ms ${T.ease}`}}>
                 <span style={{fontSize:12,fontWeight:on?600:400,color:on?T.ink:T.ink2}}>{SHORT[i]}</span>
                 {on
-                  ? <span data-letter style={{fontFamily:T.text,fontSize:22,fontWeight:500,lineHeight:1,color:T.ink}}>{letter}</span>
+                  ? <span style={{display:"flex",flexDirection:"column",alignItems:"center",gap:5}}>
+                      <span data-letter style={{fontFamily:T.text,fontSize:20,fontWeight:500,lineHeight:1,color:T.ink}}>{letter}</span>
+                      {/* The strength day key, full strength once chosen: the same mark Home's week strip carries. */}
+                      <span aria-hidden="true" data-key="strength" style={{width:14,height:3,background:T.dayKey.strength}}/>
+                    </span>
                   : <span aria-hidden="true" style={{width:14,height:3,marginBottom:8,background:T.dayKey[d.type] || T.dayKey.rest,opacity:0.4}}/>}
               </button>
             );

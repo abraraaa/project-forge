@@ -13,7 +13,8 @@
 
 import { useState, useEffect, useRef } from "react";
 import { T, DISPLAY } from "@/lib/tokens";
-import { LS, P, BW, blobDelete, checkProfileExists } from "@/lib/storage";
+import { LS, P, H, BW, blobDelete, checkProfileExists } from "@/lib/storage";
+import { isoDayMonth } from "@/lib/dates";
 import {
   passkeyStatus, registerPasskey, authenticatePasskey, isPlatformAuthenticatorAvailable,
 } from "@/lib/webauthn";
@@ -544,6 +545,7 @@ export default function ProfileScreen({existing,current,onActivate,onCancel,body
             {current}
           </button>
           </div>
+          <TrainingSince profile={current}/>
         </Fade>
       ) : (<>
       <Fade d={0}>
@@ -1259,3 +1261,17 @@ export default function ProfileScreen({existing,current,onActivate,onCancel,body
 }
 
 // ─── Home ──────────────────────────────────��──────────────────────────────────
+
+
+// Who you are as a lifter, in one line under the name: sessions kept and
+// since when. Read once on mount from local history (local is canonical).
+function TrainingSince({ profile }) {
+  const [line] = useState(() => {
+    if (typeof window === "undefined") return null;
+    const dates = (H.get(profile) || []).map((r) => r?.date).filter(Boolean).sort();
+    if (!dates.length) return "No sessions yet. The first one starts the story.";
+    return `${dates.length} ${dates.length === 1 ? "session" : "sessions"} since ${isoDayMonth(dates[0])}`;
+  });
+  if (!line) return null;
+  return <div style={{fontSize:14,color:T.ink2,marginTop:6}}>{line}</div>;
+}

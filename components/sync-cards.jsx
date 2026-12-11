@@ -168,21 +168,7 @@ export function SyncStatusCard({ profile, hasPasskey = undefined }) {
 export function SyncNowRow({ profile, hasPasskey = undefined }) {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState(SyncStatus.get());
-  // `now` is snapshotted on mount + whenever sync status changes — same
-  // pattern as SyncStatusCard. Keeps render pure (no Date.now read mid-
-  // render, which the react-hooks/purity rule rightly flags) and the
-  // label still updates when it meaningfully needs to (a push completed).
-  const [now, setNow] = useState(() => Date.now());
-
-  useEffect(() => {
-    const unsub = SyncStatus.subscribe(s => { setStatus(s); setNow(Date.now()); });
-    // Per-second tick because the subtitle's unit is seconds — without
-    // this the label freezes between sync events. Lint allows Date.now()
-    // inside an interval callback; the render itself stays pure (reads
-    // `now` from state, not the clock).
-    const tick = setInterval(() => setNow(Date.now()), 1000);
-    return () => { unsub(); clearInterval(tick); };
-  }, []);
+  useEffect(() => SyncStatus.subscribe(setStatus), []);
 
   const handleClick = async () => {
     if (busy) return;
@@ -202,23 +188,16 @@ export function SyncNowRow({ profile, hasPasskey = undefined }) {
       await pushNow(profile);
     } catch { /* surfaced via SyncStatus — the card names the state */ } finally {
       setBusy(false);
-      setNow(Date.now());
     }
   };
 
-  const ago = (ts) => {
-    const s = Math.max(1, Math.round((now - ts) / 1000));
-    if (s < 60) return `${s}s`;
-    if (s < 3600) return `${Math.floor(s / 60)}m`;
-    if (s < 86400) return `${Math.floor(s / 3600)}h`;
-    return `${Math.floor(s / 86400)}d`;
-  };
   const subtitle = busy
     ? "Syncing now…"
     : status.state === "needsAuth" && hasPasskey
       ? "Tap to confirm it's you and resume"
       : status.lastSync
-        ? `Last sync ${ago(status.lastSync)} ago`
+        // The status line above already says when; this row says what a tap does.
+        ? "Send your latest now"
         : "Never synced";
 
   return (

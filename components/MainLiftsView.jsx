@@ -6,7 +6,9 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { withNavTransition } from "@/lib/nav-transitions";
 import { T, DISPLAY } from "@/lib/tokens";
-import { P } from "@/lib/storage";
+import { P, H } from "@/lib/storage";
+import { deriveMuscleAnchors } from "@/lib/lift-translations";
+import { planStartWeight, loadTypeOfName, catalogueTemplateWeight } from "@/lib/programme-resolve";
 import { saveMainLiftCore, stashRotationSummary } from "@/lib/profile-actions";
 import { isValidMainLiftChoice } from "@/lib/programme";
 import { Fade } from "@/components/ui";
@@ -19,6 +21,20 @@ export default function MainLiftsView() {
   const [current] = useState(() => (typeof window === "undefined" ? null : P.getActive()));
   const [mainLifts, setMainLifts] = useState(() =>
     (typeof window === "undefined" ? {} : P.getMainLifts(P.getActive())));
+
+  // Read once: the weights and anchors a swap would start from.
+  const [basis] = useState(() => {
+    if (typeof window === "undefined" || !P.getActive()) return null;
+    const who = P.getActive();
+    return { working: P.getWeights(who), anchors: deriveMuscleAnchors(H.get(who)) };
+  });
+  // Same resolution a session uses: catalogue load maths (per_db snaps to
+  // whole kilos) and the lift's own template as the last rung.
+  const startKg = (name) => {
+    if (!basis) return null;
+    const loadType = loadTypeOfName(name);
+    return planStartWeight({ name, loadType }, { ...basis, template: catalogueTemplateWeight(name, loadType) });
+  };
 
   useEffect(() => {
     if (!current) router.replace("/");
@@ -59,7 +75,7 @@ export default function MainLiftsView() {
           </p>
         </Fade>
         <Fade d={80}>
-          <MainLiftEditor mainLifts={mainLifts} onChange={handleChange} />
+          <MainLiftEditor mainLifts={mainLifts} onChange={handleChange} startKg={startKg} />
         </Fade>
       </div>
     </ErrorBoundary>
