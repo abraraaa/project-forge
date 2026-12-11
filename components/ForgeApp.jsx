@@ -1444,7 +1444,7 @@ function OnboardingScreen({ onContinue }) {
   return (
     <div style={{
       ...LAUNCH_COLUMN, paddingBottom: "max(28px, calc(env(safe-area-inset-bottom, 0px) + 16px))",
-      minHeight: "calc(100svh - env(safe-area-inset-top, 0px))", boxSizing: "border-box", display: "flex", flexDirection: "column",
+      flex: "1 0 auto", boxSizing: "border-box", display: "flex", flexDirection: "column",
       background: "transparent",
       fontFamily: T.text, color: T.ink, WebkitFontSmoothing: "antialiased",
       position: "relative", overflow: "hidden",
