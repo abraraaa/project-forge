@@ -1,13 +1,15 @@
-// Temporal is a Node global the browser floor (iPhone Safari) does not have,
-// so it stays on the server. From every "use client" file and every file under
-// components/, no module reachable by import (static or import("…")) may name
-// Temporal in code or import lib/server-time.js.
+// Temporal is a Node global the browser floor (iPhone Safari before 27.3) does
+// not have. The client reaches it in one place: lib/dates.js, which loads
+// temporal-polyfill where native is missing. From every "use client" file and
+// every file under components/, no other module reachable by import (static or
+// import("…")) may name Temporal in code, and none may import lib/server-time.js.
 import { describe, it, expect } from "vitest";
 import { readFileSync, readdirSync, existsSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 
 const ROOT = resolve(import.meta.dirname, "..");
 const SERVER_TIME = "lib/server-time.js";
+const CLIENT_TEMPORAL = "lib/dates.js"; // imports temporal-polyfill/global first
 
 const IMPORT = /^\s*import\s+(?:[\w$]+\s*,?\s*)?(?:\*\s*as\s+[\w$]+|\{[^}]*\})?\s*from\s*["']([^"']+)["']/gm;
 const BARE = /^\s*import\s*["']([^"']+)["']/gm;
@@ -119,6 +121,10 @@ describe("the walker", () => {
 });
 
 describe("no client module reaches Temporal", () => {
+  it("lib/dates.js, the one client module that names Temporal, loads the polyfill first", () => {
+    expect(read(CLIENT_TEMPORAL)).toMatch(/^import "temporal-polyfill\/global";$/m);
+  });
+
   it("nothing reachable from a client file imports lib/server-time.js", () => {
     const r = reach(ROOTS);
     expect(r.has(SERVER_TIME) ? /** @type {string[]} */ (r.get(SERVER_TIME)).join(" -> ") : null).toBe(null);
@@ -126,7 +132,7 @@ describe("no client module reaches Temporal", () => {
 
   it("nothing reachable from a client file names Temporal", () => {
     const r = reach(ROOTS);
-    const leaks = [...r.entries()].filter(([f]) => /\.(jsx?|mjs)$/.test(f) && namesTemporal(f)).map(([, chain]) => chain.join(" -> "));
+    const leaks = [...r.entries()].filter(([f]) => /\.(jsx?|mjs)$/.test(f) && f !== CLIENT_TEMPORAL && namesTemporal(f)).map(([, chain]) => chain.join(" -> "));
     expect(leaks).toEqual([]);
   });
 });
