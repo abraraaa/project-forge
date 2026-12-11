@@ -825,7 +825,7 @@ function LiftBlock({ lift, i = 0, line, points, from, todayIso, ledger, open, on
       </button>
       {/* Hidden, not unmounted: a closed lift's ledger keeps its place. */}
       <div data-lift-detail="" hidden={!open} style={{ padding: "6px 0 10px" }}>
-        <LineChart series={line}/>
+        <LineChart series={line} best={newBest}/>
         <div style={{ fontSize: 13, color: T.ink2, lineHeight: 1.6, marginTop: 10 }}>
           {best && (
             <div>Best in 12 months: <Nums text={`${best.est1RM} kg e1RM · ${best.topSet.weight} × ${best.topSet.reps} · ${isoDayMonth(best.date)}`}/></div>
@@ -1692,7 +1692,9 @@ function draftsTouch(drafts, liftName, main) {
 /**
  * One lift's row. Its tail is the draft ("new 105, not sent") or the change
  * waiting ("yours 105 (waiting)"); a send swaps one for the other with a
- * short fade on that span alone (.forge-swap, none under reduced motion).
+ * short fade on that span alone (.forge-swap, none under reduced motion), and
+ * the sent words lift 1 px and settle (.forge-sent). A change's figures are
+ * progress bronze (.forge-tail-change): kg changes are progress.
  */
 function PlanRow({ lift, main, drafts, landed = null, tip = null, onOpen }) {
   const timed = isTimed(lift.name);
@@ -1717,7 +1719,7 @@ function PlanRow({ lift, main, drafts, landed = null, tip = null, onOpen }) {
         <span style={{ display: "block", fontSize: 13, color: T.ink2, lineHeight: 1.5, marginTop: 2 }}>
           <Nums text={base}/>
           {draft ? <span key="draft" data-row-tail="draft" style={{ color: T.ink }}> · <Nums text={draft}/></span>
-            : (sent || yours) && <span key="yours" data-row-tail="yours" className={sent ? "forge-swap" : undefined}> · <Nums text={sent || yours}/></span>}
+            : (sent || yours) && <span key="yours" data-row-tail="yours" className={sent ? "forge-swap forge-tail-change forge-sent" : "forge-tail-change"}> · <Nums text={sent || yours}/></span>}
         </span>
         {tip && <NoteLine label="Form tip" note={tip}/>}
       </span>

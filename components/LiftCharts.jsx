@@ -40,7 +40,9 @@ export function InkSpark({ values, width = 44, height = 12, stroke = 1.5, color 
 // baseIso: the date the printed gain counts from. The first point on or
 // after it is the base, so a caller showing a windowed gain elsewhere can
 // make the chart agree with it; the header names the window either way.
-export function LineChart({ series, baseIso = null }) {
+// `best`: the latest point is a fresh 12-month best. Once the line has drawn,
+// that point gives one out-breath ring (.hw-best-breath): noticed, not cheered.
+export function LineChart({ series, baseIso = null, best = false }) {
   // Gradient ids are per instance: the trainer view draws several charts at once.
   const uid = useId();
   const trendId = `hwTrend${uid}`, areaId = `hwArea${uid}`;
@@ -109,6 +111,11 @@ export function LineChart({ series, baseIso = null }) {
             fill={p.cooked ? "var(--heat-4)" : "var(--progress)"}
             stroke="var(--ground)" strokeWidth="1.4"/>
         ))}
+        {best && (
+          <circle className="hw-best-breath" data-best-breath="" aria-hidden="true"
+            cx={xAt(series.length - 1)} cy={yAt(latest.est1RM)} r={4}
+            fill="none" stroke="var(--progress)" strokeWidth="1.2"/>
+        )}
       </svg>
       <div style={{display:"flex", justifyContent:"space-between", marginTop:6, fontFamily:T.measured, fontSize:10, color:T.ink3}}>
         <span>{isoDayMonth(first.date)}</span>

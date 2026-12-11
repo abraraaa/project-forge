@@ -435,10 +435,18 @@ describe("TrainerClientView", () => {
     const mark = /** @type {HTMLElement} */ (row().querySelector("[data-best]"));
     expect(row().textContent).toMatch(/^Barbell Back Squat[\d.]+ kg best$/);
     expect([mark.style.color, mark.style.fontFamily]).toEqual(["var(--ink-2)", T.text]);
+    // Opened, the chart breathes out once from the best's dot, in bronze.
+    fireEvent.click(row());
+    const breath = /** @type {SVGElement} */ (tab("Lifts").querySelector("[data-best-breath]"));
+    expect(breath.getAttribute("class")).toBe("hw-best-breath");
+    expect(breath.getAttribute("stroke")).toBe("var(--progress)");
     cleanup();
     // The same best, ten days ago: noticed then, not now.
     render(<TrainerClientView client={client} view={view([rec(20, { weight: 100 }), rec(15, { weight: 100 }), rec(10, { weight: 120 })])}/>);
     expect(row().querySelector("[data-best]")).toBeNull();
+    fireEvent.click(row());
+    expect(tab("Lifts").querySelector("svg")).toBeTruthy();
+    expect(tab("Lifts").querySelector("[data-best-breath]")).toBeNull();
     cleanup();
     // Not above an earlier one: no mark.
     render(<TrainerClientView client={client} view={view([rec(13, { weight: 120 }), rec(2, { weight: 120 })])}/>);
@@ -745,7 +753,7 @@ describe("TrainerClientView: the plan", () => {
     // Before the reload lands: the words the reloaded plan will say, on a span that fades in.
     const tail = /** @type {HTMLElement} */ (row().querySelector('[data-row-tail="yours"]'));
     expect(tail.textContent).toBe(" · yours 105 (waiting)");
-    expect(tail.className).toBe("forge-swap");
+    expect(tail.className).toBe("forge-swap forge-tail-change forge-sent");
     expect(row().textContent).not.toContain("not sent");
     expect(document.querySelector('[data-section="plan"]').textContent).toContain("Sent to Sam.");
     // The reload says the same: the same span stays, with nothing to fade again.
@@ -754,11 +762,14 @@ describe("TrainerClientView: the plan", () => {
     rerender(<TrainerClientView client={client} view={planView(planData(), { rows })} onChange={fakeRoute()} onChanged={onChanged}/>);
     expect(row().querySelector('[data-row-tail="yours"]')).toBe(tail);
     expect(tail.textContent).toBe(" · yours 105 (waiting)");
-    expect(tail.className).toBe("");
-    // 160 ms on opacity alone; none under reduced motion.
+    expect(tail.className).toBe("forge-tail-change");
+    // 160 ms on opacity, the sent words lift 1 px and settle; none under reduced motion.
     const css = readFileSync(resolve(root, "app/globals.css"), "utf8");
     expect(css).toMatch(/\n\.forge-swap \{ animation: fadeIn 160ms [^}]*\}/);
-    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.forge-swap \{ animation: none; \}/);
+    expect(css).toMatch(/\n\.forge-sent \{ display: inline-block; animation: fadeIn 160ms [^;]*, forge-sent-lift 320ms [^}]*\}/);
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.forge-swap, \.forge-sent \{ animation: none; \}/);
+    // The change's figures are progress bronze, waiting or just sent.
+    expect(css).toContain(".forge-tail-change > span { color: var(--progress); }");
   });
 
   for (const [how, reload] of [["has not returned", () => new Promise(() => {})], ["returned false", async () => false]]) {
