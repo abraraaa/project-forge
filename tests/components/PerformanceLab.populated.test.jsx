@@ -131,7 +131,7 @@ describe("PerformanceLab — populated history", () => {
     expect(screen.queryByText(/No main-lift top sets yet/)).toBeNull();
   });
 
-  it("§07 drill-down: a muscle row unfolds the eight-week band terrain, one at a time", () => {
+  it("§07 drill-down: a dose cell unfolds the eight-week band terrain, one at a time", () => {
     render(<PerformanceLab history={buildHistory()} onBack={() => {}} />);
     const quads = screen.getByLabelText(/^Quads: .* sets per week/);
     const glutes = screen.getByLabelText(/^Glutes: .* sets per week/);

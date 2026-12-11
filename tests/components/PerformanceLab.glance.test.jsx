@@ -6,6 +6,7 @@
 import { describe, it, expect, afterEach } from "vitest";
 import { render, screen, cleanup, fireEvent } from "@testing-library/react";
 import PerformanceLab from "../../components/PerformanceLab.jsx";
+import { arrivalDue, markArrived, resetArrival } from "../../lib/lab-arrival.js";
 import { addDaysIso, todayLocalIso, isoDayMonth } from "../../lib/dates.js";
 
 afterEach(() => { cleanup(); });
@@ -71,5 +72,37 @@ describe("PerformanceLab — the glance", () => {
     const history = [1, 5, 9, 13].map((n, i) => session(daysAgo(n), [squat(100, 5)], i === 0 ? "cooked" : "normal"));
     render(<PerformanceLab history={history} onBack={() => {}} />);
     expect(screen.queryByText(/cooked for a third/)).toBeNull();
+  });
+});
+
+const bench = (weight, reps) => ({ name: "Barbell Bench Press", muscle: "Chest", loadType: "barbell",
+  sets: [{ weight, reps }, { weight, reps }] });
+
+describe("PerformanceLab — strength masthead", () => {
+  it("leads with the lift that moved most against its own estimate", () => {
+    const history = [
+      session(daysAgo(40), [squat(100, 5), bench(80, 5)]),
+      session(daysAgo(20), [squat(101, 5), bench(80, 5)]),
+      session(daysAgo(2), [squat(102.5, 5), bench(90, 5)]),
+    ];
+    render(<PerformanceLab history={history} onBack={() => {}} />);
+    expect(screen.getByLabelText(/^Your bench is up [\d.]+ kg in four weeks$/)).toBeTruthy();
+  });
+
+  it("says it straight when nothing moved", () => {
+    const history = [session(daysAgo(20), [squat(100, 5)]), session(daysAgo(2), [squat(100, 5)])];
+    render(<PerformanceLab history={history} onBack={() => {}} />);
+    expect(screen.getByText("Holding steady. Strength is built in the weeks that look flat.")).toBeTruthy();
+  });
+});
+
+describe("lab arrival", () => {
+  it("plays on the first visit and again only when history grows", () => {
+    resetArrival();
+    expect(arrivalDue(5)).toBe(true);
+    markArrived(5);
+    expect(arrivalDue(5)).toBe(false);
+    expect(arrivalDue(6)).toBe(true);
+    expect(arrivalDue(0)).toBe(false);
   });
 });
