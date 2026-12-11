@@ -10,6 +10,7 @@ import { canonicalUrl, pageMeta } from "@/lib/site";
 import { T, DISPLAY } from "@/lib/tokens";
 import Glyph from "@/components/Glyph";
 import ContentFooter from "@/components/ContentFooter";
+import BodyMap from "@/components/BodyMap";
 
 const URL = canonicalUrl("/anatomy");
 
@@ -53,11 +54,16 @@ export default function AnatomyIndexPage() {
         <h1 style={{ ...DISPLAY, fontSize: 38, color: T.ink, margin: 0 }}>Anatomy</h1>
         <p style={{ fontSize: 16, color: T.ink2, marginTop: 14, lineHeight: 1.6 }}>
           Where you&rsquo;ll feel it, and why. Everyone can hand you a list of exercises for a body part. Fewer can
-          tell you how much of a set each one actually credits — which is the
-          number that decides whether your week adds up, and the reason your
-          arms are probably doing more than you think.
+          tell you how much of a set each one actually credits. That number decides
+          whether your week adds up, and it&rsquo;s why your arms are probably doing
+          more than you think.
         </p>
       </div>
+
+      <BodyMap/>
+      <p style={{ fontSize: 13, color: T.ink2, marginTop: 14, lineHeight: 1.5, textAlign: "center" }}>
+        Tap a muscle.
+      </p>
 
       <ul style={{ listStyle: "none", margin: "34px 0 0", padding: 0 }}>
         {muscles.map(({ muscle, n }) => (
@@ -74,7 +80,7 @@ export default function AnatomyIndexPage() {
       </ul>
 
       <p style={{ marginTop: 40, fontSize: 14, color: T.ink2, lineHeight: 1.6 }}>
-        Reading the other way round — one movement, every muscle it touches — is{" "}
+        Reading the other way round, one movement and every muscle it touches, is{" "}
         <Link href="/library" style={{ color: T.ink, textDecoration: "underline", textUnderlineOffset: 3 }}>
           the exercise library
         </Link>. The weekly arithmetic behind both is on{" "}

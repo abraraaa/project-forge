@@ -21,6 +21,25 @@ export const metadata = pageMeta({
   path: "/library",
 });
 
+// How much of a set the movement credits in total, drawn: the primary
+// muscle's whole set in full eucalyptus, each secondary share after it in
+// striped eucalyptus. Wide = a compound that feeds many muscles; short = isolation.
+const CREDIT_MAX = 3;
+function CreditBar({ entry }) {
+  const W = 64;
+  const px = (w) => (Math.min(w, CREDIT_MAX) / CREDIT_MAX) * W;
+  const sec = entry.secondary.reduce((n, s) => n + s.weight, 0);
+  return (
+    <span role="img" aria-label={`Credits ${entry.totalCredit} sets across ${1 + entry.secondary.length} muscles`}
+      style={{ display: "inline-flex", alignItems: "center", gap: 1, width: W, flexShrink: 0, alignSelf: "center" }}>
+      <span style={{ width: px(1), height: 6, background: T.tint[3] }} />
+      {/* Secondary: full-strength eucalyptus in fine stripes, so it reads lighter
+          than the primary yet each mark keeps 3:1 on the ground. */}
+      {sec > 0 && <span style={{ width: px(sec), height: 6, background: "repeating-linear-gradient(90deg, var(--data) 0 2px, transparent 2px 4px)" }} />}
+    </span>
+  );
+}
+
 /** A group's anchor: "Upper Back" → "upper-back". */
 function groupId(muscle) {
   return muscle.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -64,8 +83,11 @@ export default function LibraryIndexPage() {
                   href={`/library/${e.slug}`}
                   style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, padding: "13px 0", textDecoration: "none" }}
                 >
-                  <span style={{ fontSize: 16, fontWeight: 400, color: T.ink, fontFamily: T.text }}>{e.name}</span>
-                  <span style={{ fontSize: 12, color: T.ink2, fontFamily: T.text, flexShrink: 0 }}>{e.categoryLabel}</span>
+                  <span style={{ fontSize: 16, fontWeight: 400, color: T.ink, fontFamily: T.text }}>
+                    {e.name}
+                    {e.inProgramme && <span style={{ fontSize: 12, color: T.ink2 }}> · in the programme</span>}
+                  </span>
+                  <CreditBar entry={e} />
                 </Link>
               </li>
             ))}
