@@ -182,8 +182,8 @@ describe("profile names cannot be path fragments or homoglyph collisions", () =>
 
 describe("sliding cookies cannot renew themselves forever", () => {
   it("both cookies cap rotation against the ORIGINAL ceremony", () => {
+    // Photos no longer slide at all (60-minute lock, lib/photo-lock).
     for (const [f, cap] of [
-      ["app/api/photos/route.js", "PHOTO_ABSOLUTE_CAP_MS"],
       ["app/api/sync/route.js", "SYNC_ABSOLUTE_CAP_MS"],
     ]) {
       const s = read(f);

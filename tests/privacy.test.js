@@ -37,10 +37,10 @@ describe("privacy notice stays true", () => {
     }
   });
 
-  it("cookie lifetimes match the notice (sync 30 days, photos 7)", () => {
-    expect(page).toMatch(/30 days \(sync\)/);
-    expect(page).toMatch(/7 days \(photos\)/);
-    expect(read("app/api/photos/route.js")).toContain("maxAge: durationSeconds({ days: 7 })");
+  it("cookie lifetimes match the notice (sync 30 days unused, photos an hour)", () => {
+    expect(page).toContain("lapses after 30 days unused");
+    expect(page).toContain("keeps your photos unlocked for an hour after Face ID, then locks them again");
+    expect(read("app/api/auth/login-verify/route.js")).toContain('path: "/api/photos", maxAge: durationSeconds({ minutes: 60 })');
     expect(read("app/api/sync/route.js")).toContain("maxAge: durationSeconds({ days: 30 })");
   });
 

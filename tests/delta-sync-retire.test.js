@@ -87,7 +87,7 @@ describe("Rec 11b — auth tokens live in the DB (code shape)", () => {
   const db = readFileSync(resolve(root, "lib/db.js"), "utf8");
 
   it("ONE mint path: every route mints through mintAuthToken", () => {
-    for (const rel of ["app/api/auth/login-verify/route.js", "app/api/photos/route.js"]) {
+    for (const rel of ["app/api/auth/login-verify/route.js", "app/api/sync/route.js"]) {
       expect(readFileSync(resolve(root, rel), "utf8"), rel).toContain("mintAuthToken(");
     }
   });

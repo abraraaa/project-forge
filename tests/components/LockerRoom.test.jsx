@@ -8,6 +8,10 @@
 //   - A frame whose image is still in flight says "One moment", not blank.
 //   - With no weights logged, "Log a weight" opens the bodyweight sheet and a
 //     saved weight lands on the chart.
+//   - The page says who can see the photos, before and at the first photo.
+//   - Leaving the page (app switch, lock) shuts the photo layer at once.
+//   - Open, the photo leads: one curve (the scrubber, a real slider), the
+//     first frame on a hold, and Add photo / Log weight as the last row.
 //
 // next/navigation, the photo API and the auth session are mocked; storage is
 // real (tests/setup.js clears it between tests) apart from the sync push.
@@ -75,6 +79,162 @@ describe("Locker room: failures speak house lines", () => {
     await act(async () => { fireEvent.click(screen.getByText("Remove")); });
     expect(await screen.findByText("Couldn't remove it — try again.")).toBeTruthy();
     expect(document.body.textContent).not.toContain("SENTINEL");
+  });
+});
+
+describe("Locker room: who sees, and the door shutting", () => {
+  const WHO = /Not your trainer, not your AI coach, not a share link/;
+
+  it("says who can see the photos while the door is shut", () => {
+    P.setActive("sam");
+    render(<LockerRoom />);
+    expect(screen.getByText(WHO)).toBeTruthy();
+  });
+
+  it("says it again at the first photo, and offers nothing to hide", async () => {
+    P.setActive("sam");
+    await revealWith([]);
+    expect(screen.getByText(WHO)).toBeTruthy();
+    expect(screen.queryByText("Hide photos")).toBeNull();
+  });
+
+  it("shuts the photo layer the moment the page is hidden", async () => {
+    P.setActive("sam");
+    await revealWith([{ date: "2026-11-01", bodyweightAt: 80 }]);
+    expect(screen.getByText("Hide photos")).toBeTruthy();
+    const desc = Object.getOwnPropertyDescriptor(Document.prototype, "visibilityState");
+    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
+    try {
+      await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
+    } finally {
+      delete document.visibilityState;
+      if (desc) Object.defineProperty(Document.prototype, "visibilityState", desc);
+    }
+    expect(screen.queryByText("Hide photos")).toBeNull();
+    expect(screen.queryByText("Remove this photo")).toBeNull();
+    expect(screen.getByText("Show photos")).toBeTruthy();
+  });
+});
+
+describe("Locker room: pagehide alone shuts the door", () => {
+  it("shuts on pagehide even while the page still reads visible", async () => {
+    P.setActive("sam");
+    await revealWith([{ date: "2026-11-01", bodyweightAt: 80 }]);
+    expect(document.visibilityState).toBe("visible");
+    await act(async () => { window.dispatchEvent(new Event("pagehide")); });
+    expect(screen.queryByText("Hide photos")).toBeNull();
+    expect(screen.getByText("Show photos")).toBeTruthy();
+  });
+});
+
+describe("Locker room: the open room", () => {
+  const THREE = [
+    { date: "2026-10-01", bodyweightAt: 84 },
+    { date: "2026-11-01", bodyweightAt: 82 },
+    { date: "2026-12-01", bodyweightAt: 80.5 },
+  ];
+  const seedLine = () => {
+    localStorage.setItem("forge:sam:bodyweightLog", JSON.stringify({
+      "2026-10-01": { kg: 84, updatedAt: "2026-10-01T08:00:00Z" },
+      "2026-12-01": { kg: 80.5, updatedAt: "2026-12-01T08:00:00Z" },
+    }));
+  };
+
+  it("draws the line once: the reading stays, the curve moves under the photo", async () => {
+    P.setActive("sam");
+    seedLine();
+    render(<LockerRoom />);
+    expect(screen.getByRole("button", { name: "Log today's weight" })).toBeTruthy();
+    const closedSvgs = document.querySelectorAll("svg polyline").length;
+    expect(closedSvgs).toBe(1);
+    ensurePhotoAccess.mockResolvedValueOnce({ token: "t", result: { ok: true, photos: THREE } });
+    await act(async () => { fireEvent.click(screen.getByText("Show photos")); });
+    expect(document.querySelectorAll("svg polyline").length).toBe(1);
+    expect(screen.getByRole("slider", { name: "Photo timeline" })).toBeTruthy();
+  });
+
+  it("the timeline is a slider the arrow keys move", async () => {
+    P.setActive("sam");
+    await revealWith(THREE);
+    const slider = screen.getByRole("slider", { name: "Photo timeline" });
+    expect(slider.getAttribute("aria-valuenow")).toBe("2");
+    expect(slider.getAttribute("aria-valuemax")).toBe("2");
+    fireEvent.keyDown(slider, { key: "ArrowLeft" });
+    expect(slider.getAttribute("aria-valuenow")).toBe("1");
+    fireEvent.keyDown(slider, { key: "Home" });
+    expect(slider.getAttribute("aria-valuenow")).toBe("0");
+    expect(slider.getAttribute("aria-valuetext")).toMatch(/84 kg$/);
+    fireEvent.keyDown(slider, { key: "End" });
+    expect(slider.getAttribute("aria-valuenow")).toBe("2");
+  });
+
+  it("holding the compare button shows where you started, letting go comes back", async () => {
+    P.setActive("sam");
+    await revealWith(THREE);
+    const hold = screen.getByRole("button", { name: "Hold to see where you started" });
+    fireEvent.keyDown(hold, { key: " " });
+    expect(hold.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByText("Where you started")).toBeTruthy();
+    expect(screen.getByText("84 kg")).toBeTruthy();
+    fireEvent.keyUp(hold, { key: " " });
+    expect(hold.getAttribute("aria-pressed")).toBe("false");
+    expect(screen.queryByText("Where you started")).toBeNull();
+    expect(screen.getByText("80.5 kg")).toBeTruthy();
+  });
+
+  it("a bare click on the compare button (screen reader, switch) toggles it; a hold's own click doesn't", async () => {
+    P.setActive("sam");
+    await revealWith(THREE);
+    const hold = screen.getByRole("button", { name: "Hold to see where you started" });
+    fireEvent.click(hold);
+    expect(hold.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByText("Where you started")).toBeTruthy();
+    fireEvent.click(hold);
+    expect(hold.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.keyDown(hold, { key: " " });
+    fireEvent.keyUp(hold, { key: " " });
+    fireEvent.click(hold);
+    expect(hold.getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("closes an open room when the photo lock's hour runs out", async () => {
+    P.setActive("sam");
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      ensurePhotoAccess.mockResolvedValueOnce({ token: "t", result: { ok: true, photos: THREE, lockInMs: 5000 } });
+      render(<LockerRoom />);
+      await act(async () => { fireEvent.click(screen.getByText("Show photos")); });
+      expect(screen.getByText("Hide photos")).toBeTruthy();
+      await act(async () => { vi.advanceTimersByTime(5000); });
+      expect(screen.queryByText("Hide photos")).toBeNull();
+      expect(screen.getByText(/photos locked again/)).toBeTruthy();
+    } finally { vi.useRealTimers(); }
+  });
+
+  it("the lock still runs after Hide photos, and says nothing to a closed room", async () => {
+    P.setActive("sam");
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      ensurePhotoAccess.mockResolvedValueOnce({ token: "t", result: { ok: true, photos: THREE, lockInMs: 5000 } });
+      render(<LockerRoom />);
+      await act(async () => { fireEvent.click(screen.getByText("Show photos")); });
+      await act(async () => { fireEvent.click(screen.getByText("Hide photos")); });
+      await act(async () => { vi.advanceTimersByTime(5000); });
+      expect(screen.queryByText(/photos locked again/)).toBeNull();
+      // Opening again goes back to the server, which asks for Face ID.
+      ensurePhotoAccess.mockResolvedValueOnce({ token: null, result: { ok: false, requiresAuth: true } });
+      await act(async () => { fireEvent.click(screen.getByText("Show photos")); });
+      expect(ensurePhotoAccess).toHaveBeenCalledTimes(2);
+      expect(screen.queryByText("Hide photos")).toBeNull();
+    } finally { vi.useRealTimers(); }
+  });
+
+  it("ends on Add photo and Log weight; Log weight opens the bodyweight sheet", async () => {
+    P.setActive("sam");
+    await revealWith(THREE);
+    expect(screen.getByRole("button", { name: /Add photo/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Log weight" }));
+    expect(screen.getByRole("dialog")).toBeTruthy();
   });
 });
 

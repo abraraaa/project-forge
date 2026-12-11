@@ -20,7 +20,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { Fragment, useEffect, useEffectEvent, useId, useMemo, useRef, useState } from "react";
-import { T, DISPLAY, heatMark, heatMarkHeight } from "@/lib/tokens";
+import { T, DISPLAY, heatMark, heatMarkHeight, heatForRpe } from "@/lib/tokens";
 import { pressLiftHandlers } from "@/lib/press-lift";
 import { useInlineModalA11y } from "@/lib/a11y";
 import Glyph from "@/components/Glyph";
@@ -140,16 +140,42 @@ export function setEfforts(ex) {
     .map((s) => (typeof s.rpe === "number" ? s.rpe : typeof s.rir === "number" ? 10 - s.rir : null));
 }
 
-/** The set log's heat marks, one per set, as the athlete's ledger draws them. The RPE words carry the value. */
-function EffortTicks({ efforts }) {
+/**
+ * The set log's heat marks, one per set, as the athlete's ledger draws them.
+ * The RPE words carry the value. `warm` (ms delay, or null): the marks of a
+ * session new since the trainer's last look arrive from heat-0 to their own
+ * stop, as a logged set's mark does on the session screen (.hw-heat-arrive;
+ * reduced motion: at their colour at once).
+ */
+function EffortTicks({ efforts, warm = null }) {
   if (!efforts.some((e) => e !== null)) return null;
   return (
-    <span aria-hidden="true" data-effort-marks="" style={{ display: "inline-flex", flexWrap: "wrap", alignItems: "flex-end", gap: 4, marginLeft: 10, verticalAlign: "baseline" }}>
+    <span aria-hidden="true" data-effort-marks="" data-warm={warm !== null ? "" : undefined} style={{ display: "inline-flex", flexWrap: "wrap", alignItems: "flex-end", gap: 4, marginLeft: 10, verticalAlign: "baseline" }}>
       {efforts.map((e, i) => e === null
         ? <span key={i} style={{ width: 14, height: 3, background: T.rule, borderRadius: T.rMark }}/>
-        : <span key={i} style={{ width: 14, height: heatMarkHeight(e), ...heatMark(e), borderRadius: T.rMark }}/>)}
+        : <span key={i} className={warm !== null ? "hw-heat-arrive" : undefined}
+          style={/** @type {any} */ ({ width: 14, height: heatMarkHeight(e), ...heatMark(e), borderRadius: T.rMark,
+            ...(warm !== null ? { "--heat-to": heatForRpe(e), "--t-bloom": T.tBloom, animationDelay: `${warm}ms` } : null) })}/>)}
     </span>
   );
+}
+
+/** Rows apart, in ms, as new sessions warm, newest first. */
+const WARM_STEP = 60;
+
+/**
+ * Sessions new since the trainer's last look: dated after the day of that
+ * look, on this device's calendar. Session times never reach the trainer,
+ * so a session on the day of the look is never claimed as new. No look yet
+ * (a first open) claims nothing.
+ * @template {{ date: string, allSkipped?: boolean }} S
+ * @param {S[]} newestFirst
+ * @param {number | null} lastLooked
+ */
+export function newSinceLook(newestFirst, lastLooked) {
+  if (lastLooked == null || !Number.isFinite(lastLooked)) return [];
+  const lookDay = localDateStr(new Date(lastLooked));
+  return newestFirst.filter((s) => !s.allSkipped && s.date > lookDay);
 }
 
 /**
@@ -255,6 +281,11 @@ export default function TrainerClientView({ client, view, lastLooked = null, now
     const skippedDays = (Array.isArray(view?.skipped) ? view.skipped : []).map((date) => ({ id: `skipped:${date}`, date, allSkipped: true }));
     return [...sessions, ...skippedDays].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)).reverse();
   }, [sessions, view]);
+  // New since the last look: their effort marks warm in, newest first.
+  const warmAt = useMemo(() => {
+    const fresh = self ? [] : newSinceLook(newestFirst, lastLooked);
+    return new Map(fresh.map((s, i) => [s.id, i * WARM_STEP]));
+  }, [newestFirst, lastLooked, self]);
 
   // The Sharing sheet: the export and Stop seeing, whose confirm is its second step.
   const [sharing, setSharing] = useState(false);
@@ -465,6 +496,11 @@ export default function TrainerClientView({ client, view, lastLooked = null, now
           <p style={{ fontSize: 13, color: T.ink2, lineHeight: 1.5, margin: "0 0 4px" }}>
             Sessions from the last <Nums text="24"/> weeks; main lifts over <Nums text="12"/> months.
           </p>
+          {warmAt.size > 0 && (
+            <p data-since-look="" style={{ fontSize: 13, color: T.ink2, lineHeight: 1.5, margin: "0 0 4px" }}>
+              <Nums text={`${warmAt.size} session${warmAt.size === 1 ? "" : "s"}`}/> since you last looked
+            </p>
+          )}
           {newestFirst.length === 0 && (
             <div style={{ fontSize: 13, color: T.ink2 }}>No sessions in the last 24 weeks.</div>
           )}
@@ -473,7 +509,7 @@ export default function TrainerClientView({ client, view, lastLooked = null, now
           )}
           <div className="forge-cv-sessions">
             {newestFirst.slice(0, shown).map((s) => s.allSkipped ? <SkippedDayRow key={s.id} date={s.date}/> : (
-              <SessionRow key={s.id} session={s} note={sessionNotes.get(s.id) ?? null}
+              <SessionRow key={s.id} session={s} warm={warmAt.get(s.id) ?? null} note={sessionNotes.get(s.id) ?? null}
                 onNote={notesOn ? () => setNoteSheet({ kind: NOTE_KIND, target: s.id, title: `Note · ${isoDayLabel(s.date)}${s.scheduledLetter ? ` · ${s.scheduledLetter}` : ""}` }) : undefined}/>
             ))}
           </div>
@@ -1060,7 +1096,7 @@ function SkippedDayRow({ date }) {
   );
 }
 
-function SessionRow({ session, note = null, onNote }) {
+function SessionRow({ session, warm = null, note = null, onNote }) {
   const head = [isoDayLabel(session.date), session.scheduledLetter, BAND[session.readiness] || "Readiness not logged"]
     .filter(Boolean).join(" · ");
   // Sets the client skipped (lib/trainer-view.js): beside the lift's logged
@@ -1095,7 +1131,7 @@ function SessionRow({ session, note = null, onNote }) {
               {r.feel && (
                 <span style={{ display: "inline-block", maxWidth: "100%", fontSize: 13, color: T.ink2, marginLeft: 8 }}>
                   <Nums text={r.feel}/>
-                  {r.efforts && <EffortTicks efforts={r.efforts}/>}
+                  {r.efforts && <EffortTicks efforts={r.efforts} warm={warm}/>}
                 </span>
               )}
             </div>

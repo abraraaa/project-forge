@@ -400,6 +400,22 @@ html[data-mode="dark"] .forge-page {
   .forge-cv-sessions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 40px; }
 }
 
+/* The Locker room. On a phone, one column: the photo, then its line and the
+   commit. At a desk, with photos open, the room widens and the photograph
+   takes the left column beside its line, never a phone strip on a field.
+   The stage's cap keeps the whole frame on screen at either size. */
+.forge-locker-stage { max-height: 62dvh; }
+@media (min-width: 1024px) {
+  .forge-locker[data-open] { max-width: 1040px !important; padding-inline: 40px !important; }
+  .forge-locker-room {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 380px);
+    column-gap: 48px;
+    align-items: start;
+  }
+  .forge-locker-stage { max-height: 76dvh; }
+}
+
 /* What the wide shape folds at each tier. Under 640 one column shows at a
    time (data-view on the shell: the roster, or the open client). What is
    open inside the pane is its own state, not a tier's. 640-1023: roster
@@ -557,6 +573,18 @@ body.forge-diag-no-pluslighter ::view-transition-new(root) {
 .forge-swap { animation: fadeIn 160ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 @media (prefers-reduced-motion: reduce) {
   .forge-swap { animation: none; }
+}
+
+/* A client's pane settles in (TrainerView): the logged set's settle, on the
+   whole pane, each time the trainer opens a client. Fill BACKWARDS only: a
+   transform left on the pane would hold its sheets (position: fixed) inside it.
+   While it loads, hairlines draw left to right where the pane will sit; their
+   delay keeps a quick load from flashing them. Reduced motion: neither. */
+.forge-pane-in { animation: hwSettle 480ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+@keyframes forge-rule-draw { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.forge-pane-rule { transform-origin: left center; animation: forge-rule-draw 520ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .forge-pane-in, .forge-pane-rule { animation: none; }
 }
 
 /* breathe — rest ring ±3.5% scale on a 5.4s cycle. Felt, not seen. */
