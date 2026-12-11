@@ -182,6 +182,21 @@ describe("Locker room: the open room", () => {
     expect(screen.getByText("80.5 kg")).toBeTruthy();
   });
 
+  it("a bare click on the compare button (screen reader, switch) toggles it; a hold's own click doesn't", async () => {
+    P.setActive("sam");
+    await revealWith(THREE);
+    const hold = screen.getByRole("button", { name: "Hold to see where you started" });
+    fireEvent.click(hold);
+    expect(hold.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByText("Where you started")).toBeTruthy();
+    fireEvent.click(hold);
+    expect(hold.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.keyDown(hold, { key: " " });
+    fireEvent.keyUp(hold, { key: " " });
+    fireEvent.click(hold);
+    expect(hold.getAttribute("aria-pressed")).toBe("false");
+  });
+
   it("ends on Add photo and Log weight; Log weight opens the bodyweight sheet", async () => {
     P.setActive("sam");
     await revealWith(THREE);

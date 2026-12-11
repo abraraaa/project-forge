@@ -96,6 +96,9 @@ export default function LockerRoom() {
   // frame until you let go. Where it shows, without dragging blind.
   const [comparing, setComparing] = useState(false);
   const holdRef = useRef(null);
+  // When the compare button's last press-and-hold let go, so the click that
+  // follows a hold isn't read as a toggle.
+  const cmpHeldRef = useRef({ down: false, at: 0 });
   const trackRef = useRef(null);
   const lastSnapRef = useRef(0);
   const urlsRef = useRef({});
@@ -479,6 +482,11 @@ export default function LockerRoom() {
   const photosOpen = photosVisible && photos.length > 0;
   const first = photosOpen ? photos[0] : null;
   const showing = comparing && first ? first : cur;
+  const cmpHold = (on) => {
+    const h = cmpHeldRef.current;
+    if (on) { h.down = true; setComparing(true); return; }
+    if (h.down) { h.down = false; h.at = Date.now(); setComparing(false); }
+  };
 
   return (
     <div className="forge-locker" data-open={photosOpen ? "" : undefined} style={page}>
@@ -601,10 +609,13 @@ export default function LockerRoom() {
               // The same compare for a keyboard or a screen reader, and the
               // hint that holding the photo does it.
               <button type="button" aria-pressed={comparing}
-                onPointerDown={(e) => { e.preventDefault(); setComparing(true); }} onPointerUp={() => setComparing(false)} onPointerLeave={() => setComparing(false)}
-                onKeyDown={(e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); setComparing(true); } }}
-                onKeyUp={(e) => { if (e.key === " " || e.key === "Enter") setComparing(false); }}
-                onBlur={() => setComparing(false)}
+                onPointerDown={(e) => { e.preventDefault(); cmpHold(true); }} onPointerUp={() => cmpHold(false)} onPointerLeave={() => cmpHold(false)}
+                onKeyDown={(e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); cmpHold(true); } }}
+                onKeyUp={(e) => { if (e.key === " " || e.key === "Enter") cmpHold(false); }}
+                // A screen reader or switch activates with a bare click and no
+                // hold: that toggles, and blur or a second click comes back.
+                onClick={() => { const h = cmpHeldRef.current; if (h.down || Date.now() - h.at < 500) return; setComparing((c) => !c); }}
+                onBlur={() => { cmpHeldRef.current.down = false; setComparing(false); }}
                 style={{ ...quietBtn, paddingLeft: 0, marginTop: 4 }}>
                 Hold to see where you started
               </button>
