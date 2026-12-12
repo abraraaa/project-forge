@@ -154,6 +154,23 @@ describe("CloseWatcher: the system back gesture closes the top sheet", () => {
     expect(stack).toHaveLength(0);
   });
 
+  it("a sheet that refuses to close keeps a live watcher", () => {
+    const { stack, back } = installCloseWatcher();
+    const onClose = vi.fn();
+    render(<Sheet onClose={onClose} />);
+    back();
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(stack).toHaveLength(1);
+    back();
+    expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
+  it("a sheet with no onClose holds no watcher", () => {
+    const { stack } = installCloseWatcher();
+    render(<Sheet onClose={null} />);
+    expect(stack).toHaveLength(0);
+  });
+
   it("without CloseWatcher, Escape still closes", () => {
     const onClose = vi.fn();
     render(<Sheet onClose={onClose} />);
