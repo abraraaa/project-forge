@@ -71,13 +71,13 @@ describe("computeWeeklyVolume", () => {
 
 describe("classifyVolume", () => {
   const t = { mev: 6, mav: 12, mrv: 16 };
-  it("bands by landmark with inclusive MAV/MRV optimal window", () => {
+  it("bands by landmark with inclusive MAV/MRV high window", () => {
     expect(classifyVolume(3, t)).toBe("under_mev");
     expect(classifyVolume(5.9, t)).toBe("under_mev");
-    expect(classifyVolume(6, t)).toBe("low"); // == MEV is productive, not under
-    expect(classifyVolume(11.9, t)).toBe("low");
-    expect(classifyVolume(12, t)).toBe("optimal"); // == MAV
-    expect(classifyVolume(16, t)).toBe("optimal"); // == MRV
+    expect(classifyVolume(6, t)).toBe("productive"); // == MEV is productive, not under
+    expect(classifyVolume(11.9, t)).toBe("productive");
+    expect(classifyVolume(12, t)).toBe("high"); // == MAV
+    expect(classifyVolume(16, t)).toBe("high"); // == MRV
     expect(classifyVolume(16.1, t)).toBe("over_mrv");
   });
   it("returns untargeted when no landmark is given", () => {
@@ -100,9 +100,9 @@ describe("auditVolume", () => {
     const { perMuscle, flags } = auditVolume(prog);
     expect(perMuscle.Calves.status).toBe("under_mev");
     expect(perMuscle.Quads.status).toBe("over_mrv");
-    expect(perMuscle.Biceps.status).toBe("low");
+    expect(perMuscle.Biceps.status).toBe("productive");
     const flagged = flags.map((f) => f.muscle);
-    // under_mev + over_mrv are flagged; the "low" Biceps is not. (Untouched
+    // under_mev + over_mrv are flagged; the "productive" Biceps is not. (Untouched
     // muscles zero-fill to under_mev too — correct for a real full-week audit.)
     expect(flagged).toContain("Calves");
     expect(flagged).toContain("Quads");
@@ -116,9 +116,9 @@ describe("auditVolume", () => {
       expect(perMuscle[m]).toBeDefined();
       expect(perMuscle[m].sets).toBe(0);
       // mev-0 muscles (Core, Traps, Erectors — indirect-volume, never nag a
-      // shortfall) read "low" at zero, not "under_mev"
+      // shortfall) read "productive" at zero, not "under_mev"
       const mevZero = ["Core", "Traps", "Erectors"];
-      expect(perMuscle[m].status).toBe(mevZero.includes(m) ? "low" : "under_mev");
+      expect(perMuscle[m].status).toBe(mevZero.includes(m) ? "productive" : "under_mev");
     }
   });
 });
