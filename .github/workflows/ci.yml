@@ -39,3 +39,32 @@ jobs:
 
       - name: Build
         run: npm run build
+
+  test-far-zones:
+    # The suite again on devices far from UTC: dates are read on the
+    # device's own calendar, so a fixture pinned to UTC fails here first.
+    name: Test (${{ matrix.tz }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        tz: ["Pacific/Kiritimati", "Pacific/Honolulu"]
+    env:
+      TZ: ${{ matrix.tz }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: "26"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Test
+        run: npm test

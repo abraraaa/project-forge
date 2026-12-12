@@ -7,7 +7,7 @@ import { isoDayLabel } from "../components/TrainerClientView.jsx";
 
 const DAY_LABEL = { weekday: "short", day: "numeric", month: "short" };
 const oldDayLabel = new Intl.DateTimeFormat("en-GB", { ...DAY_LABEL, timeZone: "UTC" });
-const oldShort = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
+const oldShort = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 const OLD_DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 function* days() {

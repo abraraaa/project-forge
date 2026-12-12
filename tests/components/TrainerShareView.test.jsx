@@ -41,7 +41,7 @@ import { authenticatePasskey } from "@/lib/webauthn";
 import { fetchWithTimeout } from "@/lib/net";
 
 // Wednesday 1 October 2026, 10:00 in London.
-const NOW = Date.parse("2026-10-01T09:00:00Z");
+const NOW = new Date("2026-10-01T09:00:00").getTime();
 const DAY = 86_400_000;
 
 afterEach(() => {
@@ -58,7 +58,7 @@ afterEach(() => {
 });
 
 const sharing = (over = {}) => ({
-  ref: "hwg_abc", name: "Jo", since: Date.parse("2026-09-03T12:00:00Z"), live: true,
+  ref: "hwg_abc", name: "Jo", since: new Date("2026-09-03T12:00:00").getTime(), live: true,
   consentVersion: "2026-10", looks: [], lookCount: 0, ...over,
 });
 const status = (over = {}) => ({ open: true, trainerOpen: false, trainer: false, sharing: null, ended: null, ...over });
@@ -276,7 +276,7 @@ describe("TrainerShareView: no trainer", () => {
   });
 
   it("shows the ended notice above the code entry: by the trainer", async () => {
-    server.status = status({ ended: { name: "Max", at: Date.parse("2026-09-20T10:00:00Z"), by: "trainer" } });
+    server.status = status({ ended: { name: "Max", at: new Date("2026-09-20T10:00:00").getTime(), by: "trainer" } });
     await renderView();
     const notice = screen.getByText("Max stopped seeing your training on 20 September.");
     // Kicker, the "New trainer" heading, the notice, then the code field.
@@ -287,7 +287,7 @@ describe("TrainerShareView: no trainer", () => {
   });
 
   it("'Dismiss' posts the notice as seen and hides it; a notice with no ref offers none", async () => {
-    server.status = status({ ended: { ref: "hwg_old", name: "Max", at: Date.parse("2026-09-20T10:00:00Z"), by: "trainer" } });
+    server.status = status({ ended: { ref: "hwg_old", name: "Max", at: new Date("2026-09-20T10:00:00").getTime(), by: "trainer" } });
     await renderView();
     expect(screen.getByText("Max stopped seeing your training on 20 September.")).toBeTruthy();
     await act(async () => { fireEvent.click(screen.getByText("Dismiss")); });
@@ -320,7 +320,7 @@ describe("TrainerShareView: no trainer", () => {
   });
 
   it("'Dismiss' with no code entry here: focus lands on the line that replaces the notice", async () => {
-    server.status = status({ open: false, ended: { ref: "hwg_old", name: "Max", at: Date.parse("2026-09-20T10:00:00Z"), by: "trainer" } });
+    server.status = status({ open: false, ended: { ref: "hwg_old", name: "Max", at: new Date("2026-09-20T10:00:00").getTime(), by: "trainer" } });
     await renderView();
     const btn = screen.getByRole("button", { name: "Dismiss" });
     // A full-size tap target, pressed like the page's other buttons.

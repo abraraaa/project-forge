@@ -108,20 +108,20 @@ const size = (b) => [b.style.height, b.style.fontSize, b.style.fontWeight, b.sty
 const QUIET = ["46px", "14px", "500", "var(--ink)"];
 
 const SIGNALS = [
-  { ref: "hwg_a", name: "Alex", since: Date.UTC(2026, 8, 1), lastLooked: null,
+  { ref: "hwg_a", name: "Alex", since: new Date(2026, 8, 1).getTime(), lastLooked: null,
     signal: { lastTrainedDaysAgo: 2, weekDone: 2, weekPlanned: 3, rhythmPct: 86, paused: false } },
-  { ref: "hwg_b", name: "Bea", since: Date.UTC(2026, 8, 1), lastLooked: null,
+  { ref: "hwg_b", name: "Bea", since: new Date(2026, 8, 1).getTime(), lastLooked: null,
     signal: { lastTrainedDaysAgo: 0, weekDone: 1, weekPlanned: 3, rhythmPct: 100, paused: false } },
-  { ref: "hwg_c", name: "Cal", since: Date.UTC(2026, 8, 1), lastLooked: null,
+  { ref: "hwg_c", name: "Cal", since: new Date(2026, 8, 1).getTime(), lastLooked: null,
     signal: { lastTrainedDaysAgo: 1, weekDone: 1, weekPlanned: 3, rhythmPct: 50, paused: false } },
-  { ref: "hwg_d", name: "Dee", since: Date.UTC(2026, 8, 1), lastLooked: null,
+  { ref: "hwg_d", name: "Dee", since: new Date(2026, 8, 1).getTime(), lastLooked: null,
     signal: { lastTrainedDaysAgo: 9, weekDone: 0, weekPlanned: 0, rhythmPct: null, paused: true } },
-  { ref: "hwg_e", name: "Eve", since: Date.UTC(2026, 8, 1), lastLooked: null,
+  { ref: "hwg_e", name: "Eve", since: new Date(2026, 8, 1).getTime(), lastLooked: null,
     signal: { lastTrainedDaysAgo: null, weekDone: 0, weekPlanned: 3, rhythmPct: 0, paused: false } },
-  { ref: "hwg_f", name: "Fin", since: Date.UTC(2026, 8, 1), lastLooked: null,
+  { ref: "hwg_f", name: "Fin", since: new Date(2026, 8, 1).getTime(), lastLooked: null,
     signal: { lastTrainedDaysAgo: 4, weekDone: 1, weekPlanned: 2, rhythmPct: null, paused: false } },
-  { ref: "hwg_g", name: "Gus", since: Date.UTC(2026, 9, 3, 12), lastLooked: null, signal: null },
-  { ref: "hwg_h", name: null, since: Date.UTC(2026, 8, 1), lastLooked: null,
+  { ref: "hwg_g", name: "Gus", since: new Date(2026, 9, 3, 12).getTime(), lastLooked: null, signal: null },
+  { ref: "hwg_h", name: null, since: new Date(2026, 8, 1).getTime(), lastLooked: null,
     signal: { lastTrainedDaysAgo: 3, weekDone: 2, weekPlanned: 3, rhythmPct: 75, paused: false } },
 ];
 
@@ -139,7 +139,7 @@ function signedIn(clients = SIGNALS) {
     ? { status: 404, body: { error: "Not shared with you now." } }
     : b.ref === "me"
     ? { status: 200, body: { client: { name: "Coach Kim" }, view: clientView(), self: true } }
-    : { status: 200, body: { client: { name: "Alex", since: Date.UTC(2026, 8, 1) }, view: clientView() } });
+    : { status: 200, body: { client: { name: "Alex", since: new Date(2026, 8, 1).getTime() }, view: clientView() } });
 }
 
 async function mount() {
@@ -405,12 +405,12 @@ describe("TrainerView: the roster", () => {
     const week = { lastTrainedDaysAgo: 2, weekDone: 2, weekPlanned: 3, rhythmPct: 86, paused: false };
     const paused = { lastTrainedDaysAgo: 9, weekDone: 0, weekPlanned: 0, rhythmPct: null, paused: true };
     signedIn([
-      { ref: "hwg_p", name: "Pat", since: Date.UTC(2026, 8, 1), lastLooked: null, signal: paused, waiting: { changes: 2, sessions: 1 } },
-      { ref: "hwg_q", name: "Quin", since: Date.UTC(2026, 8, 1), lastLooked: null, signal: week, waiting: { changes: 0, sessions: 1 } },
-      { ref: "hwg_r", name: "Ros", since: Date.UTC(2026, 8, 1), lastLooked: null, signal: week, waiting: { changes: 1, sessions: 0 } },
-      { ref: "hwg_s", name: "Sol", since: Date.UTC(2026, 8, 1), lastLooked: null, signal: week, waiting: { changes: 3, sessions: 2 } },
-      { ref: "hwg_t", name: "Tam", since: Date.UTC(2026, 8, 1), lastLooked: null, signal: week, waiting: { changes: 0, sessions: 0 } },
-      { ref: "hwg_u", name: "Una", since: Date.UTC(2026, 8, 1), lastLooked: null, signal: week, waiting: null },
+      { ref: "hwg_p", name: "Pat", since: new Date(2026, 8, 1).getTime(), lastLooked: null, signal: paused, waiting: { changes: 2, sessions: 1 } },
+      { ref: "hwg_q", name: "Quin", since: new Date(2026, 8, 1).getTime(), lastLooked: null, signal: week, waiting: { changes: 0, sessions: 1 } },
+      { ref: "hwg_r", name: "Ros", since: new Date(2026, 8, 1).getTime(), lastLooked: null, signal: week, waiting: { changes: 1, sessions: 0 } },
+      { ref: "hwg_s", name: "Sol", since: new Date(2026, 8, 1).getTime(), lastLooked: null, signal: week, waiting: { changes: 3, sessions: 2 } },
+      { ref: "hwg_t", name: "Tam", since: new Date(2026, 8, 1).getTime(), lastLooked: null, signal: week, waiting: { changes: 0, sessions: 0 } },
+      { ref: "hwg_u", name: "Una", since: new Date(2026, 8, 1).getTime(), lastLooked: null, signal: week, waiting: null },
     ]);
     await mount();
     const lineOf = (n) => screen.getByText(n, { selector: "span" }).closest("button").querySelector(".forge-wide-signal").textContent;
@@ -797,7 +797,7 @@ describe("TrainerView: a client", () => {
 
 describe("TrainerView: the invite sheet", () => {
   const CODE = "ABCD0EFGH1JK";
-  const issuedAt = Date.UTC(2026, 9, 3, 13, 0);
+  const issuedAt = new Date(2026, 9, 3, 13, 0).getTime();
 
   function inviteRoutes(status = { status: "pending", expiresAt: issuedAt + 3_600_000 }) {
     server.routes["POST /api/trainer/invite"] = (b) => (b.action === "issue"
@@ -1204,7 +1204,7 @@ describe("TrainerView: changing a client's plan", () => {
     server.routes["POST /api/trainer/clients"] = { status: 200, body: { me: { name: "Coach Kim" }, clients: SIGNALS.slice(0, 1) } };
     server.routes["POST /api/trainer/client"] = (b) => (b.ref === "me"
       ? { status: 200, body: { client: { name: "Coach Kim" }, view: clientView(), self: true } }
-      : { status: 200, body: { client: { name: "Alex", since: Date.UTC(2026, 8, 1) }, view: planView() } });
+      : { status: 200, body: { client: { name: "Alex", since: new Date(2026, 8, 1).getTime() }, view: planView() } });
     await mount();
     fireEvent.click(screen.getByText("Alex"));
     await flush();
@@ -1277,7 +1277,7 @@ describe("TrainerView: changing a client's plan", () => {
     await act(async () => { fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Refresh" })); });
     await flush();
     expect(document.querySelector('[data-section="plan"] > [role="status"]').textContent).toBe("Couldn't get their latest just now. Try again.");
-    server.routes["POST /api/trainer/client"] = { status: 200, body: { client: { name: "Alex", since: Date.UTC(2026, 8, 1) }, view: planView() } };
+    server.routes["POST /api/trainer/client"] = { status: 200, body: { client: { name: "Alex", since: new Date(2026, 8, 1).getTime() }, view: planView() } };
     await act(async () => { fireEvent.click(within(document.querySelector("[data-tray]")).getByRole("button", { name: /Review/ })); });
     await flush();
     await act(async () => { fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Refresh" })); });
@@ -1383,7 +1383,7 @@ describe("TrainerView: changing a client's plan", () => {
     expect([typeof alex.onChange, typeof alex.onFaceId, typeof alex.onChanged]).toEqual(["function", "function", "function"]);
     server.routes["POST /api/trainer/client"] = (b) => (b.ref === "me"
       ? { status: 200, body: { client: { name: "Coach Kim" }, view: planView(), self: true } }
-      : { status: 200, body: { client: { name: "Alex", since: Date.UTC(2026, 8, 1) }, view: planView() } });
+      : { status: 200, body: { client: { name: "Alex", since: new Date(2026, 8, 1).getTime() }, view: planView() } });
     fireEvent.click(screen.getByText("Your training"));
     await flush();
     const mine = panes.props.at(-1);

@@ -36,7 +36,7 @@ import { fetchWithTimeout } from "@/lib/net";
 import { SHARE_CONSENT_VERSION } from "@/lib/trainer-terms";
 import { keepsAtWords } from "../../components/TrainerSessionSheet.jsx";
 
-const NOW = Date.parse("2026-10-14T09:00:00Z");
+const NOW = new Date("2026-10-14T09:00:00").getTime();
 const DAY = 86_400_000;
 const S1 = "hws_" + "a".repeat(26);
 const S2 = "hws_" + "b".repeat(26);
@@ -51,7 +51,7 @@ afterEach(() => {
 });
 
 const sharing = (over = {}) => ({
-  ref: "hwg_abc", name: "Jo", since: Date.parse("2026-09-03T12:00:00Z"), live: true,
+  ref: "hwg_abc", name: "Jo", since: new Date("2026-09-03T12:00:00").getTime(), live: true,
   consentVersion: SHARE_CONSENT_VERSION, looks: [], lookCount: 0, ...over,
 });
 const change = (over = {}) => ({

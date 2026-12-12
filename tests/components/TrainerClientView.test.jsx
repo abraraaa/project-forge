@@ -115,7 +115,7 @@ function history() {
 }
 
 const view = (hist = history(), meta = {}) => projectForTrainer({ meta, history: hist }, { todayIso: today });
-const client = { name: "Sam", since: Date.UTC(2026, 9, 3, 12) };
+const client = { name: "Sam", since: new Date(2026, 9, 3, 12).getTime() };
 
 /** Opens one of the pane's tabs by name and hands back its panel, the only one shown. Sent may carry a count. */
 function tab(name) {
@@ -313,7 +313,7 @@ describe("TrainerClientView", () => {
   });
 
   it("header: name, sharing since, and when the trainer last looked", () => {
-    const now = Date.UTC(2026, 9, 5, 12);
+    const now = new Date(2026, 9, 5, 12).getTime();
     render(<TrainerClientView client={client} view={view()} lastLooked={now - 2 * 86_400_000} now={now}/>);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Sam");
     expect(screen.getByText("Read only. Sam can let you change their plan in Profile.")).toBeTruthy();
@@ -407,8 +407,8 @@ describe("TrainerClientView", () => {
   });
 
   it("for the trainer's own training: titled You, no sharing date, no last look, nothing to stop", () => {
-    const now = Date.UTC(2026, 9, 5, 12);
-    render(<TrainerClientView self client={{ name: "Coach Kim", since: Date.UTC(2026, 8, 1) }} view={view()}
+    const now = new Date(2026, 9, 5, 12).getTime();
+    render(<TrainerClientView self client={{ name: "Coach Kim", since: new Date(2026, 8, 1).getTime() }} view={view()}
       lastLooked={now - 86_400_000} now={now} onRemove={vi.fn()}/>);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("You");
     expect(screen.getByText("Your training")).toBeTruthy();
@@ -660,7 +660,7 @@ describe("TrainerClientView: the plan", () => {
   });
 
   it("a deload blocks weight changes and says when it ends; reps still change", () => {
-    const data = planData({ trainingState: { mesocycle: { activeDeload: { startedAt: `${ago(2)}T08:00:00.000Z`, plannedDays: 7 } } } });
+    const data = planData({ trainingState: { mesocycle: { activeDeload: { startedAt: new Date(`${ago(2)}T08:00:00`).toISOString(), plannedDays: 7 } } } });
     render(<TrainerClientView client={client} view={planView(data)}/>);
     const until = isoDayMonthOf(addDaysIso(ago(2), 7));
     expect(document.querySelector("[data-deload]").textContent).toBe(`On a deload until about ${until}. Weights can change once it ends.`);
@@ -1649,7 +1649,7 @@ describe("TrainerClientView: the ledger", () => {
 
   it("names the trainer's change on the session they trained it at, where the plan carries it", () => {
     const v = planView();
-    const at = Date.UTC(2026, 9, 3, 12);
+    const at = new Date(2026, 9, 3, 12).getTime();
     v.plan.changes = [
       { id: "hws_x.0", set: "hws_x", kind: "weight", target: SQUAT, before: 97.5, after: 100, from: null, status: "trained_yours", reason: null, date: ago(1), at, warnings: [] },
       { id: "hws_x.1", set: "hws_x", kind: "reps", target: SQUAT, before: 6, after: 5, from: null, status: "trained_yours", reason: null, date: ago(1), at, warnings: [] },
@@ -1672,7 +1672,7 @@ describe("TrainerClientView: the ledger", () => {
 
   it("prints a string prescription and a string reps change as they are, a number with 'reps'", () => {
     const v = planView();
-    const at = Date.UTC(2026, 9, 3, 12);
+    const at = new Date(2026, 9, 3, 12).getTime();
     v.plan.changes = [
       { id: "hws_y.0", set: "hws_y", kind: "reps", target: SQUAT, before: 6, after: "8/leg", from: null, status: "trained_yours", reason: null, date: ago(1), at, warnings: [] },
     ];

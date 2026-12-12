@@ -1279,7 +1279,10 @@ describe("E1: one validator, built from the engine's modules", () => {
 
 // ── Coached sessions (kind "session") ───────────────────────────────────────
 
-const NOW = Date.parse(`${TODAY}T10:00:00.000Z`);
+// Local 10:00: TODAY is the device's calendar day in any zone.
+const NOW = new Date(`${TODAY}T10:00:00`).getTime();
+// A send's `at` is measured on the server's UTC day: 10:00 UTC on TODAY.
+const SENT_AT = Date.parse(`${TODAY}T10:00:00.000Z`);
 const HOUR = 3600 * 1000;
 const S_META = { programmeBlock: { number: 2, config: {} }, userFocus: "Forged", mainLifts: {}, weights: { [SQUAT]: 100, [BENCH]: 80 }, reps: {} };
 const HIP = "45-Degree Hip Extension"; // A's pure bodyweight slot (ass2-A)
@@ -1767,7 +1770,7 @@ describe("coached session: validateSessionSet, S1-S14", () => {
   });
   it("the device re-checks bounds, not programme membership, and measures the day from the send", () => {
     const record = base();
-    const apply = (r, at = NOW) => {
+    const apply = (r, at = SENT_AT) => {
       const v = validateSessionSet(sset(r), { phase: "apply", at });
       return v.ok ? "ok" : v.stale ? "stale" : `${v.rule}:${v.code}`;
     };
@@ -1944,7 +1947,7 @@ describe("planSessionSteps", () => {
     expect(steps([srow(record, { after: { record, drum: {}, extra: 1 } })]).acks).toEqual([{ id: `${SET_ID}.0`, outcome: "limits" }]);
     expect(steps([srow(record, { after: null })]).acks).toEqual([{ id: `${SET_ID}.0`, outcome: "limits" }]);
     // Sent three days after its date: outside the window from the send.
-    expect(steps([srow(record, { at: NOW + 3 * 24 * HOUR })]).acks).toEqual([{ id: `${SET_ID}.0`, outcome: "limits" }]);
+    expect(steps([srow(record, { at: SENT_AT + 3 * 24 * HOUR })]).acks).toEqual([{ id: `${SET_ID}.0`, outcome: "limits" }]);
   });
   it("W-E: they logged that letter that day themselves: superseded, nothing written", () => {
     const record = liveRecord();
