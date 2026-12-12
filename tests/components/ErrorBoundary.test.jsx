@@ -5,8 +5,9 @@
 // The behaviour that matters, and why each is here rather than trusted:
 //   · a throwing child is caught and replaced by the fallback (the whole job)
 //   · "Try again" clears the error so a transient fault can recover in place
-//   · "Clear cache" is GATED behind a confirm AND preserves every
-//     forge:<profile>:* store — audit #11: this used to be
+//   · "Clear cache" deletes four named flag keys and nothing else: every
+//     forge:<profile>:* store, the device-wide programme fallback keys and
+//     the unsent-sync queue survive — audit #11: this used to be
 //     localStorage.clear(), destroying the ONLY copy of unpushed training
 //     data while the button promised safety. That regression must never
 //     return, so it is pinned by behaviour, not by comment.
@@ -42,7 +43,7 @@ describe("catches and renders the fallback", () => {
     expect(screen.getByText("Something broke")).toBeTruthy();
     // The reassurance copy is load-bearing — it's the promise the Clear-cache
     // behaviour below must actually keep.
-    expect(screen.getByText(/Your data's saved/)).toBeTruthy();
+    expect(screen.getByText(/Your training on this device is safe/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Clear cache" })).toBeTruthy();
   });
@@ -73,26 +74,15 @@ describe('"Clear cache" is the audit #11 data-safety contract', () => {
     // possibly the only copy if sync never ran).
     window.localStorage.setItem("forge:onboarded", "1");
     window.localStorage.setItem("forge:weekConfig", "{}");
+    window.localStorage.setItem("forge:programmeBlock", "{}");
+    window.localStorage.setItem("forge:pendingPushes", JSON.stringify(["sarah"]));
     window.localStorage.setItem("forge:tonnageMilestoneSeen", "1");
     window.localStorage.setItem("forge:sarah:weights", JSON.stringify({ Squat: 100 }));
     window.localStorage.setItem("forge:sarah:history", JSON.stringify([{ id: "x" }]));
     window.localStorage.setItem("forge:sarah:bodyweightLog", JSON.stringify([80]));
   });
 
-  it("does nothing at all if the user declines the confirm", () => {
-    vi.spyOn(window, "confirm").mockReturnValue(false);
-    const reload = vi.fn();
-    Object.defineProperty(window, "location", { value: { reload }, writable: true });
-
-    render(<ErrorBoundary><Bomb /></ErrorBoundary>);
-    fireEvent.click(screen.getByRole("button", { name: "Clear cache" }));
-
-    expect(reload).not.toHaveBeenCalled();
-    expect(window.localStorage.getItem("forge:onboarded")).toBe("1");   // untouched
-  });
-
-  it("clears ONLY device keys and NEVER a forge:<profile>:* store", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(true);
+  it("clears ONLY the four flag keys and NEVER user state", async () => {
     const reload = vi.fn();
     Object.defineProperty(window, "location", { value: { reload }, writable: true });
 
@@ -109,10 +99,14 @@ describe('"Clear cache" is the audit #11 data-safety contract', () => {
     // worse than no test, because it teaches people to re-run and shrug.
     await vi.waitFor(() => expect(reload).toHaveBeenCalled(), { timeout: 5000 });
 
-    // Device-level caches: gone.
+    // Flags: gone.
     expect(window.localStorage.getItem("forge:onboarded")).toBeNull();
-    expect(window.localStorage.getItem("forge:weekConfig")).toBeNull();
     expect(window.localStorage.getItem("forge:tonnageMilestoneSeen")).toBeNull();
+
+    // The device-wide programme fallback and the unsent-sync queue: kept.
+    expect(window.localStorage.getItem("forge:weekConfig")).toBe("{}");
+    expect(window.localStorage.getItem("forge:programmeBlock")).toBe("{}");
+    expect(window.localStorage.getItem("forge:pendingPushes")).toBe(JSON.stringify(["sarah"]));
 
     // Profile data: SURVIVES. This is the whole point of the audit #11 fix —
     // the button that promises "your data is kept" must actually keep it.

@@ -559,7 +559,7 @@ export default function ProfileScreen({existing,current,onActivate,onCancel,body
           {hasAnyProfile?"Profiles":"Your name"}
         </div>
         <p style={{fontSize:14,color:T.ink2,marginBottom:36,lineHeight:1.6}}>
-          {hasAnyProfile?"Pick a profile, or add someone new.":"Who's training? Pick a name — it travels with you across devices."}
+          {hasAnyProfile?"Pick a profile, or add someone new.":"Who's training? Pick a name. It travels with you across devices."}
         </p>
       </Fade>
       {existing.length>0&&(
