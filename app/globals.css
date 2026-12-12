@@ -160,7 +160,7 @@ body {
 
   /* Recessed well — the RPE track's unfilled bed, drum troughs. Slightly
      below the ground; the one "inset" tone. */
-  --well: light-dark(#D3C9B8, #241D19);
+  --well: light-dark(#D3C9B8, #110D0B);
 }
 
 html, body {
