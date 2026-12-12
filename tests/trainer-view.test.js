@@ -1232,7 +1232,7 @@ describe("the plan: an assisted lift (the kg is help)", () => {
 describe("the plan: deload, recovery, main lifts, budget", () => {
   it("a deload blocks every load with its end date, the route's own; reps-only lifts stay open", () => {
     const data = planData();
-    data.meta.trainingState = { mesocycle: { activeDeload: { startedAt: "2026-10-01T08:00:00.000Z", plannedDays: 7, signal: "CANARY-signal" } } };
+    data.meta.trainingState = { mesocycle: { activeDeload: { startedAt: new Date("2026-10-01T08:00:00").toISOString(), plannedDays: 7, signal: "CANARY-signal" } } };
     const plan = projectPlan(data, { todayIso: TODAY });
     expect(plan.deload).toEqual({ active: true, until: "2026-10-08" });
     expect(JSON.stringify(plan)).not.toContain("CANARY");

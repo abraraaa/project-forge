@@ -1064,7 +1064,7 @@ describe("a deload day's weight is the deload of the pre-deload weight", () => {
   });
   // Deload started 2026-10-21: days 22-24 are inside it, the 25th closes it.
   const deload = (lifts, preDeloadWeights) => TS.save("p", { lifts, mesocycle: {
-    currentPhase: "deload", activeDeload: { startedAt: "2026-10-21T12:00:00.000Z", plannedDays: 7, preDeloadWeights },
+    currentPhase: "deload", activeDeload: { startedAt: new Date("2026-10-21T12:00:00").toISOString(), plannedDays: 7, preDeloadWeights },
   } });
   const written = (out) => out.wwUpdates[SQUAT];
 

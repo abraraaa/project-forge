@@ -30,7 +30,7 @@ import { mainLiftTrend } from "@/lib/analytics";
 import { auditHistoryVolume, AUDIT_MUSCLE_ORDER } from "@/lib/volume-audit";
 import { makeDayContext, weeklyStrength } from "@/lib/day-state";
 import { isResting } from "@/lib/breaks";
-import { localDateStr, todayLocalIso, addDaysIso, isoDayMonth } from "@/lib/dates";
+import { localDateStr, todayLocalIso, addDaysIso, isoDayMonth, jsDow } from "@/lib/dates";
 import { runsWeekFor, SELF_REF } from "@/lib/trainer-view";
 import { ledgerFor, ledgerKg, ledgerReps, ledgerRepsText, ledgerSetText, ledgerVolumeText, ledgerSetsShown, ledgerMarkText } from "@/lib/trainer-ledger";
 import { exportFilename } from "@/lib/trainer-export";
@@ -58,7 +58,8 @@ export const SR_ONLY = /** @type {import("react").CSSProperties} */ ({
 export function isoDayLabel(iso) {
   const [y, m, d] = String(iso).split("-").map(Number);
   if (!y || !m || !d) return "";
-  return `${DOW[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]} ${d} ${MON[m - 1]}`;
+  const dow = jsDow(String(iso));
+  return dow === null ? "" : `${DOW[dow]} ${d} ${MON[m - 1]}`;
 }
 
 /** "3 Oct" from epoch ms, in the viewer's own calendar. @param {number} ms */
