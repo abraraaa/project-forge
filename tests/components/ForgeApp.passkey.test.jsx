@@ -78,6 +78,7 @@ describe("the home passkey nudge", () => {
 describe("the first-run intro", () => {
   it("sets its apostrophes typographically", async () => {
     render(<ForgeApp />);
-    expect(await screen.findByText(/more when it was easy, less when it wasn’t\./)).toBeTruthy();
+    const line = await screen.findByText(/^Say how each set felt\./);
+    expect(line.closest("div")?.parentElement?.textContent).not.toMatch(/'/);
   });
 });

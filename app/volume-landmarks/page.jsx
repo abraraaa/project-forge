@@ -28,7 +28,7 @@ import BandFigure from "./band-figure";
 const URL = canonicalUrl("/volume-landmarks");
 const TITLE = "MEV, MAV and MRV — how much volume each muscle wants";
 const DESCRIPTION =
-  "The three weekly volume landmarks, in weighted sets per muscle: the least we plan for steady growth, the window where most growth happens, and the ceiling past which sets cost more than they earn.";
+  "The three weekly volume landmarks, in weighted sets per muscle: the least we plan for steady growth, the edge of the window where each set buys the most growth, and the ceiling past which sets cost more than they earn.";
 
 export const metadata = pageMeta({
   title: TITLE,

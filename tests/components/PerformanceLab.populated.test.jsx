@@ -142,7 +142,7 @@ describe("PerformanceLab — populated history", () => {
     // The terrain names the landmarks it draws — the printed figures are
     // half the redundancy law, so their absence is a real regression.
     expect(screen.getByLabelText(/^Quads, last \d+ weeks:/)).toBeTruthy();
-    expect(screen.getByText(/weeks in the productive band/)).toBeTruthy();
+    expect(screen.getByText(/weeks in band/)).toBeTruthy();
 
     // One open at a time: opening another closes the first.
     fireEvent.click(glutes);
