@@ -28,8 +28,9 @@ const ROOT = join(import.meta.dirname, "..");
 const PROFILE = "sam";
 const SQUAT = "Barbell Back Squat";
 const TODAY = "2026-10-05"; // a Monday
-const NOON = new Date(`${TODAY}T12:00:00.000Z`);
-const LATER = new Date(`${TODAY}T13:00:00.000Z`);
+// Local times: TODAY is the device's own calendar day, in any zone.
+const NOON = new Date(`${TODAY}T12:00:00`);
+const LATER = new Date(`${TODAY}T13:00:00`);
 const SET = "hws_" + "a".repeat(26);
 const STAMP = "2026-10-01T10:00:00.000Z";
 
@@ -159,12 +160,13 @@ describe("E5: a trainer's change lands exactly as the client's own edit", () => 
 
 /** One session at the stored W and R, finalised the way SessionHost does it. */
 function train(p, date, { reps, rir = 2 } = {}) {
-  vi.setSystemTime(new Date(`${date}T18:00:00.000Z`));
+  const at = new Date(`${date}T18:00:00`);
+  vi.setSystemTime(at);
   const W0 = P.getWeights(p)[SQUAT];
   const R0 = P.getReps(p)[SQUAT];
   const prescribed = { reps: R0, weight: W0, sets: 3 };
   const draft = newDraftLog({ profileName: p, session: "strength-a", blockNumber: 1, readiness: "normal" });
-  draft.id = `${date}T18:00:00.000Z`;
+  draft.id = at.toISOString();
   draft.date = date;
   for (let i = 0; i < 3; i++) {
     logSet(draft, {

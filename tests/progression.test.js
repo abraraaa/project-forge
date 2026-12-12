@@ -39,7 +39,7 @@ import {
   __test_p3__,
 } from "../lib/progression.js";
 import { startingWeightForLift, roundToHalfPlate, computeEffectiveLoad } from "../lib/storage.js";
-import { mondayOfWeekIso, addDaysIso } from "../lib/dates.js";
+import { mondayOfWeekIso, addDaysIso, todayLocalIso } from "../lib/dates.js";
 import {
   coldStartFromAnchor, sanitiseWorkingWeights, CATEGORY_COLD_START_MAX_KG, getLiftProfile, deriveMuscleAnchors,
 } from "../lib/lift-translations.js";
@@ -946,8 +946,7 @@ describe("Phase 3 — shouldAutoCompleteDeload", () => {
         activeDeload: { startedAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString() },
       },
     };
-    const sessionDate = new Date().toISOString().slice(0, 10);
-    expect(shouldAutoCompleteDeload(ts, sessionDate)).toBe(true);
+    expect(shouldAutoCompleteDeload(ts, todayLocalIso())).toBe(true);
   });
 
   it("returns false when within the 4-day window", () => {
