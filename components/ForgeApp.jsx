@@ -2133,7 +2133,7 @@ export function RetrospectiveSessionSheet({date, bodyweight, workingWeights, mus
                               color: sel ? T.ink : T.ink2,
                               display:"flex",alignItems:"center",justifyContent:"center",gap:7,
                             }}>
-                            <span aria-hidden="true" style={{width:14,height:heatMarkHeight(o.rpe)-1,...(entry.rpeTouched ? heatMark(o.rpe) : { background: T.ink3 }),borderRadius:T.rMark,opacity:entry.rpeTouched ? (sel?1:0.5) : (sel?0.7:0.35)}}/>
+                            <span aria-hidden="true" style={{width:14,height:heatMarkHeight(o.rpe)-1,...(entry.rpeTouched ? heatMark(o.rpe) : { background: T.ink3 }),borderRadius:T.rMark,opacity:entry.rpeTouched && !sel ? 0.5 : 1}}/>
                             {o.label}
                           </button>
                         );
