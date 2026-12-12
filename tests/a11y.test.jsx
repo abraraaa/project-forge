@@ -109,3 +109,55 @@ describe("useInlineModalA11y — keys on isOpen, not mount", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
+
+describe("CloseWatcher: the system back gesture closes the top sheet", () => {
+  // A stand-in for the platform API: a stack where the newest live watcher
+  // takes the next close request, as browsers do.
+  function installCloseWatcher() {
+    const stack = [];
+    class FakeCloseWatcher {
+      constructor() { this.onclose = null; stack.push(this); }
+      destroy() { const i = stack.indexOf(this); if (i >= 0) stack.splice(i, 1); }
+      requestClose() { this.destroy(); this.onclose?.(); }
+    }
+    window.CloseWatcher = FakeCloseWatcher;
+    return { stack, back: () => act(() => stack[stack.length - 1]?.requestClose()) };
+  }
+  afterEach(() => { delete window.CloseWatcher; });
+
+  it("back calls onClose once, and Escape is left to the watcher", () => {
+    const { stack, back } = installCloseWatcher();
+    const onClose = vi.fn();
+    render(<Sheet onClose={onClose} />);
+    expect(stack).toHaveLength(1);
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    expect(onClose).not.toHaveBeenCalled();
+    back();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("unmounting destroys the watcher", () => {
+    const { stack } = installCloseWatcher();
+    const { unmount } = render(<Sheet onClose={() => {}} />);
+    unmount();
+    expect(stack).toHaveLength(0);
+  });
+
+  it("an inline sheet holds a watcher only while open", () => {
+    const { stack, back } = installCloseWatcher();
+    render(<InlineHost />);
+    expect(stack).toHaveLength(0);
+    fireEvent.click(screen.getByText("open"));
+    expect(stack).toHaveLength(1);
+    back();
+    expect(screen.queryByText("inline-only")).toBeNull();
+    expect(stack).toHaveLength(0);
+  });
+
+  it("without CloseWatcher, Escape still closes", () => {
+    const onClose = vi.fn();
+    render(<Sheet onClose={onClose} />);
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
