@@ -14,6 +14,7 @@
    the body background for its chrome tint (see the html/body comment
    below), which now resolves per-mode through --ground. */
 :root {
+  --hw-r: 12px;
   color-scheme: light dark;
 }
 
@@ -670,16 +671,26 @@ body.forge-diag-no-pluslighter ::view-transition-new(root) {
    layout/paint only. */
 .forge-sheet-ground {
   position: relative;
-  border-radius: 12px;
+  border-radius: var(--hw-r);
   max-width: min(430px, calc(100% - 24px));
   margin-bottom: calc(env(safe-area-inset-bottom, 0px) + 10px);
 }
 @media (display-mode: standalone) {
   .forge-sheet-ground {
-    border-radius: 12px 12px 0 0;
+    border-radius: var(--hw-r) var(--hw-r) 0 0;
     max-width: 430px;
     margin-bottom: 0;
   }
+}
+
+/* Squircle corners where the browser has corner-shape. The radius grows to
+   18px so the squircle carries the same visual mass as a 12px round corner;
+   elsewhere --hw-r stays 12px round. Applies to the sheet and to every
+   element whose inline radius is T.r (React writes it as var(--hw-r)). */
+@supports (corner-shape: squircle) {
+  :root { --hw-r: 18px; }
+  .forge-sheet-ground,
+  [style*="var(--hw-r)"] { corner-shape: squircle; }
 }
 
 /* Cross-document view transitions — MPA navigations (/library page-to-page,
