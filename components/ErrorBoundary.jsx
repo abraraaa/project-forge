@@ -1,7 +1,7 @@
 "use client";
 
 import { Component } from "react";
-import { T } from "@/lib/tokens";
+import { T, DISPLAY } from "@/lib/tokens";
 
 export default class ErrorBoundary extends Component {
   constructor(props) {
@@ -67,9 +67,8 @@ export default class ErrorBoundary extends Component {
         >
           <div
             style={{
-              fontFamily: T.text,
-              fontSize: 22,
-              fontWeight: 500,
+              ...DISPLAY,
+              fontSize: 34,
               marginBottom: 16,
               color: T.ink,
             }}
@@ -86,7 +85,7 @@ export default class ErrorBoundary extends Component {
               marginBottom: 32,
             }}
           >
-            The app hit an unexpected error. Your data's saved — don't worry.
+            The app tripped over itself. Your training on this device is safe.
           </p>
 
           <div style={{ display: "flex", gap: 12 }}>

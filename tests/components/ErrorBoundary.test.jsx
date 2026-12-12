@@ -42,7 +42,7 @@ describe("catches and renders the fallback", () => {
     expect(screen.getByText("Something broke")).toBeTruthy();
     // The reassurance copy is load-bearing — it's the promise the Clear-cache
     // behaviour below must actually keep.
-    expect(screen.getByText(/Your data's saved/)).toBeTruthy();
+    expect(screen.getByText(/Your training on this device is safe/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Clear cache" })).toBeTruthy();
   });
