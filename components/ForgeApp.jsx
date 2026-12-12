@@ -1956,6 +1956,9 @@ export function RetrospectiveSessionSheet({date, bodyweight, workingWeights, mus
       weightEdited: Array(setCount).fill(false),
       repsEdited:   Array(setCount).fill(false),
       rpe: "normal",
+      // Normal is a default, not a report: its mark stays neutral (no heat)
+      // until the effort is touched, so heat only ever shows effort given.
+      rpeTouched: false,
       skipped: false,
       prescribed: { sets: setCount, reps: baseReps, weight: baseWeight, rir: null },
       vid: ex.vid,
@@ -1995,7 +1998,7 @@ export function RetrospectiveSessionSheet({date, bodyweight, workingWeights, mus
   }, []);
 
   const setRpe = useCallback((exIdx, rpe) => {
-    setEntries(prev => prev.map((entry, i) => i === exIdx ? { ...entry, rpe } : entry));
+    setEntries(prev => prev.map((entry, i) => i === exIdx ? { ...entry, rpe, rpeTouched: true } : entry));
   }, []);
 
   const allSkipped = entries.every(e => e.skipped);
@@ -2031,7 +2034,7 @@ export function RetrospectiveSessionSheet({date, bodyweight, workingWeights, mus
       <Fade d={60}>
         <div style={{padding:"16px 20px 0"}}>
           <div style={{fontSize:13,color:T.ink2,lineHeight:1.5}}>
-            Defaults from the prescribed session. Tap any cell to adjust — the rest auto-fill until you override them. Skip what you didn&rsquo;t do.
+            Each set starts as the plan had it. Change the first set and the rest follow. Skip what you didn&rsquo;t do.
           </div>
         </div>
       </Fade>
@@ -2084,6 +2087,7 @@ export function RetrospectiveSessionSheet({date, bodyweight, workingWeights, mus
                             onClick={() => setEditor({ exIdx: idx, cellIdx, kind: showWeight ? "weight" : "reps" })}
                             style={{
                               flex:1,
+                              minHeight:44,
                               padding:"10px 4px",
                               background:T.well,
                               border:"none",
@@ -2117,6 +2121,7 @@ export function RetrospectiveSessionSheet({date, bodyweight, workingWeights, mus
                             aria-pressed={sel}
                             style={{
                               flex:1,
+                              minHeight:44,
                               padding:"8px 4px",
                               background: sel ? T.well : "transparent",
                               border: `1px solid ${sel ? "transparent" : T.rule}`,
@@ -2128,7 +2133,7 @@ export function RetrospectiveSessionSheet({date, bodyweight, workingWeights, mus
                               color: sel ? T.ink : T.ink2,
                               display:"flex",alignItems:"center",justifyContent:"center",gap:7,
                             }}>
-                            <span aria-hidden="true" style={{width:14,height:heatMarkHeight(o.rpe)-1,...heatMark(o.rpe),borderRadius:T.rMark,opacity:sel?1:0.5}}/>
+                            <span aria-hidden="true" style={{width:14,height:heatMarkHeight(o.rpe)-1,...(entry.rpeTouched ? heatMark(o.rpe) : { background: T.ink3 }),borderRadius:T.rMark,opacity:entry.rpeTouched && !sel ? 0.5 : 1}}/>
                             {o.label}
                           </button>
                         );
