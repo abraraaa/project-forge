@@ -27,7 +27,7 @@ import { withNavTransition } from "@/lib/nav-transitions";
 import { ago } from "@/lib/coach-connect";
 import { fetchWithTimeout } from "@/lib/net";
 import { authenticatePasskey } from "@/lib/webauthn";
-import { todayLocalIso, localDateStr, addDaysIso } from "@/lib/dates";
+import { todayLocalIso, localDateStr, addDaysIso, formatDay } from "@/lib/dates";
 import { timedTargetFor } from "@/lib/programme";
 import { SHARE_COPY, SHARE_VIEW_PLAN_ROW, shareCovers } from "@/lib/trainer-terms";
 import { keepsAtWords } from "@/components/TrainerSessionSheet";
@@ -48,7 +48,7 @@ const JSON_POST = { method: "POST", headers: { "Content-Type": "application/json
 
 const longDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long" });
 // A calendar day ("2026-09-29") in words, read as that day.
-const dayLabel = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+const DAY_LABEL = /** @type {const} */ ({ weekday: "short", day: "numeric", month: "short" });
 const sentDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
 
 /** "today", "yesterday" or "Mon 29 Sep": a roster check-in's instant, on this device's calendar. */
@@ -58,7 +58,7 @@ function rosterDayLabel(at, now) {
   const today = localDateStr(new Date(now));
   if (day === today) return "today";
   if (day === addDaysIso(today, -1)) return "yesterday";
-  return dayLabel.format(new Date(Date.parse(`${day}T12:00:00Z`)));
+  return formatDay(day, DAY_LABEL);
 }
 
 /**
@@ -90,10 +90,7 @@ export function noteWhere(n) {
 // ─── A trainer's changes, in words ───────────────────────────────────────────
 
 /** A calendar day ("2026-10-14") as "Tue 14 Oct". */
-const dayOf = (iso) => {
-  const t = typeof iso === "string" ? Date.parse(`${iso}T12:00:00Z`) : NaN;
-  return Number.isFinite(t) ? dayLabel.format(new Date(t)) : "";
-};
+const dayOf = (iso) => formatDay(iso, DAY_LABEL);
 const kg = (v) => (typeof v === "number" && Number.isFinite(v) ? String(Math.round(v * 100) / 100) : null);
 const lead = (v) => {
   const m = typeof v === "number" ? [String(v), String(v)] : typeof v === "string" ? v.match(/^\s*(\d+)/) : null;
@@ -154,7 +151,7 @@ export function changeStatusText(c, { who, since = null, live = false, nowMs = D
     case "waiting": return c.from ? `From ${dayOf(c.from)}` : "Next time you open the app";
     case "in_force": return "In your plan";
     case "trained_yours": {
-      const when = c.date ? `, ${sentDate.format(new Date(Date.parse(`${c.date}T12:00:00Z`)))}` : "";
+      const when = c.date ? `, ${formatDay(c.date, { day: "numeric", month: "short" })}` : "";
       return `You trained at it${when}${c.cooked ? ", on a cooked day" : ""}`;
     }
     case "changed_since": return "You changed it since";

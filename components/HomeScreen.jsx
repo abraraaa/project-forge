@@ -17,7 +17,7 @@
 
 import { useState, useEffect, useMemo, useRef } from "react";
 import { T, DISPLAY, heatForRpe, heatMarkHeight, heatMark, rpeValue } from "@/lib/tokens";
-import { mondayIndex, addDaysIso, daysBetween, todayLocalIso } from "@/lib/dates";
+import { mondayIndex, addDaysIso, daysBetween, todayLocalIso, parseLocalDate } from "@/lib/dates";
 import { isStrengthRecord } from "@/lib/day-state";
 import { Fade, Card, Tag, MonoNums, DeloadWord, hitArea } from "@/components/ui";
 import Glyph from "@/components/Glyph";
@@ -304,7 +304,8 @@ function HomeScreen({rhythm,profileName,userWeek,strengthDaySessions,onEditWeek,
     : DAY_NAMES[viewIdx];
 
   // Actual date of the viewed day (from the mount-time anchor above)
-  const viewDate = new Date(nowMs + diffDays * 86400000);
+  // By calendar day, not 24 h steps: a clock-change day is 23 or 25 hours.
+  const viewDate = parseLocalDate(addDaysIso(todayIso, diffDays)) ?? new Date(nowMs);
 
   // Six-week tonnage wave — the week's work as a line that heats as it
   // climbs. Hidden until any week has logged work (first-run: no fake data).
