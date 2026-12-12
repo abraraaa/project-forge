@@ -29,9 +29,9 @@ const TERMS = [
       <>
         <p>Measured in <em>weighted sets per week</em>, per muscle.</p>
         <ul style={{margin:"8px 0 0",padding:"0 0 0 18px",lineHeight:1.6}}>
-          <li><strong>MEV</strong> — Minimum Effective Volume. The least weekly work we plan for steady growth. Less still counts, it just builds more slowly.</li>
-          <li><strong>MAV</strong> — Maximum Adaptive Volume. The productive window — most growth happens between MEV and MAV.</li>
-          <li><strong>MRV</strong> — Maximum Recoverable Volume. The ceiling above which extra sets cost more recovery than they earn.</li>
+          <li><strong>MEV</strong>, Minimum Effective Volume. The least weekly work we plan for steady growth. Less still counts, it just builds more slowly.</li>
+          <li><strong>MAV</strong>, Maximum Adaptive Volume. The top of the productive window: between MEV and MAV each set buys the most growth.</li>
+          <li><strong>MRV</strong>, Maximum Recoverable Volume. The ceiling above which extra sets cost more recovery than they earn.</li>
         </ul>
         <p style={{marginTop:8}}>Heatwayve uses Israetel-derived landmarks, tuned per muscle and per delt head, on the weekly-sets dose in the ACSM 2026 position stand.</p>
         <p style={{marginTop:8}}>
@@ -49,7 +49,7 @@ const TERMS = [
     body: (
       <>
         <p>The most weight you could move once with good form. Heatwayve estimates it from your logged sets using the Epley formula (weight × (1 + reps / 30)). A good estimate at low reps. It gets less precise as reps climb, and varies by exercise and person.</p>
-        <p style={{marginTop:8}}>Used as the trend line for each main lift — strength gains show as a rising estimated 1RM over time.</p>
+        <p style={{marginTop:8}}>Used as the trend line for each main lift: strength gains show as a rising estimated 1RM over time.</p>
       </>
     ),
   },
@@ -59,13 +59,13 @@ const TERMS = [
     subtitle: "How hard a set was",
     body: (
       <>
-        <p><strong>RPE</strong> — Rate of Perceived Exertion (1–10 scale).</p>
-        <p><strong>RIR</strong> — Reps in Reserve (how many more reps you could have done).</p>
+        <p><strong>RPE</strong>: Rate of Perceived Exertion (1–10 scale).</p>
+        <p><strong>RIR</strong>: Reps in Reserve (how many more reps you could have done).</p>
         <p style={{marginTop:8}}>Heatwayve collapses both to a three-point scale so you don&apos;t have to do maths between sets:</p>
         <ul style={{margin:"8px 0 0",padding:"0 0 0 18px",lineHeight:1.6}}>
-          <li><strong>Easy</strong> — ~3+ reps in reserve. Add weight next time.</li>
-          <li><strong>Normal</strong> — ~2 reps in reserve. Working effort. Hold or progress.</li>
-          <li><strong>Cooked</strong> — 0–1 reps in reserve. Near failure. Back off next time.</li>
+          <li><strong>Easy</strong>: ~3+ reps in reserve. Add weight next time.</li>
+          <li><strong>Normal</strong>: ~2 reps in reserve. Working effort. Hold or progress.</li>
+          <li><strong>Cooked</strong>: 0–1 reps in reserve. Near failure. Back off next time.</li>
         </ul>
         <p style={{marginTop:8}}>
           The RIR-anchored RPE scale was validated against bar velocity by{" "}
@@ -73,7 +73,7 @@ const TERMS = [
             style={{color:"var(--ink)",textDecoration:"underline",textUnderlineOffset:3}}>
             Zourdos et al. (2016)
           </a>
-          — the reason effort is captured this way rather than as a bare 1&ndash;10 feeling.
+          , the reason effort is captured this way rather than as a bare 1&ndash;10 feeling.
         </p>
       </>
     ),
@@ -94,7 +94,7 @@ const TERMS = [
     subtitle: "Refreshing the accessory pool",
     body: (
       <>
-        <p>Each accessory slot has a pool of equivalent exercises (e.g. Skullcrusher / Overhead Tricep Extension / Close-Grip Push-Up). Rotation picks a fresh one weighted by your training focus, avoiding the last few weeks&apos; selections. Main lifts never rotate — they live and die by progressive overload.</p>
+        <p>Each accessory slot has a pool of equivalent exercises (e.g. Skullcrusher / Overhead Tricep Extension / Close-Grip Push-Up). Rotation picks a fresh one weighted by your training focus, avoiding the last few weeks&apos; selections. Main lifts never rotate. They live and die by progressive overload.</p>
       </>
     ),
   },

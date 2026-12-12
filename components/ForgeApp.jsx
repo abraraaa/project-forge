@@ -2031,7 +2031,7 @@ export function RetrospectiveSessionSheet({date, bodyweight, workingWeights, mus
       <Fade d={60}>
         <div style={{padding:"16px 20px 0"}}>
           <div style={{fontSize:13,color:T.ink2,lineHeight:1.5}}>
-            Defaults from the prescribed session. Tap any cell to adjust — the rest auto-fill until you override them. Skip what you didn&rsquo;t do.
+            Each set starts as the plan had it. Change the first set and the rest follow. Skip what you didn&rsquo;t do.
           </div>
         </div>
       </Fade>
@@ -2084,6 +2084,7 @@ export function RetrospectiveSessionSheet({date, bodyweight, workingWeights, mus
                             onClick={() => setEditor({ exIdx: idx, cellIdx, kind: showWeight ? "weight" : "reps" })}
                             style={{
                               flex:1,
+                              minHeight:44,
                               padding:"10px 4px",
                               background:T.well,
                               border:"none",
@@ -2117,6 +2118,7 @@ export function RetrospectiveSessionSheet({date, bodyweight, workingWeights, mus
                             aria-pressed={sel}
                             style={{
                               flex:1,
+                              minHeight:44,
                               padding:"8px 4px",
                               background: sel ? T.well : "transparent",
                               border: `1px solid ${sel ? "transparent" : T.rule}`,
