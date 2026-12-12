@@ -1956,6 +1956,9 @@ export function RetrospectiveSessionSheet({date, bodyweight, workingWeights, mus
       weightEdited: Array(setCount).fill(false),
       repsEdited:   Array(setCount).fill(false),
       rpe: "normal",
+      // Normal is a default, not a report: its mark stays neutral (no heat)
+      // until the effort is touched, so heat only ever shows effort given.
+      rpeTouched: false,
       skipped: false,
       prescribed: { sets: setCount, reps: baseReps, weight: baseWeight, rir: null },
       vid: ex.vid,
@@ -1995,7 +1998,7 @@ export function RetrospectiveSessionSheet({date, bodyweight, workingWeights, mus
   }, []);
 
   const setRpe = useCallback((exIdx, rpe) => {
-    setEntries(prev => prev.map((entry, i) => i === exIdx ? { ...entry, rpe } : entry));
+    setEntries(prev => prev.map((entry, i) => i === exIdx ? { ...entry, rpe, rpeTouched: true } : entry));
   }, []);
 
   const allSkipped = entries.every(e => e.skipped);
@@ -2130,7 +2133,7 @@ export function RetrospectiveSessionSheet({date, bodyweight, workingWeights, mus
                               color: sel ? T.ink : T.ink2,
                               display:"flex",alignItems:"center",justifyContent:"center",gap:7,
                             }}>
-                            <span aria-hidden="true" style={{width:14,height:heatMarkHeight(o.rpe)-1,...heatMark(o.rpe),borderRadius:T.rMark,opacity:sel?1:0.5}}/>
+                            <span aria-hidden="true" style={{width:14,height:heatMarkHeight(o.rpe)-1,...(entry.rpeTouched ? heatMark(o.rpe) : { background: T.ink3 }),borderRadius:T.rMark,opacity:entry.rpeTouched ? (sel?1:0.5) : (sel?0.7:0.35)}}/>
                             {o.label}
                           </button>
                         );

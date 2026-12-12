@@ -62,4 +62,15 @@ describe("RetrospectiveSessionSheet on a deload day", () => {
     expect(squat(day).prescribed.sets).toBe(2);
     expect(squat(day).weights.length).toBe(2);
   });
+
+  it("Normal is a default, not a report: no heat on its mark until the effort is touched", () => {
+    render(<RetrospectiveSessionSheet date="2026-09-21" bodyweight={80} workingWeights={{}} workingReps={{}} history={[]}
+      onCancel={() => {}} onSubmit={() => {}} />);
+    const normal = screen.getAllByRole("button", { name: "Normal" })[0];
+    const mark = () => /** @type {HTMLElement} */ (normal.querySelector("span[aria-hidden]"));
+    expect(mark().style.background).toBe("var(--ink-3)");
+    fireEvent.click(normal);
+    expect(mark().style.background).not.toBe("var(--ink-3)");
+    cleanup();
+  });
 });
